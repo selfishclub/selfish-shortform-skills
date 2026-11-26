@@ -1,0 +1,6 @@
+.DS_Store
+renders/
+.hyperframes/
+node_modules/
+__pycache__/
+*.bak*

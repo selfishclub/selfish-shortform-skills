@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ko" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <!--
+      코드 효과 창고 · particle-text (카드 05 입자가 모여 글자)
+      근거: 워크숍 품질 기준(입체감·여러 색·계속 움직임·역동성). HF spec의 "장식용 떠다니는 입자" 금지는
+            이 효과에서 입자가 글자로 모이는 역할이므로 해당하지 않는다(장식이 아니라 글자를 만드는 재료).
+      구현: canvas2D. 처음 한 번 한글을 fillText로 그려 픽셀 좌표를 뽑고(buildReady), 입자마다
+            시작점(시드 난수, 3D 깊이 z 포함) → 목표점을 시간 t로 보간한다. hf-seek의 시간으로만 그린다.
+      참고: HF registry 컴포넌트 particle-text-dissolve(Apache-2.0)의 "시드 고정 + t 보간" 원리. 코드는 직접 작성.
+    -->
+    <style>
+      @font-face { font-family: "Pretendard"; src: url("_lib/fonts/PretendardVariable.ttf"); font-weight: 100 900; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0c0a1d; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Pretendard", sans-serif;
+        background: radial-gradient(1300px 1500px at 50% 46%, #241b4d 0%, #120e2a 55%, #08061a 100%); }
+      #fx { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-no-timeline data-start="0" data-duration="4" data-width="1080" data-height="1920" data-fps="30">
+      <canvas id="fx" width="1080" height="1920"></canvas>
+    </div>
+
+    <script>
+      // ───────── 참가자가 바꾸는 값 ─────────
+      const FX = {
+        lines: ["셀피쉬", "숏폼 워크숍"],   // 줄마다 한 칸. 2줄 권장
+        lineSizes: [250, 170],              // 줄별 최대 글자 크기(px). 화면 폭에 맞게 자동으로 줄어든다
+        centerY: 900,                       // 문장 가운데 높이(px)
+        colors: ["#ff4d8d", "#ffb000", "#3dd9c5", "#7a5cff", "#ffffff"], // 입자·최종 글자 색
+        density: 5,         // 입자 간격(px). 작을수록 입자 많음(4=약 8천, 5=약 5천, 6=약 3.5천)
+        dotSize: 4.2,       // 입자 크기(px)
+        scatter: 1.0,       // 흩어진 정도(0.5 좁게 ~ 1.5 넓게)
+        swirl: 0.9,         // 날아올 때 소용돌이 회전량(바퀴 수 비슷)
+        flyStart: 0.35,     // 입자가 날기 시작하는 시각(초)
+        flyDur: 1.5,        // 한 입자가 날아오는 시간(초)
+        crispAt: 2.75,      // 선명한 글자로 바뀌기 시작하는 시각(초)
+        seed: 20261121,     // 난수 씨앗(바꾸면 흩어진 모양이 달라짐)
+      };
+      // ───────────────────────────────
+
+      // 시드 난수 (mulberry32)
+      function mulberry32(a) { return function () { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+      const W = 1080, H = 1920, CX = W / 2, CY = FX.centerY, FOCAL = 900;
+      const canvas = document.getElementById("fx");
+      const ctx = canvas.getContext("2d");
+      let P = null; // 입자 배열 (Float32Array 묶음)
+      let lineLayout = []; // 선명한 글자 그릴 때 쓸 줄 배치
+
+      function hexToRgb(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+      const PAL = FX.colors.map(hexToRgb);
+
+      // 1) 준비: 폰트를 기다린 뒤 글자를 그려 좌표를 뽑는다
+      async function build() {
+        await document.fonts.load('900 200px "Pretendard"');
+        const off = document.createElement("canvas"); off.width = W; off.height = H;
+        const o = off.getContext("2d");
+        o.fillStyle = "#fff"; o.textAlign = "center"; o.textBaseline = "middle";
+        // 줄마다 폭 920px 안에 들어오게 크기 자동 조정
+        const sizes = FX.lines.map((line, i) => {
+          let s = FX.lineSizes[i] || FX.lineSizes[FX.lineSizes.length - 1];
+          o.font = `900 ${s}px "Pretendard"`;
+          const w = o.measureText(line).width;
+          if (w > 920) s = Math.floor(s * 920 / w);
+          return s;
+        });
+        const gap = 0.12, total = sizes.reduce((a, s) => a + s * (1 + gap), 0);
+        let y = CY - total / 2;
+        lineLayout = FX.lines.map((line, i) => { const s = sizes[i]; const ly = y + s * (1 + gap) / 2; y += s * (1 + gap); return { line, size: s, y: ly }; });
+        lineLayout.forEach(({ line, size, y }) => { o.font = `900 ${size}px "Pretendard"`; o.letterSpacing = "-4px"; o.fillText(line, CX, y); });
+        const img = o.getImageData(0, 0, W, H).data;
+        const pts = [];
+        const step = FX.density;
+        for (let py = 0; py < H; py += step) for (let px = 0; px < W; px += step) if (img[(py * W + px) * 4 + 3] > 140) pts.push(px, py);
+        const n = pts.length / 2;
+        // 글자 덩어리의 실제 가로 범위(색 그라디언트를 글자 폭에 맞추려고)
+        let minX = W, maxX = 0; for (let i = 0; i < n; i++) { minX = Math.min(minX, pts[i * 2]); maxX = Math.max(maxX, pts[i * 2]); }
+        const rnd = mulberry32(FX.seed);
+        P = { n, tx: new Float32Array(n), ty: new Float32Array(n), sx: new Float32Array(n), sy: new Float32Array(n), sz: new Float32Array(n),
+          delay: new Float32Array(n), ph: new Float32Array(n), col: new Array(n) };
+        for (let i = 0; i < n; i++) {
+          const tx = pts[i * 2], ty = pts[i * 2 + 1];
+          P.tx[i] = tx; P.ty[i] = ty;
+          // 시작점: 화면보다 넓은 공간 + 깊이(z). 앞(카메라 쪽)과 뒤로 고르게
+          const a = rnd() * Math.PI * 2, r = (0.25 + Math.pow(rnd(), 0.6) * 0.95) * 1100 * FX.scatter;
+          P.sx[i] = CX + Math.cos(a) * r * 0.85; P.sy[i] = CY + Math.sin(a) * r * 1.25;
+          P.sz[i] = -700 + rnd() * 1300; // 음수=카메라 가까이(크게), 양수=멀리(작게)
+          // 왼쪽→오른쪽으로 쓸리듯 도착 + 개별 흔들림
+          P.delay[i] = FX.flyStart + (tx / W) * 0.35 + rnd() * 0.5;
+          P.ph[i] = rnd() * Math.PI * 2;
+          // 색: 글자 위치 대각선 그라디언트 + 약간의 섞임
+          const k = Math.min(0.999, Math.max(0, ((tx - minX) / Math.max(1, maxX - minX)) * 0.85 + ((ty - CY) / 600) * 0.15 + (rnd() - 0.5) * 0.22));
+          const ci = k * (PAL.length - 1), c0 = Math.floor(ci), f = ci - c0, A = PAL[c0], Bc = PAL[Math.min(PAL.length - 1, c0 + 1)];
+          P.col[i] = `rgb(${Math.round(A[0] + (Bc[0] - A[0]) * f)},${Math.round(A[1] + (Bc[1] - A[1]) * f)},${Math.round(A[2] + (Bc[2] - A[2]) * f)})`;
+        }
+        renderAt(window.__hfThreeTime || 0);
+      }
+      window.__hf = window.__hf || {};
+      window.__hf.buildReady = window.__hf.buildReady || {};
+      window.__hf.buildReady["particle-text"] = build();
+
+      const clamp01 = (v) => Math.max(0, Math.min(1, v));
+      const easeOutExpo = (x) => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * x));
+      const easeInOut = (x) => x * x * (3 - 2 * x);
+
+      // 2) 시간 t로만 한 장을 그린다
+      function renderAt(t) {
+        if (!P) return;
+        ctx.clearRect(0, 0, W, H);
+        // 카메라가 천천히 다가오는 느낌(전체 줌) — 입자와 카메라가 같은 시간으로 움직인다
+        const camZ = 120 * (1 - easeInOut(clamp01(t / 4)));
+        const crisp = easeInOut(clamp01((t - FX.crispAt) / 0.6));
+        const dotAlpha = 1 - crisp * 0.72;
+        const size = FX.dotSize * (1 - crisp * 0.25);
+        for (let i = 0; i < P.n; i++) {
+          const p = clamp01((t - P.delay[i]) / FX.flyDur);
+          const e = easeOutExpo(p);
+          // 날기 전: 제자리에서 느리게 떠돎(시간 함수)
+          const drift = 1 - e;
+          const dx = Math.sin(t * 1.3 + P.ph[i]) * 18 * drift, dy = Math.cos(t * 1.1 + P.ph[i] * 1.7) * 18 * drift;
+          let x = P.sx[i] + (P.tx[i] - P.sx[i]) * e + dx;
+          let y = P.sy[i] + (P.ty[i] - P.sy[i]) * e + dy;
+          const z = P.sz[i] * (1 - e) + camZ;
+          // 소용돌이: 남은 거리만큼 화면 중심을 돌며 들어온다
+          const ang = FX.swirl * Math.PI * 2 * (1 - e) * (1 - e);
+          if (ang !== 0) { const ox = x - CX, oy = y - CY, c = Math.cos(ang), s = Math.sin(ang); x = CX + ox * c - oy * s; y = CY + ox * s + oy * c; }
+          // 원근 투영(가까우면 크고 바깥으로, 멀면 작고 가운데로)
+          const k = FOCAL / (FOCAL + z);
+          const X = CX + (x - CX) * k, Y = CY + (y - CY) * k;
+          // 도착 뒤에도 아주 작게 반짝임(계속 움직임)
+          const tw = 0.85 + 0.15 * Math.sin(t * 9 + P.ph[i] * 3);
+          const sz = size * k * (p >= 1 ? tw : 1);
+          if (X < -20 || X > W + 20 || Y < -20 || Y > H + 20) continue;
+          ctx.globalAlpha = dotAlpha * Math.min(1, 0.75 + p);
+          ctx.fillStyle = P.col[i];
+          ctx.fillRect(X - sz / 2, Y - sz / 2, sz, sz);
+        }
+        ctx.globalAlpha = 1;
+        // 3) 마지막: 선명한 글자로 바뀐다(여러 색 그라디언트)
+        if (crisp > 0) {
+          const k = FOCAL / (FOCAL + camZ);
+          ctx.save();
+          ctx.translate(CX, CY); ctx.scale(k, k); ctx.translate(-CX, -CY);
+          ctx.globalAlpha = crisp;
+          const g = ctx.createLinearGradient(190, CY - 160, W - 190, CY + 160);
+          FX.colors.forEach((c, i) => g.addColorStop(i / (FX.colors.length - 1), c));
+          ctx.fillStyle = g; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.letterSpacing = "-4px";
+          ctx.shadowColor = "rgba(0,0,0,0.45)"; ctx.shadowBlur = 30; ctx.shadowOffsetY = 10;
+          lineLayout.forEach(({ line, size, y }) => { ctx.font = `900 ${size}px "Pretendard"`; ctx.fillText(line, CX, y); });
+          ctx.restore();
+        }
+      }
+      window.addEventListener("hf-seek", (e) => renderAt(e.detail.time));
+    </script>
+  </body>
+</html>

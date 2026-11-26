@@ -1,0 +1,155 @@
+{
+ "version": 2,
+ "_설명": "셀피쉬 기본 편집 틀 4개 = 기본 레퍼런스. 틀마다 셀피쉬가 직접 만든 숏폼 장면 한 장(frame.jpg)과 6초 미리보기, 값. 레퍼런스가 없는 사람은 이 넷 중 하나를 고르면 레이아웃과 스타일 값이 함께 정해진다. 값은 장면 눈대중 + 픽셀 색이라 7단계 대조에서 확인한다.",
+ "refs": [
+  {
+   "id": "L1",
+   "name": "전체 화면 + 아래 자막",
+   "layout": "full",
+   "from": "셀피쉬 「촬영 없이 AI 아바타 숏폼 제작법」",
+   "src": "refs/L1/preview6s.mp4",
+   "frames": [
+    "refs/L1/frame.jpg"
+   ],
+   "values": {
+    "font": "Pretendard",
+    "weight": 800,
+    "size": 76,
+    "color": "#FFFFFF",
+    "boxOn": false,
+    "strokeColor": "#111111",
+    "strokeWidth": 8,
+    "y": 1300,
+    "align": "center",
+    "emMode": "box",
+    "emColor": "#A4F46D",
+    "motion": "pop",
+    "speed": "fast"
+   },
+   "colors": [
+    "#A4F46D",
+    "#111111",
+    "#FFFFFF"
+   ],
+   "motionNote": "얼굴이 화면을 꽉 채우고, 작은 윗줄 + 큰 아랫줄 2단 자막, 강조 낱말만 연두 상자",
+   "fits": "정면으로 말하는 영상 전체 · 처음 해 보는 분"
+  },
+  {
+   "id": "L2",
+   "name": "위 제목 띠",
+   "layout": "titleBand",
+   "from": "셀피쉬 「촬영 없이 AI 아바타 숏폼 제작법」 첫 장면",
+   "src": "refs/L2/preview6s.mp4",
+   "frames": [
+    "refs/L2/frame.jpg"
+   ],
+   "values": {
+    "font": "Pretendard",
+    "weight": 800,
+    "size": 72,
+    "color": "#FFFFFF",
+    "boxOn": false,
+    "strokeColor": "#111111",
+    "strokeWidth": 8,
+    "y": 1320,
+    "align": "center",
+    "emMode": "box",
+    "emColor": "#A4F46D",
+    "motion": "rise",
+    "speed": "normal"
+   },
+   "head": {
+    "font": "Pretendard",
+    "weight": 900,
+    "size": 104,
+    "color": "#111111",
+    "boxOn": true,
+    "boxColor": "#A4F46D",
+    "y": 300
+   },
+   "colors": [
+    "#A4F46D",
+    "#111111",
+    "#FFFFFF"
+   ],
+   "motionNote": "위에 두세 줄 큰 제목(연두 상자)이 계속 떠 있고 아래 자막만 바뀜",
+   "fits": "정보형 · 시리즈형, 제목으로 무슨 얘기인지 계속 보여 줄 때"
+  },
+  {
+   "id": "L3",
+   "name": "반반 컷",
+   "layout": "split",
+   "from": "셀피쉬 「이기적 공유 2편」",
+   "src": "refs/L3/preview6s.mp4",
+   "frames": [
+    "refs/L3/frame.jpg"
+   ],
+   "values": {
+    "font": "Pretendard",
+    "weight": 800,
+    "size": 64,
+    "color": "#FFFFFF",
+    "boxOn": false,
+    "strokeColor": "#111111",
+    "strokeWidth": 6,
+    "y": 1600,
+    "align": "center",
+    "emMode": "color",
+    "emColor": "#E6F119",
+    "motion": "words",
+    "speed": "fast"
+   },
+   "panel": {
+    "bg": "#0A0E0D",
+    "titleColor": "#FFFFFF",
+    "highlight": "#E6F119",
+    "note": "위 절반 검정 그림판: 두 줄 제목(한 줄은 노랑 띠) + 큰 숫자 · 막대 · 아이콘, 아래 절반 얼굴"
+   },
+   "colors": [
+    "#E6F119",
+    "#0A0E0D",
+    "#FFFFFF"
+   ],
+   "motionNote": "그림판 요소가 차례로 올라오고 숫자 · 막대가 자람, 자막은 낱말 하나씩",
+   "fits": "숫자 · 비교 · 개념 설명"
+  },
+  {
+   "id": "L4",
+   "name": "글자 전면 카드",
+   "layout": "card",
+   "from": "셀피쉬 「촬영 없이 AI 아바타 숏폼 제작법」 중간",
+   "src": "refs/L4/preview6s.mp4",
+   "frames": [
+    "refs/L4/frame.jpg"
+   ],
+   "values": {
+    "font": "Pretendard",
+    "weight": 800,
+    "size": 64,
+    "color": "#FFFFFF",
+    "boxOn": false,
+    "strokeColor": "#111111",
+    "strokeWidth": 6,
+    "y": 1300,
+    "align": "center",
+    "emMode": "color",
+    "emColor": "#E9ED12",
+    "motion": "rise",
+    "speed": "normal"
+   },
+   "panel": {
+    "bg": "#0A0A0A",
+    "titleColor": "#FFFFFF",
+    "highlight": "#E9ED12",
+    "note": "잠깐 화면 전체를 정리 카드(단계 목록 · 번호 칩)가 덮고 자막은 그 위에"
+   },
+   "colors": [
+    "#E9ED12",
+    "#0A0A0A",
+    "#FFFFFF"
+   ],
+   "motionNote": "정리 카드가 화면 전체로 올라와 천천히 스크롤, 1.5~3초 뒤 얼굴로 돌아옴",
+   "fits": "방법 · 순서 · 목록을 한 번에 보여 줄 때"
+  }
+ ]
+}

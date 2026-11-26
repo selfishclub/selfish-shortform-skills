@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ko" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <!-- HF 공식 셰이더 전환 패키지 @hyperframes/shader-transitions 0.9.41 (Apache-2.0, html2canvas 1.4.1 MIT 포함).
+         버전 고정 CDN으로 불러온다. 같은 파일이 _lib/shader-transitions/에도 있지만, 로컬 파일로 넣으면 HF lint가
+         라이브러리 안의 Date.now·requestAnimationFrame(미리보기용 코드)을 오류로 잡아서 CDN을 쓴다.
+         인터넷이 없을 때만 src를 "_lib/shader-transitions/hyper-shader.global.js"로 바꾼다(렌더는 되지만 lint 오류 3개). -->
+    <script src="https://cdn.jsdelivr.net/npm/@hyperframes/shader-transitions@0.9.41/dist/index.global.js"></script>
+    <!--
+      코드 효과 창고 · shader-transition 변형 A (카드 10 셰이더 장면 전환 · HF 내장 domain-warp)
+      근거: 워크숍 품질 기준(여러 색·역동성). 장면 A(한글 제목 카드) → 장면 B(다른 색 카드)를 노이즈로 휘며 녹여 바꾼다.
+      규칙(HF shader-compatible CSS): 장면 div마다 background-color 명시, 캡처되는 요소에 var()·transparent 금지,
+            나가는 장면의 퇴장 애니메이션 금지(전환이 곧 퇴장). 장면 보이기/숨기기는 HyperShader가 관리한다.
+      변형 B(gl-transitions InkBleed 이식)는 하위 폴더 inkbleed/index.html.
+    -->
+    <style>
+      @font-face { font-family: "Pretendard"; src: url("_lib/fonts/PretendardVariable.ttf"); font-weight: 100 900; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #14112b; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Pretendard", sans-serif; }
+      .scene { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: hidden; }
+      /* 장면 A: 산호빛 분홍 */
+      #s1 { background-color: #ff4f6d; }
+      #s1 .glow { position: absolute; left: -200px; top: 300px; width: 1480px; height: 1480px; border-radius: 50%; background: radial-gradient(circle, rgba(255,190,120,0.75) 0%, rgba(255,190,120,0) 65%); }
+      #s1 .kick { position: absolute; left: 0; top: 700px; width: 1080px; text-align: center; font-size: 40px; font-weight: 800; letter-spacing: 0.3em; color: #3a0d1c; }
+      #s1 .ttl { position: absolute; left: 0; top: 780px; width: 1080px; text-align: center; font-size: 132px; line-height: 1.15; font-weight: 900; letter-spacing: -0.04em; color: #ffffff; white-space: nowrap; }
+      #s1 .ttl2 { top: 940px; color: #3a0d1c; }
+      /* 장면 B: 짙은 파랑 + 노랑 글자 */
+      #s2 { background-color: #2330ff; }
+      #s2 .glow { position: absolute; left: -300px; top: 900px; width: 1680px; height: 1680px; border-radius: 50%; background: radial-gradient(circle, rgba(0,224,200,0.6) 0%, rgba(0,224,200,0) 62%); }
+      #s2 .kick { position: absolute; left: 0; top: 700px; width: 1080px; text-align: center; font-size: 40px; font-weight: 800; letter-spacing: 0.3em; color: #9ff3ff; }
+      #s2 .ttl { position: absolute; left: 0; top: 780px; width: 1080px; text-align: center; font-size: 132px; line-height: 1.15; font-weight: 900; letter-spacing: -0.04em; color: #ffe14d; white-space: nowrap; }
+      #s2 .ttl2 { top: 940px; color: #ffffff; }
+      .ch { display: inline-block; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="4" data-width="1080" data-height="1920" data-fps="30">
+      <div id="s1" class="scene">
+        <div class="glow"></div>
+        <div class="kick" id="a-kick">BEFORE</div>
+        <div class="ttl" id="a-t1">어제까지는</div>
+        <div class="ttl ttl2" id="a-t2">평범한 피드</div>
+      </div>
+      <div id="s2" class="scene">
+        <div class="glow"></div>
+        <div class="kick" id="b-kick">AFTER</div>
+        <div class="ttl" id="b-t1">오늘부터는</div>
+        <div class="ttl ttl2" id="b-t2">셀피쉬하게</div>
+      </div>
+    </div>
+
+    <script>
+      // ───────── 참가자가 바꾸는 값 ─────────
+      const FX = {
+        a: { kick: "BEFORE", line1: "어제까지는", line2: "평범한 피드" }, // 장면 A 문구 (색은 위 CSS #s1)
+        b: { kick: "AFTER", line1: "오늘부터는", line2: "셀피쉬하게" },  // 장면 B 문구 (색은 위 CSS #s2)
+        shader: "domain-warp", // HF 내장 14종 중 하나: domain-warp, ridged-burn, whip-pan, sdf-iris, ripple-waves,
+                               // gravitational-lens, cinematic-zoom, chromatic-split, glitch, swirl-vortex,
+                               // thermal-distortion, flash-through-white, cross-warp-morph, light-leak
+        at: 1.5,          // 전환 시작(초)
+        dur: 0.9,         // 전환 길이(초) — 차분 0.7~1.0 / 빠름 0.3~0.5
+        accent: "#ffe14d", // 전환 가장자리 빛 색
+      };
+      // ───────────────────────────────
+      const setText = (id, s) => { const el = document.getElementById(id); el.innerHTML = ""; [...s].forEach((c) => { const sp = document.createElement("span"); sp.className = "ch"; sp.textContent = c === " " ? " " : c; el.appendChild(sp); }); };
+      document.getElementById("a-kick").textContent = FX.a.kick; setText("a-t1", FX.a.line1); setText("a-t2", FX.a.line2);
+      document.getElementById("b-kick").textContent = FX.b.kick; setText("b-t1", FX.b.line1); setText("b-t2", FX.b.line2);
+
+      // HyperShader가 타임라인을 만들고 장면 보이기를 관리한다. 장면 안 움직임은 돌려받은 tl에 더한다.
+      const tl = HyperShader.init({
+        bgColor: "#14112b",
+        accentColor: FX.accent,
+        scenes: ["s1", "s2"],
+        transitions: [{ time: FX.at, shader: FX.shader, duration: FX.dur }],
+      });
+      // 장면 A 들어오기 (퇴장 애니메이션 없음: 전환이 퇴장)
+      tl.fromTo("#a-kick", { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "power3.out" }, 0.05);
+      tl.fromTo("#a-t1 .ch", { y: 80, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: "back.out(1.7)", stagger: 0.04 }, 0.12);
+      tl.fromTo("#a-t2 .ch", { y: 80, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: "back.out(1.7)", stagger: 0.04 }, 0.3);
+      tl.fromTo("#s1 .glow", { x: -60, scale: 0.9 }, { x: 80, scale: 1.1, duration: FX.at + FX.dur, ease: "none" }, 0);
+      // 장면 B: 전환이 시작될 때 이미 움직이고 있게(같은 시각에 들어옴)
+      tl.fromTo("#b-kick", { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "power3.out" }, FX.at + 0.2);
+      tl.fromTo("#b-t1 .ch", { y: -70, opacity: 0, rotation: -8 }, { y: 0, opacity: 1, rotation: 0, duration: 0.6, ease: "back.out(1.8)", stagger: 0.045 }, FX.at + 0.25);
+      tl.fromTo("#b-t2 .ch", { y: 90, opacity: 0, scale: 0.6 }, { y: 0, opacity: 1, scale: 1, duration: 0.6, ease: "back.out(2)", stagger: 0.05 }, FX.at + 0.45);
+      tl.fromTo("#s2 .glow", { y: 120, scale: 0.9 }, { y: -160, scale: 1.15, duration: 4 - FX.at, ease: "none" }, FX.at);
+      tl.fromTo("#b-t2", { scale: 1 }, { scale: 1.05, duration: 4 - FX.at - 1.1, ease: "sine.inOut" }, FX.at + 1.1);
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

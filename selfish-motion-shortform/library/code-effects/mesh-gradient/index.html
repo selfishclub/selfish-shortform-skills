@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ko" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <!--
+      코드 효과 창고 · mesh-gradient (카드 08/09 흐르는 메시·그레인 그라디언트)
+      근거: 워크숍 품질 기준(입체감·여러 색·계속 움직임). HF spec 기본 금지(mesh gradient)를 이 창고에서는 회의 기준으로 허용한다.
+      구현: Paper Shaders(@paper-design/shaders 0.0.82, Apache-2.0)의 meshGradient 프래그먼트 셰이더 + 정점 셰이더 문자열만 가져와
+            아래 "작은 마운트"로 직접 그린다. Paper의 ShaderMount는 ResizeObserver·requestAnimationFrame에 기대므로 쓰지 않는다.
+            캔버스 크기를 1080×1920으로 고정하고, hf-seek 시간 t로만 u_time을 정한다(결정적 렌더).
+    -->
+    <style>
+      @font-face { font-family: "Pretendard"; src: url("_lib/fonts/PretendardVariable.ttf"); font-weight: 100 900; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #1b1036; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #1b1036; font-family: "Pretendard", sans-serif; }
+      #bg { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; display: block; }
+      /* 제목 묶음: 화면 가운데보다 살짝 위(쇼츠 UI 안전영역 안) */
+      #title-wrap { position: absolute; left: 0; top: 760px; width: 1080px; height: 400px; perspective: 1200px; }
+      #kicker { position: absolute; left: 0; top: 0; width: 1080px; text-align: center; font-size: 40px; font-weight: 700; letter-spacing: 0.24em; color: rgba(255,255,255,0.92); }
+      #title { position: absolute; left: 0; top: 80px; width: 1080px; text-align: center; white-space: nowrap; font-size: 116px; line-height: 1.1; font-weight: 900; letter-spacing: -0.04em; color: #ffffff; transform-style: preserve-3d; }
+      /* 글자 한 자씩 들어오는 단위. 그림자 여러 겹으로 살짝 떠 있는 느낌(입체감) */
+      #title .ch { display: inline-block; text-shadow: 0 6px 0 rgba(40,10,80,0.35), 0 18px 40px rgba(20,0,60,0.45); }
+      #sub { position: absolute; left: 0; top: 270px; width: 1080px; text-align: center; font-size: 46px; font-weight: 600; color: rgba(255,255,255,0.95); letter-spacing: -0.01em; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="4" data-width="1080" data-height="1920" data-fps="30">
+      <canvas id="bg" width="1080" height="1920"></canvas>
+      <div id="title-wrap">
+        <div id="kicker">SELFISH MOTION</div>
+        <div id="title"></div>
+        <div id="sub">색이 쉬지 않고 흐르는 배경</div>
+      </div>
+    </div>
+
+    <script>
+      // ───────── 참가자가 바꾸는 값 (여기만 고치면 된다) ─────────
+      window.FX = {
+        // 브랜드 색 4~5개 (위에서부터 섞이는 순서)
+        colors: ["#ff5fa2", "#ffb347", "#7c5cff", "#2ad4c9", "#1b1036"],
+        title: "색이 흐르는 첫 장면", // 한 줄 제목 (9자 안팎 권장)
+        kicker: "SELFISH MOTION",       // 제목 위 작은 글자
+        sub: "색이 쉬지 않고 흐르는 배경", // 제목 아래 한 줄
+        speed: 0.9,      // 흐르는 속도 (0.3 느림 ~ 2 빠름)
+        distortion: 0.85, // 물감이 휘는 정도 (0~1)
+        swirl: 0.55,     // 소용돌이 정도 (0~1)
+        grain: 0.22,     // 필름 입자 (0~0.5) — H.264 띠(banding)를 가려 준다
+        zoom: 1.25,      // 무늬 크기 (클수록 덩어리가 큼)
+      };
+      // ─────────────────────────────────────────────────────
+
+      document.getElementById("kicker").textContent = FX.kicker;
+      document.getElementById("sub").textContent = FX.sub;
+      // 제목을 글자 단위 span으로 나눈다 (스크립트로 만든 건 타이밍 요소가 아니라 장식용 글자 조각)
+      const titleEl = document.getElementById("title");
+      [...FX.title].forEach((c) => {
+        const s = document.createElement("span");
+        s.className = "ch";
+        s.textContent = c === " " ? " " : c;
+        titleEl.appendChild(s);
+      });
+
+      // 글자 움직임: 한 자씩 뒤에서 앞으로 서며 들어오고, 끝까지 아주 천천히 다가온다(계속 움직임)
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#kicker", { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: "power3.out" }, 0.25);
+      tl.fromTo("#title .ch",
+        { y: 90, rotationX: -75, opacity: 0, transformOrigin: "50% 100%" },
+        { y: 0, rotationX: 0, opacity: 1, duration: 0.8, ease: "back.out(1.6)", stagger: 0.06 }, 0.4);
+      tl.fromTo("#sub", { y: 26, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: "power2.out" }, 1.2);
+      tl.fromTo("#title-wrap", { scale: 0.97 }, { scale: 1.04, duration: 4, ease: "none" }, 0);
+      window.__timelines["main"] = tl;
+    </script>
+
+    <script type="module">
+      // Paper Shaders 0.0.82 (Apache-2.0) — 셰이더 문자열과 색 변환 함수만 사용
+      import { meshGradientFragmentShader, getShaderColorFromString } from "./_lib/paper-shaders/index.js";
+      import { vertexShaderSource } from "./_lib/paper-shaders/vertex-shader.js";
+
+      const FX = window.FX;
+      const W = 1080, H = 1920;
+      const canvas = document.getElementById("bg");
+      // preserveDrawingBuffer: 화면 캡처 때 그림이 지워지지 않게
+      const gl = canvas.getContext("webgl2", { antialias: false, depth: false, stencil: false, preserveDrawingBuffer: true, premultipliedAlpha: true });
+
+      function compile(type, src) {
+        const sh = gl.createShader(type);
+        gl.shaderSource(sh, src);
+        gl.compileShader(sh);
+        if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
+        return sh;
+      }
+      const prog = gl.createProgram();
+      gl.attachShader(prog, compile(gl.VERTEX_SHADER, vertexShaderSource));
+      gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, meshGradientFragmentShader));
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+      gl.useProgram(prog);
+
+      // 화면 전체를 덮는 사각형 두 개(삼각형 6점)
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+      const u = (n) => gl.getUniformLocation(prog, n);
+      gl.viewport(0, 0, W, H);
+      gl.uniform2f(u("u_resolution"), W, H);
+      gl.uniform1f(u("u_pixelRatio"), 1);
+      gl.uniform1f(u("u_imageAspectRatio"), 1);
+      gl.uniform1f(u("u_originX"), 0.5);
+      gl.uniform1f(u("u_originY"), 0.5);
+      gl.uniform1f(u("u_worldWidth"), 0);
+      gl.uniform1f(u("u_worldHeight"), 0);
+      gl.uniform1f(u("u_fit"), 2); // cover: 9:16 화면을 꽉 채움
+      gl.uniform1f(u("u_scale"), 1 / FX.zoom);
+      gl.uniform1f(u("u_rotation"), 0);
+      gl.uniform1f(u("u_offsetX"), 0);
+      gl.uniform1f(u("u_offsetY"), 0);
+      const cols = FX.colors.slice(0, 10).map(getShaderColorFromString);
+      gl.uniform4fv(u("u_colors"), new Float32Array(cols.flat()));
+      gl.uniform1f(u("u_colorsCount"), cols.length);
+      gl.uniform1f(u("u_grainMixer"), FX.grain * 0.8);
+      gl.uniform1f(u("u_grainOverlay"), FX.grain);
+      const uTime = u("u_time"), uDist = u("u_distortion"), uSwirl = u("u_swirl"), uRot = u("u_rotation");
+
+      // 시간 t(초)로만 한 장을 그린다
+      function renderAt(t) {
+        // 소용돌이·휘어짐을 t로 살짝 숨 쉬게 해서 4초 안에서도 변화가 보이게
+        gl.uniform1f(uTime, 2.0 + t * FX.speed);
+        gl.uniform1f(uDist, FX.distortion * (0.85 + 0.15 * Math.sin(t * 1.3)));
+        gl.uniform1f(uSwirl, FX.swirl * (0.8 + 0.2 * Math.cos(t * 0.9)));
+        gl.uniform1f(uRot, t * 6); // 무늬 전체가 아주 천천히 돈다(도 단위)
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+      }
+      window.addEventListener("hf-seek", (e) => renderAt(e.detail.time));
+      renderAt(window.__hfThreeTime || 0);
+    </script>
+  </body>
+</html>

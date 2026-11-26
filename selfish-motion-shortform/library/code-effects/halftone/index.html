@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ko" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <!--
+      코드 효과 창고 · halftone (카드 14 하프톤·도트 매트릭스 전광판)
+      근거: 워크숍 품질 기준(입체감·여러 색·계속 움직임). 점 격자는 장식이 아니라 "숫자를 보여 주는 전광판" 역할.
+      구현: canvas2D. 처음 한 번 숫자·별을 보이지 않는 캔버스에 그려 칸마다 "켜질 칸"을 정하고(buildReady),
+            점 크기 = 물결(x, y, t). t가 지나면 왼쪽 위→오른쪽 아래로 전광판처럼 깜빡이며 숫자가 켜진다.
+            깜빡임은 프레임 번호(floor(t*30))와 시드 해시로만 정해 결정적이다. 판 전체의 3D 기울기는 GSAP.
+      참고: HF registry halftone-field(Apache-2.0), Paper HalftoneDots의 아이디어. 코드는 직접 작성.
+    -->
+    <style>
+      @font-face { font-family: "Pretendard"; src: url("_lib/fonts/PretendardVariable.ttf"); font-weight: 100 900; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #08070f; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Pretendard", sans-serif;
+        background: radial-gradient(1200px 1600px at 50% 45%, #161330 0%, #08070f 70%); perspective: 1600px; }
+      /* 판은 화면보다 크게(사방 여유) 만들어 기울여도 가장자리가 보이지 않게 */
+      #board { position: absolute; left: -160px; top: -380px; width: 1400px; height: 2680px; transform-style: preserve-3d; }
+      #fx { position: absolute; left: 0; top: 0; width: 1400px; height: 2680px; display: block; }
+      #cap { position: absolute; left: 0; top: 1390px; width: 1080px; text-align: center; font-size: 52px; font-weight: 800; color: #ffffff; letter-spacing: -0.02em; text-shadow: 0 4px 24px rgba(8,7,15,0.9); }
+      #cap2 { position: absolute; left: 0; top: 1470px; width: 1080px; text-align: center; font-size: 38px; font-weight: 600; color: rgba(255,255,255,0.75); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="4" data-width="1080" data-height="1920" data-fps="30">
+      <div id="board"><canvas id="fx" width="1400" height="2680"></canvas></div>
+      <div id="cap">후기 1,248개 평균 별점</div>
+      <div id="cap2">숫자가 증거가 되는 장면</div>
+    </div>
+
+    <script>
+      // ───────── 참가자가 바꾸는 값 ─────────
+      const FX = {
+        number: "4.9",            // 전광판에 켜질 숫자(짧게: 3~4자)
+        star: true,               // 숫자 위에 별 모양도 켤지
+        caption: "후기 1,248개 평균 별점",
+        caption2: "숫자가 증거가 되는 장면",
+        colors: ["#ff3d7f", "#ffb627", "#36e2c4", "#5b8cff", "#b45cff"], // 켜진 점이 흐르는 색
+        cell: 20,          // 점 간격(px). 작을수록 촘촘(16~28)
+        waveSpeed: 1.0,    // 물결 속도
+        revealAt: 1.0,     // 숫자가 켜지기 시작하는 시각(초)
+        revealDur: 0.9,    // 왼쪽 위→오른쪽 아래로 다 켜지는 데 걸리는 시간(초)
+        seed: 4949,
+      };
+      // ───────────────────────────────
+      document.getElementById("cap").textContent = FX.caption;
+      document.getElementById("cap2").textContent = FX.caption2;
+
+      // 판 전체를 살짝 기울였다가 펴며(입체감) 캡션이 올라온다
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#board", { rotationX: 20, rotationY: -6, scale: 1.15, y: 40 }, { rotationX: 6, rotationY: 6, scale: 1, y: 0, duration: 2.2, ease: "power2.out" }, 0);
+      tl.to("#board", { rotationX: 2, rotationY: -3, duration: 1.8, ease: "sine.inOut" }, 2.2);
+      tl.fromTo("#cap", { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: "power3.out" }, 2.1);
+      tl.fromTo("#cap2", { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: "power3.out" }, 2.35);
+      window.__timelines["main"] = tl;
+
+      const W = 1080, H = 1920;               // 화면 크기
+      const CW = 1400, CH = 2680, OX = 160, OY = 380; // 판(캔버스) 크기와 화면 기준 여유
+      const canvas = document.getElementById("fx");
+      const ctx = canvas.getContext("2d");
+      let D = null; // 점 정보
+      const hexToRgb = (h) => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+      const PAL = FX.colors.map(hexToRgb);
+      // 정수 해시(시드) → 0~1
+      function hash(a, b) { let h = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + FX.seed, 0xc2b2ae35); h ^= h >>> 13; h = Math.imul(h, 0x27d4eb2f); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
+      function palAt(k) { k = ((k % 1) + 1) % 1; const ci = k * PAL.length, i0 = Math.floor(ci) % PAL.length, i1 = (i0 + 1) % PAL.length, f = ci - Math.floor(ci); const A = PAL[i0], B = PAL[i1]; return [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f, A[2] + (B[2] - A[2]) * f]; }
+
+      function starPath(c, cx, cy, R, r) { c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r : R; c.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } c.closePath(); }
+
+      async function build() {
+        await document.fonts.load('900 400px "Pretendard"');
+        // 보이지 않는 캔버스에 숫자·별을 그려 "켜질 칸"을 뽑는다
+        const off = document.createElement("canvas"); off.width = CW; off.height = CH;
+        const o = off.getContext("2d");
+        o.translate(OX, OY); // 화면 좌표로 그리기
+        o.fillStyle = "#fff"; o.textAlign = "center"; o.textBaseline = "middle";
+        let size = 520; o.font = `900 ${size}px "Pretendard"`; o.letterSpacing = "-12px";
+        const w = o.measureText(FX.number).width; if (w > 940) { size = Math.floor(size * 940 / w); o.font = `900 ${size}px "Pretendard"`; }
+        o.fillText(FX.number, W / 2, 1010);
+        if (FX.star) { starPath(o, W / 2, 520, 190, 80); o.fill(); }
+        const img = o.getImageData(0, 0, CW, CH).data;
+        const C = FX.cell, cols = Math.floor(CW / C), rows = Math.floor(CH / C), ox = (CW - cols * C) / 2 + C / 2, oy = (CH - rows * C) / 2 + C / 2;
+        const n = cols * rows;
+        D = { n, x: new Float32Array(n), y: new Float32Array(n), on: new Float32Array(n), delay: new Float32Array(n), ph: new Float32Array(n) };
+        let i = 0;
+        for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++, i++) {
+          const x = ox + c * C, y = oy + r * C; D.x[i] = x - OX; D.y[i] = y - OY; // 화면 좌표로 저장
+          // 칸 안 3×3 지점을 보고 얼마나 덮였는지(0~1)
+          let cov = 0; for (let sy = -1; sy <= 1; sy++) for (let sx = -1; sx <= 1; sx++) { const px = Math.round(x + sx * C * 0.3), py = Math.round(y + sy * C * 0.3); cov += img[(py * CW + px) * 4 + 3] > 127 ? 1 : 0; }
+          D.on[i] = cov / 9;
+          D.delay[i] = (((x - OX) / W) * 0.65 + ((y - OY) / H) * 0.35) * FX.revealDur * 0.75 + hash(i, 7) * FX.revealDur * 0.25;
+          D.ph[i] = hash(i, 13) * Math.PI * 2;
+        }
+        renderAt(window.__hfThreeTime || 0);
+      }
+      window.__hf = window.__hf || {};
+      window.__hf.buildReady = window.__hf.buildReady || {};
+      window.__hf.buildReady["halftone"] = build();
+
+      // 시간 t로만 한 장을 그린다
+      function renderAt(t) {
+        if (!D) return;
+        ctx.setTransform(1, 0, 0, 1, OX, OY);
+        ctx.clearRect(-OX, -OY, CW, CH);
+        const C = FX.cell, T = t * FX.waveSpeed, frame = Math.floor(t * 30 + 1e-4);
+        const cx = W / 2, cy = 820;
+        for (let i = 0; i < D.n; i++) {
+          const x = D.x[i], y = D.y[i];
+          // 물결: 가운데서 퍼지는 동심원 + 대각선 물결
+          const d = Math.hypot(x - cx, y - cy);
+          const wv = 0.5 + 0.3 * Math.sin(d * 0.016 - T * 4.2) + 0.2 * Math.sin(x * 0.009 + y * 0.005 + T * 2.3);
+          // 켜짐 진행(0~1) + 전광판 깜빡임
+          const rv = Math.max(0, Math.min(1, (t - FX.revealAt - D.delay[i]) / 0.18));
+          const lit = D.on[i] * (rv >= 1 ? 1 : (hash(i, frame) < rv ? 1 : rv * 0.25));
+          // 색: 대각선 색 띠가 시간에 따라 흐른다(여러 색)
+          const col = palAt((x / W) * 0.55 + (y / H) * 0.45 - t * 0.22);
+          const bgR = C * 0.5 * (0.16 + 0.7 * wv) * (1 - 0.55 * Math.min(1, Math.max(0, (t - FX.revealAt) / 0.8)));
+          const litR = C * 0.5 * (0.9 + 0.08 * Math.sin(t * 7 + D.ph[i]));
+          const r = bgR + (litR - bgR) * lit;
+          if (r < 0.4) continue;
+          const a = 0.5 + 0.5 * lit;
+          const bright = 1 + 0.25 * lit; // 켜진 점은 조금 더 밝게
+          ctx.fillStyle = `rgba(${Math.min(255, col[0] * bright) | 0},${Math.min(255, col[1] * bright) | 0},${Math.min(255, col[2] * bright) | 0},${a})`;
+          ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      window.addEventListener("hf-seek", (e) => renderAt(e.detail.time));
+    </script>
+  </body>
+</html>

@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ko" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <title>kinetic-ring · 3D 원통 키네틱 타이포</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <script>
+      /* ==== 바꿀 수 있는 값 (참가자용) ==========================================
+         효과: 3D 키네틱 타이포 — 원통 둘레를 도는 한글 + 핵심 단어가 앞으로 튀어나옴 (카드 15)
+         근거: 워크숍 품질 기준(입체감·여러 색·계속 움직임·역동성). HF spec의 "BANNED by default"
+               항목은 이 창고에서 워크숍 품질 기준 근거로 허용한다.
+         구현: CSS 3D. 글자마다 rotateY(i×각도) translateZ(반지름)로 원통에 배치하고, 링(부모)을
+               GSAP rotationY로 계속 돌린다. 뒤로 돈 글자는 뒷면(흐린 색)이 보이게 해서 깊이를 준다.
+               핵심 단어는 따로 층을 쌓은 입체 글자로 링 가운데에서 앞으로 튀어나온다. WebGL 없음.
+         출처: 아이디어 참고 HyperFrames registry perspective-marquee / carousel-text-circle (Apache-2.0).
+               코드는 복사하지 않고 직접 작성.
+      ============================================================================ */
+      window.FX = {
+        RINGS: [                                   // 링 3개의 문구. 한 바퀴 = 문구 한 번(15~22자가 보기 좋음)
+          "매일 아침 · 갓 구운 빵 · ",
+          "아침 7시 오픈 · 저녁 9시 마감 · ",
+          "소금빵 · 크루아상 · 바게트 · ",
+        ],
+        KEYWORD: "갓 구운",       // 앞으로 튀어나오는 핵심 단어
+        KEY_AT: 1.4,             // 핵심 단어가 튀어나오는 때(초)
+        CHAR_GAP: 118,           // 글자 사이 간격(px). 반지름 = 글자 수 × 간격 ÷ 2π (자동)
+        MAX_RADIUS: 400,         // 반지름 상한(px). 문구가 길면 이 크기에 맞춰 간격이 줄어든다
+        CHAR_SIZE: 110,          // 링 글자 크기(px)
+        RING_GAP: 480,           // 링 사이 세로 간격(px)
+        SPIN_DEG: [150, -120, 170], // 링마다 4초 동안 도는 각도(부호 = 방향)
+        RING_TILT: [10, -18, -10], // 링마다 앞뒤 기울기(도). 위 링은 아래에서, 아래 링은 위에서 보는 느낌
+        WORLD_ROLL: 7,           // 전체가 옆으로 기우는 각도(도)
+        KEY_LAYERS: 14,          // 핵심 단어 두께 층 수
+      };
+    </script>
+    <style>
+      /* ==== 팔레트 (5색) ==== */
+      :root {
+        --bg: #ffe14d;      /* 바탕 */
+        --r1: #ff3d6e;      /* 링 1 · 두께 앞 */
+        --r2: #3a4bff;      /* 링 2 · 두께 뒤 */
+        --r3: #00a884;      /* 링 3 */
+        --ink: #1b1033;     /* 강조 판 · 뒷면 */
+      }
+      @font-face { font-family: "Pretendard"; src: url("_lib/fonts/PretendardVariable.ttf"); font-weight: 100 900; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); font-family: "Pretendard", sans-serif; }
+      #halo { position: absolute; left: -460px; top: -40px; width: 2000px; height: 2000px; border-radius: 50%;
+        background: repeating-radial-gradient(circle, rgba(255,255,255,0.32) 0 50px, rgba(255,255,255,0) 50px 130px); }
+      #stage { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; perspective: 2200px; perspective-origin: 540px 960px; }
+      .p3 { position: absolute; left: 540px; top: 960px; width: 0; height: 0; transform-style: preserve-3d; }
+      #world .ring { left: 0; top: 0; }
+      .ch { position: absolute; left: -70px; top: -80px; width: 140px; height: 160px; transform-style: preserve-3d; }
+      .f, .b { position: absolute; left: 0; top: 0; width: 140px; height: 160px; text-align: center; line-height: 160px; font-weight: 900;
+        letter-spacing: -0.04em; backface-visibility: hidden; white-space: nowrap; }
+      .b { transform: rotateY(180deg); opacity: 0.35; }
+      /* 핵심 단어 */
+      #key { left: 540px; top: 960px; }
+      .kl { position: absolute; left: -540px; top: -150px; width: 1080px; height: 300px; text-align: center; line-height: 300px;
+        font-weight: 900; letter-spacing: -0.05em; white-space: nowrap; }
+      #key-plate { position: absolute; left: -430px; top: -170px; width: 860px; height: 340px; border-radius: 170px; background: var(--ink); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-width="1080" data-height="1920" data-duration="4" data-fps="30">
+      <div id="halo" data-layout-ignore></div>
+      <div id="stage" data-layout-allow-overlap data-layout-allow-overflow>
+        <div id="world" class="p3"></div>
+        <div id="key" class="p3"><div id="key-plate"></div></div>
+      </div>
+    </div>
+    <script>
+      (function () {
+        const FX = window.FX;
+        const css = getComputedStyle(document.documentElement);
+        const v = (n) => css.getPropertyValue(n).trim();
+        function mix(a, b, k, dark) {
+          const pa = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16));
+          const pb = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16));
+          const c = pa.map((x, i) => Math.round((x + (pb[i] - x) * k) * (1 - dark)));
+          return `rgb(${c[0]},${c[1]},${c[2]})`;
+        }
+        const RING_COLORS = ["--r1", "--r2", "--r3"];
+        const world = document.getElementById("world");
+        const rings = [];
+        const fronts = [];
+        // 링 만들기 (글자 하나 = 한 칸)
+        FX.RINGS.forEach((text, r) => {
+          const ring = document.createElement("div");
+          ring.className = "p3 ring"; ring.id = "ring-" + r;
+          const chars = Array.from(text);
+          const STEP = 360 / chars.length;
+          const radius = Math.min(FX.MAX_RADIUS, (chars.length * FX.CHAR_GAP) / (2 * Math.PI));
+          const ringFronts = [];
+          chars.forEach((c, i) => {
+            const ch = document.createElement("div");
+            ch.className = "ch"; ch.id = `ch-${r}-${i}`;
+            // 각 글자는 고정 배치(GSAP으로 움직이지 않음)
+            ch.style.transform = `rotateY(${i * STEP}deg) translateZ(${radius}px)`;
+            const f = document.createElement("div");
+            f.className = "f"; f.textContent = c; f.style.fontSize = FX.CHAR_SIZE + "px"; f.style.color = v(RING_COLORS[r]);
+            const b = document.createElement("div");
+            b.className = "b"; b.textContent = c; b.style.fontSize = FX.CHAR_SIZE + "px"; b.style.color = v("--ink");
+            ch.appendChild(f); ch.appendChild(b); ring.appendChild(ch);
+            ringFronts.push(f);
+          });
+          // 기울기 판(tilt) 안에 링을 넣어야 '기울어진 채로 제자리 회전'이 된다
+          const tilt = document.createElement("div");
+          tilt.className = "p3 ring"; tilt.id = "tilt-" + r;
+          tilt.appendChild(ring);
+          world.appendChild(tilt);
+          gsap.set(tilt, { y: (r - 1) * FX.RING_GAP, rotationX: FX.RING_TILT[r] });
+          rings.push(ring); fronts.push(ringFronts);
+        });
+
+        // 핵심 단어: 층을 쌓아 두께를 만든다 (뒤 층부터)
+        const key = document.getElementById("key");
+        const keyLayers = [];
+        for (let i = FX.KEY_LAYERS; i >= 0; i--) {
+          const l = document.createElement("div");
+          l.className = "kl"; l.id = "kl-" + i; l.textContent = FX.KEYWORD;
+          l.style.fontSize = "250px";
+          l.style.color = i === 0 ? "#ffffff" : mix(v("--r1"), v("--r2"), i / FX.KEY_LAYERS, 0.1 * (i / FX.KEY_LAYERS));
+          key.appendChild(l);
+          keyLayers[i] = l;
+          gsap.set(l, { z: -i * 4 });
+        }
+        gsap.set("#key-plate", { z: -FX.KEY_LAYERS * 4 - 40 });
+
+        const T = 4, K = FX.KEY_AT;
+        const tl = gsap.timeline({ paused: true });
+        // 1) 전체가 옆으로 천천히 기운다
+        tl.fromTo(world, { rotation: -FX.WORLD_ROLL }, { rotation: FX.WORLD_ROLL * 0.4, duration: T, ease: "sine.inOut" }, 0);
+        // 2) 링 등장(아래에서 위로 차례로 펼쳐짐) + 계속 회전
+        rings.forEach((ring, r) => {
+          tl.fromTo(ring, { scale: 0.55 }, { scale: 1, duration: 0.8, ease: "back.out(1.4)" }, r * 0.12);
+          const start = r * 37;
+          tl.fromTo(ring, { rotationY: start - FX.SPIN_DEG[r] * 0.8 }, { rotationY: start + FX.SPIN_DEG[r], duration: T, ease: "power1.out" }, 0);
+        });
+        // 3) 핵심 단어가 링 가운데에서 앞으로 튀어나옴
+        tl.fromTo(key, { z: -900, scale: 0.4, rotationY: -70, opacity: 0 }, { z: 120, scale: 1, rotationY: -18, opacity: 1, duration: 0.75, ease: "back.out(1.5)" }, K);
+        tl.to(key, { rotationY: 18, z: 160, duration: T - K - 0.75, ease: "sine.inOut" }, K + 0.75);
+        tl.fromTo("#key-plate", { scaleX: 0.2 }, { scaleX: 1, duration: 0.5, ease: "power3.out" }, K + 0.15);
+        // 가운데 링은 핵심 단어 뒤에서 살짝 흐려짐
+        tl.to(fronts[1], { opacity: 0.35, duration: 0.4 }, K);
+        // 4) 바탕 원 무늬가 퍼진다
+        tl.fromTo("#halo", { scale: 0.9 }, { scale: 1.15, duration: T, ease: "none" }, 0);
+
+        window.__timelines["main"] = tl;
+      })();
+    </script>
+  </body>
+</html>

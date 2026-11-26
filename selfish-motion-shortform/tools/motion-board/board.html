@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>모션 시연판</title>
+<!-- 셀피쉬 모션 시연판: 같은 폴더의 board.config.js(참가자 문구·색·사진·조합안)를 읽어 효과를 실제로 움직여 보여 준다 -->
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<style>
+  :root { --bg: #f3f5f7; --card: #ffffff; --ink: #14202a; --muted: #5d6b76; --line: #dde3e8; --accent: #1f6fd1; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0f151a; --card: #172129; --ink: #e8eef2; --muted: #95a4ae; --line: #26343e; --accent: #6aa8f0; color-scheme: dark; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.6 -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; word-break: keep-all; }
+  .page { max-width: 1240px; margin: 0 auto; padding: 28px max(16px, env(safe-area-inset-left)) 64px; display: grid; gap: 36px; }
+  header h1 { margin: 0 0 6px; font-size: 26px; }
+  header p { margin: 0; color: var(--muted); }
+  h2 { margin: 0 0 4px; font-size: 20px; }
+  .hint { color: var(--muted); font-size: 13.5px; margin: 0 0 14px; }
+  .combos { display: grid; gap: 18px; }
+  .combo { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: grid; grid-template-columns: 280px 1fr; gap: 20px; }
+  .combo .info { display: grid; gap: 10px; align-content: start; min-width: 0; }
+  .combo h3 { margin: 0; font-size: 19px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { font-size: 12.5px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; }
+  .chip.k { border-color: var(--accent); color: var(--accent); }
+  .why { margin: 0; }
+  .from { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13.5px; }
+  .flow { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .flow td { padding: 4px 8px 4px 0; border-top: 1px solid var(--line); vertical-align: top; }
+  .flow td:first-child { font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; width: 52px; }
+  .flow .tr td { color: var(--muted); }
+  .group { display: grid; gap: 10px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: grid; gap: 8px; align-content: start; }
+  .card b { font-size: 14.5px; }
+  .card .src { font-size: 12px; color: var(--accent); }
+  .card .desc { font-size: 12.5px; color: var(--muted); margin: 0; }
+  .frame { position: relative; width: 100%; aspect-ratio: 9 / 16; overflow: hidden; border-radius: 8px; background: #000; cursor: zoom-in; }
+  .bar { display: flex; gap: 6px; }
+  button { font: inherit; font-size: 12.5px; padding: 3px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.82); display: grid; place-items: center; z-index: 50; }
+  .modal .frame { height: min(90vh, 1100px); width: auto; cursor: zoom-out; }
+  .modal .close { position: absolute; top: max(14px, env(safe-area-inset-top)); right: 16px; }
+  .err { background: #ffe9e9; color: #8a1020; padding: 12px; border-radius: 8px; }
+  @media (max-width: 700px) { .combo { grid-template-columns: 1fr; } .combo .frame { max-width: 300px; } .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  /* ── 무대(1080×1920) 안쪽 ── */
+  .mb-stage { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; transform-origin: 0 0; overflow: hidden; font-family: var(--mb-font); }
+  .mb-bg, .mb-full { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+  .mb-bg { left: -200px; top: -200px; width: 1480px; height: 2320px; }
+  .mb-over { pointer-events: none; }
+  .mb-line { position: absolute; left: 0; width: 1080px; text-align: center; font-weight: 900; letter-spacing: -0.04em; white-space: nowrap; }
+  .mb-ink { display: inline-block; position: relative; isolation: isolate; }
+  .mb-skew { transform: skewX(-8deg); }
+  .mb-row { display: block; }
+  .mb-clip { overflow: hidden; padding-bottom: 0.06em; }
+  .mb-ch { display: inline-block; }
+  .mb-tab { font-variant-numeric: tabular-nums; }
+  .mb-col { display: inline-block; overflow: hidden; vertical-align: top; width: 0.62em; text-align: center; }
+  .mb-strip, .mb-dg { display: block; }
+  .mb-unit { display: inline-block; font-size: 0.5em; margin-left: 0.08em; }
+  .mb-bar { position: absolute; left: -0.15em; right: -0.15em; top: 48%; height: 46%; z-index: -1; display: block; }
+  .mb-under { position: absolute; left: 0; right: 0; bottom: -0.06em; height: 0.09em; display: block; border-radius: 0.05em; }
+  .mb-caret { display: inline-block; width: 0.07em; height: 0.9em; margin-left: 0.05em; vertical-align: -0.08em; }
+  .mb-win { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; clip-path: circle(410px at 540px 800px); overflow: hidden; }
+  .mb-photo { position: absolute; left: 70px; top: 330px; width: 940px; height: 940px; object-fit: cover; }
+  .mb-ph { background: radial-gradient(circle at 540px 760px, #ffd88a, #e98d3a 55%, #9b3d1d); }
+  .mb-ph span { position: absolute; left: 0; top: 760px; width: 1080px; text-align: center; color: rgba(255,255,255,.8); font-size: 60px; font-weight: 700; }
+  .mb-ring { position: absolute; left: 118px; top: 378px; width: 844px; height: 844px; border-radius: 50%; border: 12px solid #fff; }
+  .mb-tile { position: absolute; top: 0; width: 122px; height: 1920px; }
+  .mb-tile i { position: absolute; left: 33px; width: 56px; height: 56px; border-radius: 50%; background: rgba(255,255,255,.9); }
+</style>
+</head>
+<body>
+<div class="page">
+  <header><h1 id="title">모션 시연판</h1><p id="sub">카드는 계속 반복 재생돼요. 누르면 크게 볼 수 있어요.</p></header>
+  <section id="combos-sec" hidden><h2 id="combos-title">조합안</h2><p class="hint">우리 소스 창고(SELFISH 라이브러리 · 레시피 · 코드 효과)에서 장면마다 꺼내 우리 문구로 섞은 안이에요. 출처는 카드마다 적었어요.</p><div class="combos" id="combos"></div></section>
+  <section id="code-sec" hidden><h2>코드 효과 (실제 렌더 미리보기)</h2><p class="hint">Three.js·셰이더·CSS 3D로 만든 효과를 HyperFrames로 실제 렌더한 영상이에요. 영상 속 문구와 색은 예시이고, 본편에서는 우리 문구·색으로 바꿔요. 조합안에서는 「코드:」로 표시돼요.</p><div class="grid" id="code"></div></section>
+  <section id="fx-sec"><h2>효과 하나씩</h2><p class="hint">조합안에 들어간 효과와 바꿔 쓸 수 있는 후보예요. 같은 문구로 움직임만 비교해 보세요.</p><div id="fx"></div></section>
+</div>
+<script src="effects.js"></script>
+<script src="code-effects.js"></script>
+<script src="board.config.js"></script>
+<script>
+(function () {
+  const B = window.BOARD, MB = window.MotionBoard;
+  const page = document.querySelector(".page");
+  if (!B || !MB) { page.insertAdjacentHTML("afterbegin", '<p class="err">board.config.js 또는 effects.js를 읽지 못했어요. 같은 폴더에 있는지 확인해 주세요.</p>'); return; }
+  const pal = Object.assign({ bg: "#1d3557", fg: "#ffffff", accent: "#e63946", alt: "#ffd23f", light: "#ffffff" }, B.palette || {});
+  const sample = Object.assign({ hook: "첫 문장", word: "핵심", swap: ["하나", "둘", "셋"], swapBefore: "", price: { from: "10,000", to: "8,000", unit: "원" }, cta: "지금 주문!" }, B.sample || {});
+  const ctx = { pal, sample, img: B.image || null, skew: !!B.skew };
+  if (B.font && B.font.src) { const st = document.createElement("style"); st.textContent = `@font-face{font-family:"${B.font.family}";src:url("${B.font.src}");font-weight:100 900;}`; document.head.appendChild(st); }
+  document.documentElement.style.setProperty("--mb-font", `"${(B.font && B.font.family) || "Pretendard"}", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`);
+  if (B.title) { document.getElementById("title").textContent = B.title; document.title = B.title; }
+
+  const players = []; window.__mbPlayers = players; // 점검용
+  // 무대 하나 만들기: 크기 맞추기 + 화면에 보일 때만 재생
+  function mount(frame, steps, palOver) {
+    const stage = document.createElement("div"); stage.className = "mb-stage"; frame.appendChild(stage);
+    const fit = () => { stage.style.transform = `scale(${frame.clientWidth / 1080})`; };
+    new ResizeObserver(fit).observe(frame); fit();
+    const r = MB.build(stage, steps, palOver ? Object.assign({}, ctx, { pal: Object.assign({}, pal, palOver) }) : ctx);
+    const p = { frame, tl: r.tl, visible: false }; players.push(p);
+    io.observe(frame);
+    return r;
+  }
+  const io = new IntersectionObserver((es) => es.forEach((e) => { const p = players.find((x) => x.frame === e.target); if (!p) return; p.visible = e.isIntersecting; e.isIntersecting ? p.tl.play() : p.tl.pause(); }), { threshold: 0.15 });
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function openBig(steps, palOver) {
+    const m = document.createElement("div"); m.className = "modal";
+    m.innerHTML = '<button class="close" type="button">닫기</button><div class="frame"></div>';
+    document.body.appendChild(m);
+    const f = m.querySelector(".frame"); f.style.width = (f.clientHeight * 9 / 16) + "px";
+    const r = mount(f, steps, palOver); r.tl.play(0);
+    const close = () => { r.tl.kill(); m.remove(); };
+    m.addEventListener("click", (e) => { if (e.target === m || e.target.classList.contains("close") || e.target.closest(".frame")) close(); });
+    document.addEventListener("keydown", function esc(e) { if (e.key === "Escape") { close(); document.removeEventListener("keydown", esc); } });
+  }
+  function cardBar(r, steps, palOver) {
+    const bar = document.createElement("div"); bar.className = "bar";
+    bar.innerHTML = '<button type="button">처음부터</button><button type="button">크게 보기</button>';
+    bar.children[0].onclick = () => r.tl.play(0);
+    bar.children[1].onclick = () => openBig(steps, palOver);
+    return bar;
+  }
+
+  // ── 조합안 ──
+  const combos = B.combos || [];
+  if (combos.length) {
+    document.getElementById("combos-sec").hidden = false;
+    if (B.combosTitle) document.getElementById("combos-title").textContent = B.combosTitle;
+    if (B.combosHint) document.querySelector("#combos-sec .hint").textContent = B.combosHint;
+    const box = document.getElementById("combos");
+    combos.forEach((c) => {
+      const card = document.createElement("article"); card.className = "combo";
+      const left = document.createElement("div"); left.style.display = "grid"; left.style.gap = "8px";
+      const frame = document.createElement("div"); frame.className = "frame"; left.appendChild(frame);
+      const info = document.createElement("div"); info.className = "info";
+      card.append(left, info); box.appendChild(card);
+      let r;
+      // 조합안마다 palette를 덮어쓸 수 있다 → 같은 장면을 톤 A/B/C로 나란히 비교할 때 쓴다
+      try { r = mount(frame, c.steps, c.palette); } catch (e) { info.innerHTML = `<p class="err">${e.message}</p>`; return; }
+      frame.onclick = () => openBig(c.steps, c.palette);
+      left.appendChild(cardBar(r, c.steps, c.palette));
+      const st = c.strength || {};
+      info.innerHTML = `<h3>${c.id ? c.id + " · " : ""}${c.name}</h3>
+        <div class="chips">${st.text ? `<span class="chip k">글자 ${st.text}</span>` : ""}${st.camera ? `<span class="chip k">카메라 ${st.camera}</span>` : ""}<span class="chip">${r.total.toFixed(1)}초 미리보기</span></div>
+        ${c.why ? `<p class="why">${c.why}</p>` : ""}
+        ${c.from && c.from.length ? `<ul class="from">${c.from.map((x) => `<li>${x}</li>`).join("")}</ul>` : ""}
+        <table class="flow">${r.marks.map((m) => `<tr class="${m.kind === "전환" ? "tr" : ""}"><td>${m.t.toFixed(1)}s</td><td>${m.kind === "전환" ? "↳ " : ""}${m.label ? `<b>${m.label}</b> · ` : ""}${m.fx}</td></tr>`).join("")}</table>`;
+    });
+  }
+
+  // ── 코드 효과 (실제 렌더 미리보기) ──
+  const CFX = window.CODE_FX || {};
+  const codeKeys = B.codeEffects === "none" ? [] : (B.codeEffects === "all" || !B.codeEffects) ? Object.keys(CFX) : B.codeEffects;
+  if (codeKeys.length) {
+    document.getElementById("code-sec").hidden = false;
+    const cbox = document.getElementById("code");
+    codeKeys.forEach((k) => { const c = CFX[k]; if (!c) return;
+      const card = document.createElement("div"); card.className = "card";
+      card.innerHTML = `<div class="frame"><video src="${c.src}" ${c.poster ? `poster="${c.poster}"` : ""} muted loop playsinline autoplay style="width:100%;height:100%;object-fit:cover;display:block"></video></div>
+        <div><b>${c.name}</b><div class="src">${k} · ${c.tech || ""}${c.cost ? " · 렌더 " + c.cost : ""}</div><p class="desc">${c.desc || ""}</p>${c.role ? `<p class="desc">어울리는 장면: ${c.role}</p>` : ""}</div>`;
+      cbox.appendChild(card); });
+  }
+
+  // ── 효과 하나씩 ──
+  if (B.effects === "none") document.getElementById("fx-sec").hidden = true;
+  const keys = B.effects === "none" ? [] : (B.effects === "all" || !B.effects) ? Object.keys(MB.FX).filter((k) => k !== "hold" && k !== "code").concat(Object.keys(MB.CAM).map((k) => "cam-" + k)) : B.effects;
+  const groups = {};
+  keys.forEach((k) => { const info = k.startsWith("cam-") ? Object.assign({ group: "카메라" }, MB.CAM[k.slice(4)]) : MB.FX[k]; if (!info) return; (groups[info.group] = groups[info.group] || []).push([k, info]); });
+  const fxBox = document.getElementById("fx");
+  Object.entries(groups).forEach(([g, list]) => {
+    const sec = document.createElement("div"); sec.className = "group";
+    sec.innerHTML = `<h3 style="margin:14px 0 0;font-size:16px">${g}</h3>`;
+    const grid = document.createElement("div"); grid.className = "grid"; sec.appendChild(grid); fxBox.appendChild(sec);
+    list.forEach(([k, info]) => {
+      const steps = MB.demoSteps(k, sample, pal);
+      const card = document.createElement("div"); card.className = "card";
+      const frame = document.createElement("div"); frame.className = "frame"; card.appendChild(frame); grid.appendChild(card);
+      const r = mount(frame, steps); frame.onclick = () => openBig(steps);
+      const meta = document.createElement("div");
+      meta.innerHTML = `<b>${info.name}</b><div class="src">${info.src}</div><p class="desc">${info.desc}</p>`;
+      card.append(meta, cardBar(r, steps));
+    });
+  });
+  if (reduce) players.forEach((p) => p.tl.pause());
+})();
+</script>
+</body>
+</html>

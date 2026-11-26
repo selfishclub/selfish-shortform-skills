@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="ko" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <!--
+      코드 효과 창고 · shader-transition 변형 B (카드 10 · gl-transitions "InkBleed" 이식)
+      근거: 워크숍 품질 기준(여러 색·역동성). 장면 B가 잉크 방울처럼 번지며 장면 A를 덮는다.
+      구현: 두 장면을 canvas2D로 그린 뒤(글자 들어오는 움직임 포함) WebGL 텍스처로 올리고,
+            gl-transitions InkBleed 셰이더의 progress = (t - 전환 시작) / 전환 길이 로 섞는다. hf-seek 시간으로만 그린다.
+            html2canvas 캡처를 쓰지 않으므로 HF 내장 전환 목록에 없는 어떤 gl-transitions 셰이더도 같은 방식으로 넣을 수 있다.
+      위치: shader-transition/inkbleed/ (HF는 한 프로젝트에 루트 컴포지션 하나만 허용해서 하위 폴더로 분리)
+    -->
+    <style>
+      @font-face { font-family: "Pretendard"; src: url("_lib/fonts/PretendardVariable.ttf"); font-weight: 100 900; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #14112b; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #14112b; }
+      #gl { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-no-timeline data-start="0" data-duration="4" data-width="1080" data-height="1920" data-fps="30">
+      <canvas id="gl" width="1080" height="1920"></canvas>
+    </div>
+
+    <script>
+      // ───────── 참가자가 바꾸는 값 ─────────
+      const FX = {
+        a: { bg: "#ff4f6d", glow: "rgba(255,190,120,0.75)", kick: "BEFORE", kickColor: "#3a0d1c", line1: "어제까지는", c1: "#ffffff", line2: "평범한 피드", c2: "#3a0d1c" },
+        b: { bg: "#2330ff", glow: "rgba(0,224,200,0.6)", kick: "AFTER", kickColor: "#9ff3ff", line1: "오늘부터는", c1: "#ffe14d", line2: "셀피쉬하게", c2: "#ffffff" },
+        at: 1.3,       // 전환 시작(초)
+        dur: 1.5,      // 전환 길이(초). 잉크는 조금 느릴수록 예쁘다(1.2~1.8)
+        drops: 4,      // 잉크 방울 수(1~8)
+        tendrils: 0.75, // 잉크 가장자리 소용돌이 길이(0~1)
+        rim: 0.5,      // 잉크 앞쪽 어두운 테두리(0~1)
+        inkSeed: 3.0,  // 방울 위치 씨앗(바꾸면 번지는 위치가 바뀜)
+      };
+      // ───────────────────────────────
+      const W = 1080, H = 1920;
+      const clamp01 = (v) => Math.max(0, Math.min(1, v));
+      const backOut = (x, s = 1.7) => { x = clamp01(x); const c3 = s + 1; return 1 + c3 * Math.pow(x - 1, 3) + s * Math.pow(x - 1, 2); };
+      const outCubic = (x) => 1 - Math.pow(1 - clamp01(x), 3);
+      const inOut = (x) => { x = clamp01(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+
+      // 장면 한 장을 canvas2D로 그린다. local = 그 장면이 시작된 뒤 흐른 시간
+      function makeScene() { const c = document.createElement("canvas"); c.width = W; c.height = H; return c; }
+      const canA = makeScene(), canB = makeScene();
+      function drawLine(ctx, text, y, color, local, start, dir) {
+        ctx.font = '900 132px "Pretendard"'; ctx.letterSpacing = "-5px"; ctx.textBaseline = "middle"; ctx.textAlign = "left";
+        const chars = [...text], widths = chars.map((c) => ctx.measureText(c).width), total = widths.reduce((a, b) => a + b, 0);
+        let x = (W - total) / 2;
+        chars.forEach((c, i) => {
+          const p = (local - start - i * 0.045) / 0.6;
+          const e = backOut(p), a = clamp01(p * 2.2);
+          if (a > 0) { ctx.globalAlpha = a; ctx.fillStyle = color; ctx.fillText(c, x, y + (1 - e) * 80 * dir); }
+          x += widths[i];
+        });
+        ctx.globalAlpha = 1;
+      }
+      function drawScene(can, S, local, glowShift) {
+        const ctx = can.getContext("2d");
+        ctx.fillStyle = S.bg; ctx.fillRect(0, 0, W, H);
+        const gx = W / 2 + glowShift[0], gy = 1100 + glowShift[1], g = ctx.createRadialGradient(gx, gy, 0, gx, gy, 820);
+        g.addColorStop(0, S.glow); g.addColorStop(1, S.glow.replace(/[\d.]+\)$/, "0)"));
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        ctx.font = '800 40px "Pretendard"'; ctx.letterSpacing = "12px"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.globalAlpha = clamp01(local / 0.4); ctx.fillStyle = S.kickColor; ctx.fillText(S.kick, W / 2 + 6, 725 + (1 - outCubic(local / 0.5)) * 30); ctx.globalAlpha = 1;
+        drawLine(ctx, S.line1, 860, S.c1, local, 0.1, 1);
+        drawLine(ctx, S.line2, 1012, S.c2, local, 0.3, 1);
+      }
+    </script>
+
+    <script>
+      /* ───────────────── gl-transitions "InkBleed" ─────────────────
+         아래 GLSL은 gl-transitions(https://github.com/gl-transitions/gl-transitions) 저장소의 InkBleed.glsl 원문이다.
+         라이선스: MIT (파일 헤더 그대로 유지). 저장소 LICENSE: MIT, Copyright (c) 2017-present gl-transitions contributors.
+         바꾼 것: 없음. 아래 HARNESS(getFromColor·getToColor·main)만 직접 작성해 감쌌다. */
+      const INKBLEED_GLSL = `
+// Author: gre
+// License: MIT
+// Description: The incoming image spreads over the outgoing one like drops of ink in water, blooming from a few points with curling, wispy edges and a darker rim, until it fills the frame
+// Tags: ink, organic, fluid, noise
+
+// @range(1, 8, 1) Number of ink drops
+uniform float drops; // = 4.0
+// @range(0, 1) How far the curling tendrils reach out of the blooms
+uniform float tendrils; // = 0.7
+// @range(0, 1) How dark the rim of ink at the front of the blooms is
+uniform float rim; // = 0.5
+// @param Random seed for the drop positions and the swirls
+uniform float seed; // = 3.0
+
+float hash (vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+
+float vnoise (vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+    mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
+    f.y
+  );
+}
+
+float fbm (vec2 p) {
+  float v = 0.0;
+  float a = 0.5;
+  for (int i = 0; i < 4; i++) {
+    v += a * vnoise(p);
+    p = mat2(1.6, 1.2, -1.2, 1.6) * p + 7.3;
+    a *= 0.5;
+  }
+  return v / 0.9375;
+}
+
+vec2 fold (vec2 p) {
+  return 1.0 - abs(1.0 - mod(p, 2.0));
+}
+
+vec4 transition (vec2 uv) {
+  float p = progress;
+  vec2 q = vec2(uv.x * ratio, uv.y);
+  // swirls: noise warped twice by itself, drifting as the ink spreads
+  vec2 o = vec2(seed * 3.1, seed * 1.7);
+  vec2 sq = q * 2.2 + o;
+  vec2 w1 = vec2(fbm(sq + vec2(0.0, 0.6 * p)), fbm(sq + vec2(5.2, 1.3) - vec2(0.5 * p, 0.0)));
+  vec2 w2 = vec2(fbm(sq + 3.0 * w1 + vec2(1.7, 9.2)), fbm(sq + 3.0 * w1 + vec2(8.3, 2.8)));
+  float swirl = fbm(sq * 0.8 + 2.5 * w2) - 0.5; // marbled, curling pattern
+  vec2 flow = w2 - 0.5;
+  float amp = 0.05 + 0.35 * tendrils;
+  float n = clamp(floor(drops + 0.5), 1.0, 8.0);
+  float rimW = 0.1;
+  float feather = 0.05; // soft, diluted ink around the front
+  float margin = 1.2 * amp + rimW + 0.08; // how far the swirls can pull the front back
+  float f = -1e3; // > 0 inside the ink
+  float fs = -1e3; // the same, only for the drops already fallen, which fades their haze in
+  for (int i = 0; i < 8; i++) {
+    float fi = float(i);
+    if (fi < n) {
+      vec2 hs = vec2(fi * 7.13 + seed, fi * 3.71 - seed);
+      vec2 c = vec2(mix(0.15, 0.85, hash(hs)) * ratio, mix(0.15, 0.85, hash(hs + 19.7)));
+      float start = 0.2 * fi / n;
+      float s = clamp((p - start) / (1.0 - start), 0.0, 1.0);
+      // distance to the farthest corner: each bloom alone covers the frame in the end
+      vec2 m = max(c, vec2(ratio, 1.0) - c);
+      float far = length(m) + margin;
+      float s3 = s * s * s;
+      float r = (far + 0.02) * s * (0.35 + 0.65 * s3 * s3) - 0.02;
+      // a drop starts round, then its front curls more and more as it spreads
+      float reach = amp * min(1.0, max(r, 0.0) * 5.0);
+      float g = r - length(q - c + 1.3 * reach * flow) + reach * 0.9 * swirl;
+      f = max(f, g);
+      fs = max(fs, g - 0.15 * (1.0 - min(1.0, s * 12.0)));
+    }
+  }
+  float aa = 0.003;
+  float inside = smoothstep(-aa, aa, f);
+  // feathered wisps of diluted ink, streaked along the swirls, ahead of the front
+  float wisp = 1.0 - smoothstep(0.0, 0.08, abs(fbm(sq * 2.0 + 5.0 * w2) - 0.5));
+  float soft = smoothstep(-feather, 0.0, fs) * (0.35 + 0.4 * wisp);
+  float haze = 0.35 * wisp * (1.0 - smoothstep(0.0, 0.1, -fs));
+  float cover = max(inside, max(soft, haze));
+  // the ink is denser, and still moving, close to its front
+  float edge = 1.0 - smoothstep(0.0, rimW, f);
+  vec4 to = getToColor(fold(uv - 0.015 * edge * flow / vec2(ratio, 1.0)));
+  to.rgb = mix(to.rgb, to.rgb * to.rgb * 0.7, rim * edge);
+  return mix(getFromColor(uv), to, cover);
+}
+`;
+    </script>
+
+    <script>
+      // ───── HARNESS: gl-transitions 셰이더를 감싸는 부분(직접 작성) ─────
+      const glc = document.getElementById("gl");
+      const gl = glc.getContext("webgl", { preserveDrawingBuffer: true, antialias: false, premultipliedAlpha: false });
+      const VS = "attribute vec2 pos; varying vec2 _uv; void main(){ _uv = pos * 0.5 + 0.5; gl_Position = vec4(pos, 0.0, 1.0); }";
+      const FS = "precision highp float;\nvarying vec2 _uv;\nuniform sampler2D from, to;\nuniform float progress, ratio;\n" +
+        "vec4 getFromColor(vec2 uv){ return texture2D(from, uv); }\nvec4 getToColor(vec2 uv){ return texture2D(to, uv); }\n" +
+        INKBLEED_GLSL + "\nvoid main(){ gl_FragColor = transition(_uv); }";
+      function sh(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+      const prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+      gl.useProgram(prog);
+      const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(prog, "pos"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      const U = (n) => gl.getUniformLocation(prog, n);
+      gl.uniform1f(U("ratio"), W / H); gl.uniform1f(U("drops"), FX.drops); gl.uniform1f(U("tendrils"), FX.tendrils);
+      gl.uniform1f(U("rim"), FX.rim); gl.uniform1f(U("seed"), FX.inkSeed);
+      gl.uniform1i(U("from"), 0); gl.uniform1i(U("to"), 1);
+      function tex(unit) { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; }
+      const texA = tex(0), texB = tex(1);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+      gl.viewport(0, 0, W, H);
+      const uProg = U("progress");
+      let ready = false;
+
+      // 시간 t(초)로만 한 장을 그린다
+      function renderAt(t) {
+        if (!ready) return;
+        // 장면 A는 0초에, 장면 B는 전환 시작 직후에 글자가 들어온다(전환 중에도 움직임)
+        drawScene(canA, FX.a, t, [Math.sin(t * 0.9) * 120, Math.cos(t * 0.7) * 80]);
+        drawScene(canB, FX.b, t - FX.at - 0.25, [Math.cos(t * 0.8) * 140, -t * 60]);
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texA); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canA);
+        gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, texB); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canB);
+        gl.uniform1f(uProg, inOut((t - FX.at) / FX.dur));
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+      }
+      window.__hf = window.__hf || {};
+      window.__hf.buildReady = window.__hf.buildReady || {};
+      window.__hf.buildReady["inkbleed"] = Promise.all([document.fonts.load('900 132px "Pretendard"'), document.fonts.load('800 40px "Pretendard"')])
+        .then(() => { ready = true; renderAt(window.__hfThreeTime || 0); });
+      window.addEventListener("hf-seek", (e) => renderAt(e.detail.time));
+    </script>
+  </body>
+</html>

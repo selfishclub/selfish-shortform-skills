@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="ko" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <title>foil-sheen · 홀로그램 포일 쿠폰</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <script>
+      /* ==== 바꿀 수 있는 값 (참가자용) ==========================================
+         효과: 홀로그램 포일 스윕 (Holographic foil sheen, 카드 16) — 쿠폰·혜택 카드
+         근거: 워크숍 품질 기준(입체감·여러 색·계속 움직임). HF spec의 "BANNED by default"
+               (반짝임·빛 줄기·장식 별)는 이 창고에서 워크숍 품질 기준 근거로 허용한다.
+               빛은 카드가 기울어지는 각도와 같은 시간에 움직여 '반사'로 보이게 한다.
+         구현: CSS. 은박 바탕 + 무지개 linear-gradient 층(mix-blend-mode)의 background-position을
+               카드 rotationY와 같은 시간·같은 이징으로 움직인다. 흰 빛 띠가 두 번 훑고 지나간다.
+               카드 두께는 얇은 층을 뒤로 몇 장 쌓아서 만든다. WebGL 없음.
+         출처: 아이디어 참고 HyperFrames registry gloss-sweep / light-sweep-pass / tilt-card (Apache-2.0).
+               코드는 복사하지 않고 직접 작성.
+      ============================================================================ */
+      window.FX = {
+        LABEL: "웰컴 쿠폰",          // 맨 위 작은 글
+        LINE1: "첫 주문",            // 큰 글 1
+        BIG: "20%",                  // 가장 큰 글
+        LINE2: "할인",               // 큰 글 2
+        CODE: "코드 HELLO20 · 오늘까지", // 아래 작은 글
+        SWING_DEG: 20,      // 좌우 기울기(도)
+        TILT_DEG: 9,        // 위아래 기울기(도)
+        SWING_SEC: 2,       // 좌→우 한 번 기우는 시간(초)
+        SHEEN_AT: [1.0, 2.8], // 흰 빛 띠가 지나가는 때(초)
+        HOLO_OPACITY: 1,    // 무지개 반사 세기(0~1)
+        THICK_LAYERS: 8,    // 카드 두께 층 수
+        SPARKS: 12,         // 반짝이 별 수
+      };
+    </script>
+    <style>
+      /* ==== 팔레트 (5색) ==== */
+      :root {
+        --bg: #ff5c9a;      /* 바탕 */
+        --h1: #ffd84d;      /* 무지개 1 노랑 */
+        --h2: #4dfff0;      /* 무지개 2 하늘 */
+        --h3: #8a7bff;      /* 무지개 3 보라 */
+        --ink: #1b1033;     /* 글자 */
+        --silver: #e9e9f3;  /* 은박 바탕(재질색) */
+      }
+      @font-face { font-family: "Pretendard"; src: url("_lib/fonts/PretendardVariable.ttf"); font-weight: 100 900; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); font-family: "Pretendard", sans-serif; }
+      #stripes { position: absolute; left: -400px; top: -400px; width: 1880px; height: 2720px;
+        background: repeating-linear-gradient(-35deg, rgba(255,255,255,0.13) 0 60px, rgba(255,255,255,0) 60px 160px); }
+      .spark { position: absolute; width: 110px; height: 110px; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); }
+      #stage { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; perspective: 1600px; perspective-origin: 540px 960px; }
+      #card { position: absolute; left: 110px; top: 370px; width: 860px; height: 1180px; transform-style: preserve-3d; }
+      .thick, #face { -webkit-mask: radial-gradient(circle at 0 830px, transparent 50px, #000 51px) left / 51% 100% no-repeat,
+                      radial-gradient(circle at 100% 830px, transparent 50px, #000 51px) right / 51% 100% no-repeat;
+              mask: radial-gradient(circle at 0 830px, transparent 50px, #000 51px) left / 51% 100% no-repeat,
+                    radial-gradient(circle at 100% 830px, transparent 50px, #000 51px) right / 51% 100% no-repeat; }
+      .thick { position: absolute; left: 0; top: 0; width: 860px; height: 1180px; border-radius: 56px; }
+      /* 쿠폰 앞면: 양옆 반원 홈(mask) */
+      #face { position: absolute; left: 0; top: 0; width: 860px; height: 1180px; border-radius: 56px; overflow: hidden;
+        background: linear-gradient(160deg, var(--silver) 0%, #c3c5dc 45%, #9a9dc0 100%); }
+      /* 무지개 반사 층 */
+      #holo { position: absolute; left: 0; top: 0; width: 860px; height: 1180px; mix-blend-mode: hard-light;
+        background: linear-gradient(115deg, var(--bg) 0%, var(--h1) 14%, var(--h2) 28%, var(--h3) 42%, var(--bg) 56%, var(--h1) 70%, var(--h2) 84%, var(--h3) 100%);
+        background-size: 300% 300%; }
+      /* 흰 빛 띠 */
+      #sheen { position: absolute; left: 0; top: 0; width: 860px; height: 1180px; mix-blend-mode: screen;
+        background: linear-gradient(105deg, rgba(255,255,255,0) 38%, rgba(255,255,255,0.75) 48%, rgba(255,255,255,0.9) 50%, rgba(255,255,255,0.75) 52%, rgba(255,255,255,0) 62%);
+        background-size: 300% 100%; background-repeat: no-repeat; }
+      #content { position: absolute; left: 0; top: 0; width: 860px; height: 1180px; color: var(--ink); text-align: center; }
+      .tx { position: absolute; left: 0; width: 860px; white-space: nowrap; font-weight: 900; letter-spacing: -0.04em; }
+      #t-label { top: 74px; font-size: 48px; line-height: 60px; font-weight: 800; letter-spacing: 0.02em; }
+      #t-line1 { top: 160px; font-size: 140px; line-height: 160px; }
+      #t-big { top: 300px; font-size: 330px; line-height: 360px; letter-spacing: -0.05em; }
+      #t-line2 { top: 640px; font-size: 140px; line-height: 160px; }
+      #perf { position: absolute; left: 70px; top: 828px; width: 720px; height: 4px;
+        background: repeating-linear-gradient(90deg, var(--ink) 0 18px, rgba(0,0,0,0) 18px 34px); opacity: 0.5; }
+      #t-code { top: 920px; font-size: 52px; line-height: 64px; font-weight: 800; letter-spacing: -0.01em; }
+      #pill { position: absolute; left: 230px; top: 1020px; width: 400px; height: 84px; border-radius: 42px; background: var(--ink); }
+      #t-pill { position: absolute; left: 0; top: 0; width: 400px; height: 84px; line-height: 84px; color: #fff; font-size: 40px; font-weight: 800; text-align: center; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-width="1080" data-height="1920" data-duration="4" data-fps="30">
+      <div id="stripes" data-layout-ignore></div>
+      <div id="sparks" data-layout-ignore></div>
+      <div id="stage">
+        <div id="card">
+          <div id="face">
+            <div id="holo" data-layout-ignore></div>
+            <div id="content">
+              <div id="t-label" class="tx"></div>
+              <div id="t-line1" class="tx"></div>
+              <div id="t-big" class="tx"></div>
+              <div id="t-line2" class="tx"></div>
+              <div id="perf"></div>
+              <div id="t-code" class="tx"></div>
+              <div id="pill"><div id="t-pill">지금 받기</div></div>
+            </div>
+            <div id="sheen" data-layout-ignore></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script>
+      (function () {
+        const FX = window.FX;
+        const css = getComputedStyle(document.documentElement);
+        const v = (n) => css.getPropertyValue(n).trim();
+        function rng(seed) { return function () { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+        const R = rng(5);
+
+        // 문구 넣기
+        document.getElementById("t-label").textContent = FX.LABEL;
+        document.getElementById("t-line1").textContent = FX.LINE1;
+        document.getElementById("t-big").textContent = FX.BIG;
+        document.getElementById("t-line2").textContent = FX.LINE2;
+        document.getElementById("t-code").textContent = FX.CODE;
+
+        // 카드 두께: 앞면 뒤로 얇은 층을 쌓는다 (뒤로 갈수록 어둡게)
+        const card = document.getElementById("card");
+        const face = document.getElementById("face");
+        const thick = [];
+        for (let i = FX.THICK_LAYERS; i >= 1; i--) {
+          const d = document.createElement("div");
+          d.className = "thick"; d.id = "thick-" + i;
+          d.style.background = i === FX.THICK_LAYERS ? "#5b5873" : `rgb(${200 - i * 10},${200 - i * 10},${215 - i * 9})`;
+          card.insertBefore(d, face);
+          gsap.set(d, { z: -i * 2.5 });
+        }
+        // 반짝이 별
+        const sp = document.getElementById("sparks");
+        const sparks = [];
+        const COLS = ["--h1", "--h2", "#ffffff", "--h3"];
+        for (let i = 0; i < FX.SPARKS; i++) {
+          const s = document.createElement("div");
+          s.className = "spark"; s.id = "spark-" + i;
+          const c = COLS[i % 4];
+          s.style.background = c.startsWith("--") ? v(c) : c;
+          const top = i % 2 ? 120 + R() * 300 : 1500 + R() * 300;
+          s.style.left = 40 + R() * 960 + "px";
+          s.style.top = top + "px";
+          sp.appendChild(s);
+          sparks.push(s);
+        }
+
+        const T = 4, SW = FX.SWING_SEC;
+        const swings = Math.max(1, Math.floor(T / SW));
+        const tl = gsap.timeline({ paused: true });
+        // 1) 등장: 카드가 옆에서 뒤집혀 들어온다
+        tl.fromTo(card, { rotationY: -110, scale: 0.7 }, { rotationY: -FX.SWING_DEG, scale: 1, duration: 0.8, ease: "back.out(1.4)" }, 0);
+        // 2) 계속 기울기: 좌우 + 위아래 (반사 층이 같은 시간에 따라 움직임)
+        tl.fromTo(card, { rotationY: -FX.SWING_DEG }, { rotationY: FX.SWING_DEG, duration: SW, ease: "sine.inOut", yoyo: true, repeat: swings - 1, immediateRender: false }, 0.8);
+        tl.fromTo(card, { rotationX: FX.TILT_DEG }, { rotationX: -FX.TILT_DEG, duration: T / 2, ease: "sine.inOut", yoyo: true, repeat: 1 }, 0);
+        tl.fromTo("#holo", { backgroundPosition: "0% 30%", opacity: FX.HOLO_OPACITY },
+          { backgroundPosition: "100% 70%", duration: SW, ease: "sine.inOut", yoyo: true, repeat: swings - 1, immediateRender: false }, 0.8);
+        tl.fromTo("#holo", { backgroundPosition: "-60% 0%" }, { backgroundPosition: "0% 30%", duration: 0.8, ease: "power2.out" }, 0);
+        // 3) 흰 빛 띠가 훑고 지나감
+        FX.SHEEN_AT.forEach((at) => {
+          tl.fromTo("#sheen", { backgroundPosition: "130% 0%" }, { backgroundPosition: "-30% 0%", duration: 0.7, ease: "power2.inOut", immediateRender: false }, at);
+        });
+        gsap.set("#sheen", { backgroundPosition: "130% 0%" });
+        // 4) 큰 숫자 살짝 펄스
+        tl.fromTo("#t-big", { scale: 0.85 }, { scale: 1, duration: 0.6, ease: "back.out(2.2)" }, 0.5);
+        // 5) 배경 줄무늬 흐름 + 별 반짝
+        tl.fromTo("#stripes", { x: 0, y: 0 }, { x: -140, y: -100, duration: T, ease: "none" }, 0);
+        sparks.forEach((s, i) => {
+          tl.fromTo(s, { scale: 0, rotation: 0 }, { scale: 1, rotation: 90, duration: 0.45, ease: "sine.inOut", yoyo: true, repeat: 1 }, (i * 0.29) % 3.1);
+        });
+
+        window.__timelines["main"] = tl;
+      })();
+    </script>
+  </body>
+</html>
