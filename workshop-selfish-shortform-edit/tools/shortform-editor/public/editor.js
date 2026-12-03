@@ -1140,6 +1140,7 @@
   // ── 레퍼런스 나란히 보기 · 대조표 ──
   async function loadRefs() {
     st.refs = await fetch("/api/refs").then((x) => x.json()).catch(() => ({ files: [], refStyle: null, reference: null }));
+    renderPlan(st.refs && st.refs.plan);
     const rs = st.refs.refStyle && Array.isArray(st.refs.refStyle.refs) ? st.refs.refStyle.refs : [];
     const used = new Set(rs.flatMap((r) => [r.src, ...(r.frames || [])]));
     st.refItems = [...rs.map((r) => Object.assign({ card: true }, r)), ...st.refs.files.filter((f) => !used.has(f)).map((f) => ({ id: f, name: f.split("/").pop(), src: f }))];
@@ -1233,6 +1234,28 @@
     if (Math.abs(m.currentTime - want) > (st.playing ? 0.3 : 0.04)) m.currentTime = want;
     if (st.playing && m.paused) m.play().catch(() => {});
     if (!st.playing && !m.paused) m.pause();
+  }
+  // 내 기획 칸: md 몇 가지(제목 · 목록 · 굵게 · 표)만 간단히 그린다. 고치는 건 Claude에게 말로
+  function mdLite(md) {
+    const inline = (t) => S.esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`(.+?)`/g, "<code>$1</code>");
+    const out = [];
+    for (const raw of String(md).split("\n")) {
+      const l = raw.trimEnd();
+      if (!l.trim() || /^\|\s*-/.test(l) || l.startsWith("```")) continue;
+      if (/^#{1,4} /.test(l)) out.push(`<h4>${inline(l.replace(/^#+ /, ""))}</h4>`);
+      else if (/^\s*[-*] /.test(l)) out.push(`<div class="li">· ${inline(l.replace(/^\s*[-*] /, ""))}</div>`);
+      else if (l.startsWith("|")) out.push(`<div class="tr">${l.split("|").slice(1, -1).map((c) => `<span>${inline(c.trim())}</span>`).join("")}</div>`);
+      else out.push(`<div>${inline(l)}</div>`);
+    }
+    return out.join("");
+  }
+  function renderPlan(p) {
+    const box = $("planBox");
+    if (!box) return;
+    const parts = [["코어 · 기획안", p && p.plan], ["구조 카드", p && p.structure], ["고른 모션", p && p.applied]].filter((x) => x[1]);
+    box.innerHTML = parts.length
+      ? parts.map(([t, md]) => `<div class="plan-part"><h3>${t}</h3>${mdLite(md)}</div>`).join("")
+      : `<div class="muted small">PLAN_READ.md · STRUCTURE.md 가 아직 없어요. 스킬 0 · 2단계에서 만들어져요</div>`;
   }
   function renderReferenceMd(r) {
     const box = $("refBox");

@@ -283,3 +283,13 @@ button.accent, .seg button.on, .hookbar .hk.on, .ref-list button.on, .bd-card .b
 .mo-own { grid-area: role; justify-self: end; margin-right: 4px; font-size: 10.5px; color: #111; background: #ffcc33; padding: 1px 5px; border-radius: 2px; }
 .mo-go { font-size: 11.5px; color: var(--accent); white-space: nowrap; }
 .mo-tip { margin-top: 2px; }
+
+/* 내 기획 칸 (읽기 전용) */
+.plan-md { margin-bottom: 10px; }
+.plan-md #planBox { max-height: 38vh; overflow: auto; font-size: 12.5px; line-height: 1.5; }
+.plan-md h3 { font-size: 12px; margin: 8px 0 2px; }
+.plan-md h4 { font-size: 12px; margin: 6px 0 2px; }
+.plan-md .tr { display: flex; gap: 6px; border-bottom: 1px solid rgba(127,127,127,.2); }
+.plan-md .tr span { flex: 1; }
+.plan-md, .plan-md #planBox { min-width: 0; max-width: 100%; }
+.plan-md #planBox { overflow-x: hidden; overflow-wrap: anywhere; word-break: keep-all; }

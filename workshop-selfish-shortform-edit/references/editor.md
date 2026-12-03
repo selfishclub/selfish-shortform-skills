@@ -1,4 +1,4 @@
-# 17단계: 나만의 숏폼 편집기에서 다듬기
+# 9 · 13단계: 나만의 숏폼 편집기 — 열기 · 다듬기
 
 편집 화면은 항상 스킬 안 `tools/shortform-editor/`로 연다. HyperFrames 스튜디오(`hyperframes preview`)로 열지 않는다. HyperFrames는 렌더 엔진으로만 쓴다. 참가자가 직접 끌고 고치고 「Claude에게 보내기」로 말하는 것이 이 워크숍에서 배우는 흐름이다.
 
