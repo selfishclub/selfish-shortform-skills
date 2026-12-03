@@ -19,7 +19,7 @@
   - ① PERSONA_WHO 어떤 사람 · PERSONA_MOMENT 가장 막막할 때 · PERSONA_SAYS 자주 하는 말 원문 · SAYS_WHO 누가 한 말인지(고객 / 지인 / 친구)
   - ② VALUE 가치 한 줄 · VALUE_BASIS 5번 원문(P 기대면 끝에 "(기대 — 아직 확인 전)")
   - ③ APPEAL 지금 가설의 한마디 · APPEAL_ANGLE 각도 이름 · APPEAL_BASIS 어디서 나온 말(N번 원문) · APPEAL_SCREEN 영상에서 보여 줄 것
-  - ④ CHARACTER 캐릭터성 2~3문장 · CHARACTER_ALT_2 / _3 다른 후보 한 줄
+  - ④ CHARACTER 느낌 말 2~3개(예: 따뜻함 · 유쾌함) · CHARACTER_SCREEN 영상에서 한 줄 · CHARACTER_ALT_2 / _3 다른 느낌 조합
   - ⑤ ONE_LINE 한 줄 · ONE_LINE_ALT_2 / _3 · ⑥ WORKED 이미 반응이 좋았던 것(원문) 또는 "아직 없어요"
   - ..._ALT_2 / ..._ALT_3 후보가 없으면 그 li 줄을 지운다.
   - 확정하면 section.ask 안을 SKILL.md 11번의 「확정했어요」 문구로 바꾼다. 새 기획안을 만들 때는 이 원본에서 다시 복사하니 「이대로 정할까요?」로 시작한다.
@@ -112,7 +112,7 @@
       <dt>첫 2초 문구</dt><dd><ol class="hooks"><li>{{HOOK_1}}</li><li>{{HOOK_2}}</li><li>{{HOOK_3}}</li></ol></dd>
       <dt>가운데</dt><dd>{{MIDDLE}}</dd>
       <dt>끝</dt><dd>{{ENDING}}</dd>
-      <dt>말투</dt><dd>아래 ④ 캐릭터성 그대로 — 모션은 톤 · 색 · 글꼴, 아바타는 대본 말투로</dd>
+      <dt>말투</dt><dd>아래 ④ 캐릭터성(느낌) 그대로 — 모션은 색 · 글꼴 · 움직임, 아바타는 대본 말투로</dd>
     </dl>
   </section>
 
@@ -146,9 +146,9 @@
     </section>
 
     <section class="card wide">
-      <div class="label"><b>④ 캐릭터성</b> 영상 속 나는 이런 사람</div>
+      <div class="label"><b>④ 캐릭터성</b> 영상에서 느껴질 분위기</div>
       <div class="big" style="font-size:17px">{{CHARACTER}}</div>
-      <div style="font-size:13.5px;color:var(--muted)">모션에서는 톤 · 색 · 글꼴로, 아바타에서는 대본 말투 · 첫인사 · 끝맺음으로 이어져요.</div>
+      <div style="font-size:13.5px;color:var(--muted)">영상에서: {{CHARACTER_SCREEN}}</div>
       <div class="alt-title">다른 후보</div>
       <ul class="alt">
         <li>후보 2 · {{CHARACTER_ALT_2}}</li>
@@ -177,7 +177,7 @@
   <section class="ask">
     <b>이대로 정할까요?</b>
     <span>정하려면 Claude에게 <code>이대로 정할게요</code></span>
-    <span>고치려면 짚어서 말해 주세요. 예: <code>가설은 2번으로</code> <code>① 고객을 이렇게 바꿔 주세요: …</code> <code>④ 「깐깐한」은 빼 주세요</code></span>
+    <span>고치려면 짚어서 말해 주세요. 예: <code>가설은 2번으로</code> <code>① 고객을 이렇게 바꿔 주세요: …</code> <code>④ 「깐깐함」은 빼 주세요</code></span>
   </section>
 
 </main>
