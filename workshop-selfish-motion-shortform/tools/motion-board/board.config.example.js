@@ -27,7 +27,9 @@ window.BOARD = {
 
   // 음악(선택). 있으면 「소리 켜기」 버튼이 생기고, 장면이 바뀌는 순간과 박 타격 줌이 박자(60/bpm초)에 맞춰진다.
   // offset = 노래에서 첫 박이 나오는 초(앞의 조용한 부분 건너뛰기). 음악이 없으면 이 줄을 지우거나 null.
-  music: { src: "../assets/music/track.mp3", bpm: 120, offset: 0 },
+  // 음악은 7단계에서 넣는다. 그 전에는 박만: tempo: { bpm: 120 } (SCENES.md 의 박)
+  tempo: { bpm: 120 },
+  // music: { src: "../assets/music/track.mp3", bpm: 120, offset: 0 },   // 7단계에서 곡을 넣은 뒤 다시 열 때만
 
   // 조합안 3개. steps = 장면을 순서대로. 장면 { fx, text, bg, label, cam:[...], hold }, 전환 { fx, color }
   // 장면(전환 아닌 것) 순서가 scenes 1·2·3…에 맞춰진다. 조합안마다 font · palette · backdrop(배경 코드 효과)을 따로 줄 수 있다.
