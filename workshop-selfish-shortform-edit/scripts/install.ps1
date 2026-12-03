@@ -10,7 +10,7 @@ param([switch]$Tools, [switch]$SystemFonts)
 
 $Skill   = Split-Path -Parent $PSScriptRoot
 $FontDir = Join-Path $Skill "tools\shortform-editor\fonts"
-$Raw     = "https://raw.githubusercontent.com/selfishclub/selfish-shortform-skills/main/selfish-shortform-edit/tools/shortform-editor/fonts"
+$Raw     = "https://raw.githubusercontent.com/selfishclub/selfish-shortform-skills/main/workshop-selfish-shortform-edit/tools/shortform-editor/fonts"
 $Fonts   = @("PretendardVariable.ttf","BlackHanSans-Regular.ttf","Jua-Regular.ttf","DoHyeon-Regular.ttf","GowunDodum-Regular.ttf","NanumPenScript-Regular.ttf")
 $Lic     = @("LICENSE-Pretendard-OFL.txt","OFL-blackhansans.txt","OFL-jua.txt","OFL-dohyeon.txt","OFL-gowundodum.txt","OFL-nanumpenscript.txt")
 function Ok($a,$b)   { Write-Host ("  [v] {0,-24} {1}" -f $a,$b) }

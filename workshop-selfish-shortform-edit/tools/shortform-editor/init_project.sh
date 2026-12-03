@@ -43,7 +43,7 @@ fi
   "registry": "https://raw.githubusercontent.com/heygen-com/hyperframes/main/registry",
   "paths": { "blocks": "compositions", "components": "compositions/components", "assets": "assets" },
   "media": { "autoProxy": true },
-  "authoringSkill": "selfish-shortform-edit"
+  "authoringSkill": "workshop-selfish-shortform-edit"
 }
 JSON
 [ -f "$COMP/package.json" ] || cat > "$COMP/package.json" <<'JSON'

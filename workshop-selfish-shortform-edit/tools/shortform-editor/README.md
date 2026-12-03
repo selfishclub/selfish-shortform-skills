@@ -1,6 +1,6 @@
 # 셀피쉬 영상 편집기 (로컬)
 
-「나만의 숏폼 편집기」 — `selfish-shortform-edit` 3부 편집에서 쓰는 자체 편집기(`customer-eye-contact`와 같은 편집기). **편집 미리보기는 항상 이 편집기로 연다. `hyperframes preview`(HyperFrames 스튜디오)로 열지 않는다.** 브라우저에서 열리는 로컬 앱이고, 설치할 것 없이 Node 24 이상만 있으면 돈다. 미리보기와 렌더는 같은 `scene.js` 로 그리므로 편집기에서 본 것이 렌더에 그대로 나온다.
+「나만의 숏폼 편집기」 — `workshop-selfish-shortform-edit` 3부 편집에서 쓰는 자체 편집기(`customer-eye-contact`와 같은 편집기). **편집 미리보기는 항상 이 편집기로 연다. `hyperframes preview`(HyperFrames 스튜디오)로 열지 않는다.** 브라우저에서 열리는 로컬 앱이고, 설치할 것 없이 Node 24 이상만 있으면 돈다. 미리보기와 렌더는 같은 `scene.js` 로 그리므로 편집기에서 본 것이 렌더에 그대로 나온다.
 
 ```bash
 # 처음 한 번: 컴포지션 폴더 만들기 (글꼴 · edit.json · index.html 까지)

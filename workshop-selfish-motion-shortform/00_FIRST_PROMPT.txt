@@ -1,5 +1,5 @@
 Claude 앱 Code 탭에서 워크숍 폴더를 열고,
-이 스킬 파일(selfish-motion-shortform.skill)을 채팅창에 끌어다 놓은 뒤 아래 한 줄을 보내세요.
+이 스킬 파일(workshop-selfish-motion-shortform.skill)을 채팅창에 끌어다 놓은 뒤 아래 한 줄을 보내세요.
 
 이 스킬 설치하고 시작하자.
 

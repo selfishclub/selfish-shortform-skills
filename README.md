@@ -4,9 +4,9 @@
 
 | 스킬 | 회차 | 만드는 것 |
 |---|---|---|
-| [`selfish-core-interview`](selfish-core-interview/) | 먼저 | 10분 인터뷰(질문 6개)로 잡은 내 코어(한 줄 · 가치 · 페르소나 · 소구포인트 · 캐릭터성) `코어/코어.md` + 한 장 정리 화면 + `CLAUDE.md` 연결 |
-| [`selfish-motion-shortform`](selfish-motion-shortform/) | 1회차 | 찍지 않고 글자 · 사진 · 코드 효과로 만드는 15초 모션 광고 MP4 |
-| [`selfish-shortform-edit`](selfish-shortform-edit/) | 2회차 | 내 코어로 기획 → 직접 찍거나 HeyGen 아바타로 만들기 → 「무엇을 강조할지」 중심으로 편집한 숏폼 MP4 |
+| [`workshop-selfish-core-interview`](workshop-selfish-core-interview/) | 먼저 | 10분 인터뷰(질문 6개)로 잡은 내 코어(한 줄 · 가치 · 페르소나 · 소구포인트 · 캐릭터성) `코어/코어.md` + 한 장 정리 화면 + `CLAUDE.md` 연결 |
+| [`workshop-selfish-motion-shortform`](workshop-selfish-motion-shortform/) | 1회차 | 찍지 않고 글자 · 사진 · 코드 효과로 만드는 15초 모션 광고 MP4 |
+| [`workshop-selfish-shortform-edit`](workshop-selfish-shortform-edit/) | 2회차 | 내 코어로 기획 → 직접 찍거나 HeyGen 아바타로 만들기 → 「무엇을 강조할지」 중심으로 편집한 숏폼 MP4 |
 
 ## 흐름
 
@@ -39,7 +39,7 @@
 
 ```bash
 git clone https://github.com/selfishclub/selfish-shortform-skills.git
-cp -R selfish-shortform-skills/selfish-core-interview selfish-shortform-skills/selfish-motion-shortform selfish-shortform-skills/selfish-shortform-edit ~/.claude/skills/
+cp -R selfish-shortform-skills/workshop-selfish-core-interview selfish-shortform-skills/workshop-selfish-motion-shortform selfish-shortform-skills/workshop-selfish-shortform-edit ~/.claude/skills/
 ```
 
 ## 들어 있는 것
@@ -57,8 +57,8 @@ Claude Code, ffmpeg, Python 3.10+(받아쓰기), Node 24 이상, HyperFrames(렌
 
 - 스킬 문서와 직접 작성한 코드: 셀피쉬클럽.
 - 함께 들어 있는 외부 자료는 각 원래 라이선스를 따라요. 라이선스 파일이 같은 폴더에 있어요.
-  - three.js (MIT), Paper Shaders (Apache-2.0), HyperFrames 셰이더 전환 (Apache-2.0), gl-transitions (MIT), Pretendard (OFL-1.1): `selfish-motion-shortform/library/code-effects/_lib/`
-  - 셰이더 · Three.js · 입자 가이드 (MIT): `selfish-motion-shortform/vendor/`
-  - 편집기 글꼴 Pretendard · Black Han Sans · Jua · Do Hyeon · Gowun Dodum · Nanum Pen Script (OFL-1.1): `selfish-shortform-edit/tools/shortform-editor/fonts/`
+  - three.js (MIT), Paper Shaders (Apache-2.0), HyperFrames 셰이더 전환 (Apache-2.0), gl-transitions (MIT), Pretendard (OFL-1.1): `workshop-selfish-motion-shortform/library/code-effects/_lib/`
+  - 셰이더 · Three.js · 입자 가이드 (MIT): `workshop-selfish-motion-shortform/vendor/`
+  - 편집기 글꼴 Pretendard · Black Han Sans · Jua · Do Hyeon · Gowun Dodum · Nanum Pen Script (OFL-1.1): `workshop-selfish-shortform-edit/tools/shortform-editor/fonts/`
   - 편집기 효과음: ffmpeg로 직접 합성한 소리라 외부 음원 없음 (`sfx/LICENSE-sfx.txt`)
 - 재배포 조건이 맞지 않는 자료(Shadertoy, Lygia, The Book of Shaders, React Bits 등)는 넣지 않았어요.

@@ -11,7 +11,7 @@ set -u
 
 SKILL="$(cd "$(dirname "$0")/.." && pwd)"
 FONT_DIR="$SKILL/tools/shortform-editor/fonts"
-RAW="https://raw.githubusercontent.com/selfishclub/selfish-shortform-skills/main/selfish-shortform-edit/tools/shortform-editor/fonts"
+RAW="https://raw.githubusercontent.com/selfishclub/selfish-shortform-skills/main/workshop-selfish-shortform-edit/tools/shortform-editor/fonts"
 FONTS=(PretendardVariable.ttf BlackHanSans-Regular.ttf Jua-Regular.ttf DoHyeon-Regular.ttf GowunDodum-Regular.ttf NanumPenScript-Regular.ttf)
 LICENSES=(LICENSE-Pretendard-OFL.txt OFL-blackhansans.txt OFL-jua.txt OFL-dohyeon.txt OFL-gowundodum.txt OFL-nanumpenscript.txt)
 
