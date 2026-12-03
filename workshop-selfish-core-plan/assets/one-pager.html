@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>기획안 {{PLAN_NO}} · 코어 한 장</title>
+<!--
+  채우는 법 (코어 · 기획 스킬 10번)
+  - 이 파일을 기획/기획안-NN_한장.html 로 복사하고(NN = 기획안 번호), 중괄호 두 겹으로 감싼 자리 표시를 모두 바꾼다.
+    다 채운 뒤 이 주석은 통째로 지운다. 파일 안에 여는 중괄호 두 겹이 하나도 남으면 안 된다.
+  - 글자 안의 < > & 는 &lt; &gt; &amp; 로 바꿔 넣는다. 비어 있는 칸은 "아직 없어요"(지어내지 않는다).
+  - 머리: TRACK 갈래("팔고 있음" / "준비 중" / "나를 알리기") · WHAT_I_DO 파는 것 · 만드는 것 · 관심사 짧게
+    · CUSTOMER "고객 있음" / "고객 아직 없음 · 써 본 사람 N명" (B는 이 span과 바로 앞 · span을 지운다)
+    · DATE 확인 전엔 만든 날, 확정하면 확정한 날 · STATUS 이 기획안의 상태 "확인 전" / "확정" · STATUS_CLASS pending / done · PLAN_NO 01, 02 …
+  - 가설: HYPOTHESIS 지금 가설 한 문장 · PICK_NOTE "추천 — 이유 한 줄" 또는 "직접 고름"
+    · REACTION 본 사람이 할 행동 · METRIC 올린 뒤 볼 숫자 · EVIDENCE 근거 수준 한 줄
+    · HYP_ALT_2 / HYP_ALT_3 다른 가설의 「각도 — 한마디」 한 줄 (예: 막막한 순간 짚기 — 「빵집 앞에서 5분째 고민 중이라면」)
+  - 흐름: HOOK_1~3 첫 2초 문구 후보 · MIDDLE 가운데 · ENDING 끝 행동 문구
+  - ① PERSONA_WHO 어떤 사람 · PERSONA_MOMENT 가장 막막할 때 · PERSONA_SAYS 자주 하는 말 원문 · SAYS_WHO 누가 한 말인지(고객 / 지인 / 친구)
+  - ② VALUE 가치 한 줄 · VALUE_BASIS 5번 원문(P 기대면 끝에 "(기대 — 아직 확인 전)")
+  - ③ APPEAL 지금 가설의 한마디 · APPEAL_ANGLE 각도 이름 · APPEAL_BASIS 어디서 나온 말(N번 원문) · APPEAL_SCREEN 영상에서 보여 줄 것
+  - ④ CHARACTER 캐릭터성 2~3문장 · CHARACTER_ALT_2 / _3 다른 후보 한 줄
+  - ⑤ ONE_LINE 한 줄 · ONE_LINE_ALT_2 / _3 · ⑥ WORKED 이미 반응이 좋았던 것(원문) 또는 "아직 없어요"
+  - ..._ALT_2 / ..._ALT_3 후보가 없으면 그 li 줄을 지운다.
+  - 확정하면 section.ask 안을 SKILL.md 11번의 「확정했어요」 문구로 바꾼다. 새 기획안을 만들 때는 이 원본에서 다시 복사하니 「이대로 정할까요?」로 시작한다.
+-->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root {
+    --bg: #f4f4f0; --paper: #ffffff; --ink: #111111; --muted: #5d5d58; --line: #e2e2dc;
+    --accent: #e9ed12; --accent-ink: #111111; --soft: #f7f8d2; --done: #1d7a4f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #111111; --paper: #1b1b1b; --ink: #f2f2ee; --muted: #a8a8a0; --line: #2e2e2a; --soft: #2a2b12; --done: #5fd39a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; line-height: 1.6; word-break: keep-all; padding: 28px 16px 48px; }
+  .page { max-width: 880px; margin: 0 auto; background: var(--paper); border: 1px solid var(--line); border-radius: 20px; padding: 32px 32px 28px; display: grid; gap: 22px; }
+  header { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+  .brand { font-size: 13px; font-weight: 800; letter-spacing: .06em; }
+  .brand span { background: var(--accent); color: var(--accent-ink); padding: 2px 8px; border-radius: 4px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px; color: var(--muted); align-items: center; }
+  .badge { font-weight: 800; font-size: 12.5px; border-radius: 999px; padding: 2px 12px; border: 2px solid currentColor; }
+  .badge.pending { color: var(--ink); }
+  .badge.done { color: var(--done); }
+  .hero { background: #111111; color: #ffffff; border: 1px solid var(--line); border-radius: 16px; padding: 24px 26px; display: grid; gap: 10px; }
+  .hero .n { font-size: 13px; font-weight: 800; color: var(--accent); }
+  .hero h1 { margin: 0; font-size: clamp(20px, 3.2vw, 27px); line-height: 1.45; font-weight: 900; letter-spacing: -0.02em; }
+  .hero .facts { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13.5px; opacity: .85; }
+  .hero .facts b { color: var(--accent); font-weight: 800; margin-right: 4px; }
+  .hero ul { margin: 4px 0 0; padding: 10px 0 0; list-style: none; border-top: 1px dashed #444; font-size: 13.5px; opacity: .8; display: grid; gap: 2px; }
+  .section-title { font-size: 13px; font-weight: 800; color: var(--muted); letter-spacing: .04em; margin: 6px 0 -8px; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .card { border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+  .card.wide { grid-column: 1 / -1; }
+  .card.key { border: 2px solid var(--ink); }
+  .label { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; font-size: 13px; font-weight: 800; color: var(--muted); }
+  .label b { color: var(--ink); font-size: 15px; }
+  .big { font-size: 19px; font-weight: 800; line-height: 1.4; }
+  .quote { background: var(--soft); border-radius: 8px; padding: 6px 10px; font-weight: 700; }
+  dl { margin: 0; display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 4px 12px; font-size: 14.5px; }
+  dt { color: var(--muted); }
+  dd { margin: 0; min-width: 0; }
+  ol.hooks { margin: 0; padding-left: 20px; display: grid; gap: 2px; font-weight: 700; }
+  .alt { margin: 4px 0 0; padding: 10px 0 0; list-style: none; border-top: 1px dashed var(--line); font-size: 13.5px; color: var(--muted); display: grid; gap: 2px; }
+  .alt-title { font-size: 12px; font-weight: 800; color: var(--muted); margin-top: 4px; }
+  .later { font-size: 13.5px; color: var(--muted); background: var(--bg); border-radius: 12px; padding: 12px 16px; }
+  .ask { border-top: 2px solid var(--ink); padding-top: 16px; display: grid; gap: 6px; font-size: 14.5px; }
+  .ask b { font-size: 16px; }
+  .ask code { background: var(--soft); padding: 1px 6px; border-radius: 4px; font-family: inherit; font-weight: 700; }
+  @media (max-width: 640px) {
+    .page { padding: 22px 18px; }
+    .grid { grid-template-columns: minmax(0, 1fr); }
+    dl { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    dt { margin-top: 6px; }
+  }
+  @media print {
+    body { background: #fff; padding: 0; }
+    .page { border: 0; padding: 0; gap: 14px; }
+    .ask { display: none; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+
+  <header>
+    <div class="brand"><span>내 기획안</span> · 코어 한 장</div>
+    <div class="meta">
+      <span>{{TRACK}}</span><span>·</span><span>{{WHAT_I_DO}}</span><span>·</span><span>{{CUSTOMER}}</span><span>·</span><span>{{DATE}}</span>
+      <span class="badge {{STATUS_CLASS}}">{{STATUS}}</span>
+    </div>
+  </header>
+
+  <section class="hero" aria-label="이번 영상 기획안">
+    <span class="n">기획안 {{PLAN_NO}} · 가설 — 이렇게 보여 주면 이런 일이 생길 것이다 · {{PICK_NOTE}}</span>
+    <h1>{{HYPOTHESIS}}</h1>
+    <div class="facts">
+      <span><b>본 사람이 할 것</b>{{REACTION}}</span>
+      <span><b>올린 뒤 볼 숫자</b>{{METRIC}}</span>
+    </div>
+    <div class="facts"><span>{{EVIDENCE}}</span></div>
+    <ul>
+      <li>다른 가설 2 · {{HYP_ALT_2}}</li>
+      <li>다른 가설 3 · {{HYP_ALT_3}}</li>
+    </ul>
+  </section>
+
+  <section class="card wide">
+    <div class="label"><b>영상 흐름</b> 모션 · 아바타 둘 다 이 순서로 만들어요</div>
+    <dl>
+      <dt>첫 2초 문구</dt><dd><ol class="hooks"><li>{{HOOK_1}}</li><li>{{HOOK_2}}</li><li>{{HOOK_3}}</li></ol></dd>
+      <dt>가운데</dt><dd>{{MIDDLE}}</dd>
+      <dt>끝</dt><dd>{{ENDING}}</dd>
+    </dl>
+  </section>
+
+  <div class="section-title">이 기획안의 재료 · 내 코어</div>
+
+  <div class="grid">
+
+    <section class="card">
+      <div class="label"><b>① 고객 (페르소나)</b> 내 영상을 꼭 봐야 할 한 사람</div>
+      <dl>
+        <dt>어떤 사람</dt><dd>{{PERSONA_WHO}}</dd>
+        <dt>가장 막막할 때</dt><dd>{{PERSONA_MOMENT}}</dd>
+        <dt>자주 하는 말</dt><dd><span class="quote">{{PERSONA_SAYS}}</span> <span style="font-size:12.5px;color:var(--muted)">— {{SAYS_WHO}}</span></dd>
+      </dl>
+    </section>
+
+    <section class="card">
+      <div class="label"><b>② 가치</b> 나를 만나면 달라지는 것</div>
+      <div class="big">{{VALUE}}</div>
+      <div style="font-size:13.5px;color:var(--muted)">내가 한 말: {{VALUE_BASIS}}</div>
+    </section>
+
+    <section class="card wide key">
+      <div class="label"><b>③ 소구포인트</b> 그 사람을 멈추게 할 한마디 · 지금 가설에 쓴 것 · {{APPEAL_ANGLE}}</div>
+      <div class="big">{{APPEAL}}</div>
+      <dl>
+        <dt>어디서 나온 말</dt><dd>{{APPEAL_BASIS}}</dd>
+        <dt>영상에서 보여 줄 것</dt><dd>{{APPEAL_SCREEN}}</dd>
+      </dl>
+      <div class="alt-title">다른 한마디는 맨 위 「다른 가설 2 · 3」에 있어요.</div>
+    </section>
+
+    <section class="card wide">
+      <div class="label"><b>④ 캐릭터성</b> 영상 속 나는 이런 사람</div>
+      <div class="big" style="font-size:17px">{{CHARACTER}}</div>
+      <div style="font-size:13.5px;color:var(--muted)">모션에서는 톤 · 색 · 글꼴로, 아바타에서는 대본 말투 · 첫인사 · 끝맺음으로 이어져요.</div>
+      <div class="alt-title">다른 후보</div>
+      <ul class="alt">
+        <li>후보 2 · {{CHARACTER_ALT_2}}</li>
+        <li>후보 3 · {{CHARACTER_ALT_3}}</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <div class="label"><b>⑤ 나를 한 줄로</b></div>
+      <div style="font-weight:700">{{ONE_LINE}}</div>
+      <ul class="alt">
+        <li>후보 2 · {{ONE_LINE_ALT_2}}</li>
+        <li>후보 3 · {{ONE_LINE_ALT_3}}</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <div class="label"><b>⑥ 이미 반응이 좋았던 것</b> 고객 · 주변에서 좋아했던 말이나 일</div>
+      <div>{{WORKED}}</div>
+    </section>
+
+  </div>
+
+  <p class="later">영상 만들 때 채울 칸: <b>어디까지 나올 수 있나</b> · <b>영상에 쓰지 않을 것</b> — 아바타 대본을 쓸 때 물어볼게요. 영상을 올린 뒤에는 「기획안 결과 적어 줘」라고 하면 숫자를 넣어요.</p>
+
+  <section class="ask">
+    <b>이대로 정할까요?</b>
+    <span>정하려면 Claude에게 <code>이대로 정할게요</code></span>
+    <span>고치려면 짚어서 말해 주세요. 예: <code>가설은 2번으로</code> <code>① 고객을 이렇게 바꿔 주세요: …</code> <code>④ 「깐깐한」은 빼 주세요</code></span>
+  </section>
+
+</main>
+</body>
+</html>
