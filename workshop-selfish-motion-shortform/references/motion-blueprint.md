@@ -1,7 +1,7 @@
 # 레이어별 모션 명세
 
 ## 프로젝트 구조
-권장 구성: BRIEF.md, ASSET_MANIFEST.md, MOTION_PLAN.md, QA.md, 공식 형식의 소스, 의존성 lockfile, assets/, output/. 작업 규모에 맞게 줄일 수 있으나 추적 가능한 내용은 보존하라.
+권장 구성(이 스킬의 `모션/<slug>/`): PLAN_READ.md, REFERENCE.md, SCENES.md, STYLE.md, MOTION_PLAN.md, ASSET_MANIFEST.md, QA.md, 공식 형식의 소스, 의존성 lockfile, assets/, renders/. 작업 규모에 맞게 줄일 수 있으나 추적 가능한 내용은 보존하라.
 
 ## 필수 명세
 - 영상별 목표 → 가치 → 페르소나 상황/욕구 → 소구와 실제 근거 → CTA.

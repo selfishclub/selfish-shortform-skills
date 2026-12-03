@@ -4,11 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>모션 시연판</title>
-<!-- 셀피쉬 모션 시연판: 같은 폴더의 board.config.js(참가자 문구·색·사진·조합안)를 읽어 효과를 실제로 움직여 보여 준다 -->
+<!-- 셀피쉬 모션 시연판: 같은 폴더의 board.config.js(참가자 문구·색·사진·장면·조합안·음악)를 읽어 효과를 실제로 움직여 보여 주고,
+     참가자가 카드 아래 버튼으로 장면마다 효과를 골라 「고른 것 복사」로 채팅에 붙여 넣게 한다 -->
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
 <style>
-  :root { --bg: #f3f5f7; --card: #ffffff; --ink: #14202a; --muted: #5d6b76; --line: #dde3e8; --accent: #1f6fd1; }
-  @media (prefers-color-scheme: dark) { :root { --bg: #0f151a; --card: #172129; --ink: #e8eef2; --muted: #95a4ae; --line: #26343e; --accent: #6aa8f0; color-scheme: dark; } }
+  :root { --bg: #f3f5f7; --card: #ffffff; --ink: #14202a; --muted: #5d6b76; --line: #dde3e8; --accent: #1f6fd1; --on-accent: #ffffff; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0f151a; --card: #172129; --ink: #e8eef2; --muted: #95a4ae; --line: #26343e; --accent: #6aa8f0; --on-accent: #0f151a; color-scheme: dark; } }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.6 -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; word-break: keep-all; }
   .page { max-width: 1240px; margin: 0 auto; padding: 28px max(16px, env(safe-area-inset-left)) 64px; display: grid; gap: 36px; }
@@ -20,9 +21,15 @@
   .combo { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: grid; grid-template-columns: 280px 1fr; gap: 20px; }
   .combo .info { display: grid; gap: 10px; align-content: start; min-width: 0; }
   .combo h3 { margin: 0; font-size: 19px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  /* 스타일 비교: 조합안을 옆으로 나란히 */
+  .combos.side { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .combos.side .combo { grid-template-columns: 1fr; gap: 10px; padding: 10px; }
+  .combos.side .combo h3 { font-size: 16px; }
+  .combos.side .flow { display: none; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .chip { font-size: 12.5px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; }
   .chip.k { border-color: var(--accent); color: var(--accent); }
+  .sw { display: inline-block; width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--line); vertical-align: middle; }
   .why { margin: 0; }
   .from { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13.5px; }
   .flow { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -30,26 +37,64 @@
   .flow td:first-child { font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; width: 52px; }
   .flow .tr td { color: var(--muted); }
   .group { display: grid; gap: 10px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: grid; gap: 8px; align-content: start; }
   .card b { font-size: 14.5px; }
   .card .src { font-size: 12px; color: var(--accent); }
   .card .desc { font-size: 12.5px; color: var(--muted); margin: 0; }
+  .card.picked { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
   .frame { position: relative; width: 100%; aspect-ratio: 9 / 16; overflow: hidden; border-radius: 8px; background: #000; cursor: zoom-in; }
-  .bar { display: flex; gap: 6px; }
+  .bar { display: flex; gap: 6px; flex-wrap: wrap; }
   button { font: inherit; font-size: 12.5px; padding: 3px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
   button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button.main { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
   .modal { position: fixed; inset: 0; background: rgba(0,0,0,.82); display: grid; place-items: center; z-index: 50; }
   .modal .frame { height: min(90vh, 1100px); width: auto; cursor: zoom-out; }
-  .modal .close { position: absolute; top: max(14px, env(safe-area-inset-top)); right: 16px; }
+  .modal .close { position: absolute; top: max(14px, env(safe-area-inset-top)); right: 16px; font-size: 15px; padding: 8px 16px; }
+  .modal .cap { position: absolute; top: max(14px, env(safe-area-inset-top)); left: 16px; color: #fff; font-size: 14px; }
   .err { background: #ffe9e9; color: #8a1020; padding: 12px; border-radius: 8px; }
-  @media (max-width: 700px) { .combo { grid-template-columns: 1fr; } .combo .frame { max-width: 300px; } .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .warn { background: #fff4d6; color: #6b4b00; padding: 8px 12px; border-radius: 8px; font-size: 13.5px; margin: 8px 0 0; }
+
+  /* ── 「내가 고른 것」 (위에 붙어 있는 판) ── */
+  .top { position: sticky; top: 0; z-index: 20; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; box-shadow: 0 6px 18px rgba(0,0,0,.08); display: grid; gap: 10px; }
+  .top-head { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+  .top-head h2 { margin: 0; font-size: 18px; }
+  .top-head .hint { margin: 0; flex: 1 1 260px; }
+  .rows { list-style: none; margin: 0; padding: 0 4px 0 0; display: grid; gap: 2px; max-height: 28vh; overflow: auto; }
+  .rows li { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; font-size: 14px; padding: 3px 0; border-top: 1px solid var(--line); }
+  .rows li:first-child { border-top: 0; }
+  .rows .sn { font-weight: 800; white-space: nowrap; min-width: 48px; }
+  .rows .role { color: var(--muted); font-size: 12.5px; border: 1px solid var(--line); border-radius: 999px; padding: 0 8px; }
+  .rows .txt { font-weight: 600; }
+  .rows li.tr { padding-left: 18px; font-size: 13px; color: var(--muted); }
+  .rows .none { color: var(--muted); font-size: 13px; }
+  .pk { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--accent); color: var(--accent); border-radius: 999px; padding: 1px 4px 1px 10px; font-size: 13px; font-weight: 700; }
+  .pk button { border: 0; background: transparent; color: inherit; padding: 0 6px; font-size: 12px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .actions button { font-size: 14px; padding: 8px 14px; min-height: 40px; }
+  .actions .ok { color: var(--accent); font-size: 13.5px; font-weight: 700; }
+  .top details { font-size: 13px; }
+  .top pre { white-space: pre-wrap; margin: 6px 0 0; padding: 8px; background: var(--bg); border-radius: 8px; font: 13px/1.6 ui-monospace, Menlo, monospace; }
+  .top .mini { display: none; margin: 0; font-size: 13.5px; font-weight: 700; }
+  .top.folded .rows, .top.folded details, .top.folded .top-head .hint { display: none; }
+  .top.folded .mini { display: block; }
+
+  /* ── 카드 아래 고르기 버튼 ── */
+  .pick { display: grid; gap: 4px; border-top: 1px dashed var(--line); padding-top: 8px; }
+  .pick .q { margin: 0; font-size: 12.5px; color: var(--muted); font-weight: 700; }
+  .pick .btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .pick button { min-height: 40px; font-size: 13.5px; font-weight: 700; padding: 4px 2px; line-height: 1.25; }
+  .pick button.wide { grid-column: 1 / -1; }
+  .pick button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+
+  @media (max-width: 700px) { .combo { grid-template-columns: 1fr; } .combo .frame { max-width: 300px; } .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pick button { font-size: 12.5px; } }
 
   /* ── 무대(1080×1920) 안쪽 ── */
   .mb-stage { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; transform-origin: 0 0; overflow: hidden; font-family: var(--mb-font); }
   .mb-bg, .mb-full { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
   .mb-bg { left: -200px; top: -200px; width: 1480px; height: 2320px; }
   .mb-over { pointer-events: none; }
+  .mb-has-bd .mb-line { text-shadow: 0 4px 24px rgba(0,0,0,.45); }
   .mb-line { position: absolute; left: 0; width: 1080px; text-align: center; font-weight: 900; letter-spacing: -0.04em; white-space: nowrap; }
   .mb-ink { display: inline-block; position: relative; isolation: isolate; }
   .mb-skew { transform: skewX(-8deg); }
@@ -74,10 +119,27 @@
 </head>
 <body>
 <div class="page">
-  <header><h1 id="title">모션 시연판</h1><p id="sub">카드는 계속 반복 재생돼요. 누르면 크게 볼 수 있어요.</p></header>
+  <header><h1 id="title">모션 시연판</h1><p id="sub">카드는 계속 반복 재생돼요. 누르면 크게 볼 수 있어요.</p><div id="notes"></div></header>
+  <section class="top" id="top" hidden aria-label="내가 고른 것">
+    <div class="top-head">
+      <h2 id="top-title">내가 고른 것</h2>
+      <p class="hint" id="top-hint">아래 카드의 「1장면에 넣기」「1→2 사이에」 버튼을 누르면 여기에 들어가요. 다 고르면 「고른 것 복사」를 눌러 채팅에 붙여 넣어 주세요.</p>
+      <button type="button" id="fold">접기</button>
+    </div>
+    <div class="actions">
+      <button type="button" class="main" id="preview" hidden>내가 고른 대로 미리 보기</button>
+      <button type="button" class="main" id="copy" hidden>고른 것 복사</button>
+      <button type="button" id="reset" hidden>추천대로 되돌리기</button>
+      <button type="button" id="sound" hidden aria-pressed="false">소리 켜기</button>
+      <span class="ok" id="ok" aria-live="polite"></span>
+    </div>
+    <p class="mini" id="mini"></p>
+    <ol class="rows" id="rows"></ol>
+    <details id="copy-box" hidden><summary>복사될 글 보기</summary><pre id="copy-text"></pre></details>
+  </section>
   <section id="combos-sec" hidden><h2 id="combos-title">조합안</h2><p class="hint">우리 소스 창고(SELFISH 라이브러리 · 레시피 · 코드 효과)에서 장면마다 꺼내 우리 문구로 섞은 안이에요. 출처는 카드마다 적었어요.</p><div class="combos" id="combos"></div></section>
-  <section id="code-sec" hidden><h2>코드 효과 (실제 렌더 미리보기)</h2><p class="hint">Three.js·셰이더·CSS 3D로 만든 효과를 HyperFrames로 실제 렌더한 영상이에요. 영상 속 문구와 색은 예시이고, 본편에서는 우리 문구·색으로 바꿔요. 조합안에서는 「코드:」로 표시돼요.</p><div class="grid" id="code"></div></section>
-  <section id="fx-sec"><h2>효과 하나씩</h2><p class="hint">조합안에 들어간 효과와 바꿔 쓸 수 있는 후보예요. 같은 문구로 움직임만 비교해 보세요.</p><div id="fx"></div></section>
+  <section id="code-sec" hidden><h2>코드 효과 (실제 렌더 미리보기)</h2><p class="hint">Three.js·셰이더·CSS 3D로 만든 효과를 HyperFrames로 실제 렌더한 영상이에요. 영상 속 문구와 색은 예시이고, 본편에서는 우리 문구·색으로 바꿔요. 조합안에서는 「C1」처럼 번호로 표시돼요.</p><div class="grid" id="code"></div></section>
+  <section id="fx-sec"><h2>효과 하나씩</h2><p class="hint">조합안에 들어간 효과와 바꿔 쓸 수 있는 후보예요. 같은 문구로 움직임만 비교해 보세요. 카드 앞 숫자로 「2번으로 바꿔 줘」처럼 말해도 돼요.</p><div id="fx"></div></section>
 </div>
 <script src="effects.js"></script>
 <script src="code-effects.js"></script>
@@ -87,106 +149,344 @@
   const B = window.BOARD, MB = window.MotionBoard;
   const page = document.querySelector(".page");
   if (!B || !MB) { page.insertAdjacentHTML("afterbegin", '<p class="err">board.config.js 또는 effects.js를 읽지 못했어요. 같은 폴더에 있는지 확인해 주세요.</p>'); return; }
+  const CFX = window.CODE_FX || {};
+  const $ = (id) => document.getElementById(id);
+  const esc = (x) => String(x == null ? "" : x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const note = (msg) => $("notes").insertAdjacentHTML("beforeend", `<p class="warn">${esc(msg)}</p>`);
+
   const pal = Object.assign({ bg: "#1d3557", fg: "#ffffff", accent: "#e63946", alt: "#ffd23f", light: "#ffffff" }, B.palette || {});
   const sample = Object.assign({ hook: "첫 문장", word: "핵심", swap: ["하나", "둘", "셋"], swapBefore: "", price: { from: "10,000", to: "8,000", unit: "원" }, cta: "지금 주문!" }, B.sample || {});
-  const ctx = { pal, sample, img: B.image || null, skew: !!B.skew };
-  if (B.font && B.font.src) { const st = document.createElement("style"); st.textContent = `@font-face{font-family:"${B.font.family}";src:url("${B.font.src}");font-weight:100 900;}`; document.head.appendChild(st); }
-  document.documentElement.style.setProperty("--mb-font", `"${(B.font && B.font.family) || "Pretendard"}", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`);
-  if (B.title) { document.getElementById("title").textContent = B.title; document.title = B.title; }
+
+  // ── 음악 · 박자: music이 있으면 한 박(60/bpm초)에 맞춰 장면이 바뀐다. 없으면 예전 그대로 ──
+  const M = B.music && B.music.src ? { src: B.music.src, bpm: Number(B.music.bpm) || 120, offset: Number(B.music.offset) || 0 } : null;
+  const ctx = { pal, sample, img: B.image || null, skew: !!B.skew, beat: M ? 60 / M.bpm : 0 };
+
+  // ── 글꼴: 기본 글꼴 + 조합안마다 다른 글꼴을 모두 불러온다(스타일 비교용) ──
+  const fontStack = (f) => `"${(f && f.family) || "Pretendard"}", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`;
+  const fontJobs = []; const seenFont = {};
+  [B.font].concat((B.combos || []).map((c) => c.font)).forEach((f) => {
+    if (!f || !f.src || !f.family || seenFont[f.family]) return;
+    seenFont[f.family] = true;
+    try {
+      const face = new FontFace(f.family, `url("${encodeURI(f.src)}")`, { weight: "100 900" });
+      document.fonts.add(face);
+      fontJobs.push(face.load().catch(() => note(`글꼴 파일을 못 읽어서 시스템 글꼴로 보여요: ${f.family} (${f.src})`)));
+    } catch (e) { note(`글꼴을 못 넣었어요: ${f.family}`); }
+  });
+  document.documentElement.style.setProperty("--mb-font", fontStack(B.font));
+  if (B.title) { $("title").textContent = B.title; document.title = B.title; }
 
   const players = []; window.__mbPlayers = players; // 점검용
-  // 무대 하나 만들기: 크기 맞추기 + 화면에 보일 때만 재생
-  function mount(frame, steps, palOver) {
-    const stage = document.createElement("div"); stage.className = "mb-stage"; frame.appendChild(stage);
-    const fit = () => { stage.style.transform = `scale(${frame.clientWidth / 1080})`; };
-    new ResizeObserver(fit).observe(frame); fit();
-    const r = MB.build(stage, steps, palOver ? Object.assign({}, ctx, { pal: Object.assign({}, pal, palOver) }) : ctx);
-    const p = { frame, tl: r.tl, visible: false }; players.push(p);
-    io.observe(frame);
-    return r;
-  }
-  const io = new IntersectionObserver((es) => es.forEach((e) => { const p = players.find((x) => x.frame === e.target); if (!p) return; p.visible = e.isIntersecting; e.isIntersecting ? p.tl.play() : p.tl.pause(); }), { threshold: 0.15 });
+  const io = new IntersectionObserver((es) => es.forEach((e) => { const p = players.find((x) => x.frame === e.target); if (!p) return; p.visible = e.isIntersecting; e.isIntersecting ? p.tl.play() : p.tl.pause(); if (p === follow && soundOn) e.isIntersecting ? playAudio(p) : audio.pause(); }), { threshold: 0.15 });
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  function openBig(steps, palOver) {
+  // 무대 하나 만들기: 크기 맞추기 + 화면에 보일 때만 재생. look = { palette, font, backdrop }
+  function mount(frame, steps, look) {
+    look = look || {};
+    const stage = document.createElement("div"); stage.className = "mb-stage"; frame.appendChild(stage);
+    if (look.font) stage.style.setProperty("--mb-font", fontStack(look.font));
+    const fit = () => { stage.style.transform = `scale(${frame.clientWidth / 1080})`; };
+    new ResizeObserver(fit).observe(frame); fit();
+    const c2 = Object.assign({}, ctx, { pal: Object.assign({}, pal, look.palette || {}), backdrop: look.backdrop || null });
+    const r = MB.build(stage, steps, c2);
+    const p = { frame, tl: r.tl, visible: false, r }; players.push(p);
+    r.tl.eventCallback("onRepeat", () => { if (p === follow && soundOn) playAudio(p, true); });
+    io.observe(frame);
+    return p;
+  }
+
+  // ── 소리 ──
+  let audio = null, soundOn = false, follow = null;   // follow = 지금 음악을 맞춰 줄 무대
+  function playAudio(p, fromStart) {
+    if (!audio) return;
+    try { audio.currentTime = M.offset + (fromStart ? 0 : Math.min(p.tl.time(), p.tl.duration())); } catch (e) {}
+    audio.play().catch(() => { soundOn = false; soundBtn(); });
+  }
+  // 무대를 처음부터 재생(소리를 켰으면 음악도 처음부터)
+  // 소리가 켜져 있으면 음악이 실제로 나오기 시작한 순간에 맞춰 움직임도 0초부터 시작한다(박자가 어긋나지 않게)
+  function start(p) {
+    follow = p;
+    if (!soundOn || !audio) { p.tl.play(0); return; }
+    p.tl.pause(0);
+    try { audio.currentTime = M.offset; } catch (e) {}
+    audio.play().then(() => { if (follow === p) p.tl.play(0); }).catch(() => { soundOn = false; soundBtn(); p.tl.play(0); });
+  }
+  function soundBtn() { const b = $("sound"); b.textContent = soundOn ? "소리 끄기" : "소리 켜기"; b.setAttribute("aria-pressed", String(soundOn)); }
+  if (M) {
+    audio = new Audio(M.src); audio.preload = "auto"; audio.loop = true;
+    audio.addEventListener("error", () => note(`음악 파일을 못 읽었어요: ${M.src}`));
+    const b = $("sound"); b.hidden = false; b.title = `${M.bpm} BPM · 브라우저가 소리 자동 재생을 막아서 한 번 눌러야 나와요`;
+    b.onclick = () => {
+      soundOn = !soundOn; soundBtn();
+      if (!soundOn) { audio.pause(); return; }
+      if (!follow) follow = players.find((x) => x.combo && x.visible) || players.find((x) => x.combo) || players.find((x) => x.visible) || null;
+      if (follow) start(follow); else audio.play().catch(() => {});
+    };
+    $("sub").textContent += ` 음악 ${M.bpm} BPM에 맞춰 장면이 박자마다 바뀌어요. 「소리 켜기」를 누르면 음악과 같이 처음부터 나와요.`;
+  }
+
+  function openBig(steps, look, caption) {
     const m = document.createElement("div"); m.className = "modal";
-    m.innerHTML = '<button class="close" type="button">닫기</button><div class="frame"></div>';
+    m.innerHTML = '<button class="close" type="button">닫기</button><div class="frame"></div>' + (caption ? `<div class="cap">${esc(caption)}</div>` : "");
     document.body.appendChild(m);
     const f = m.querySelector(".frame"); f.style.width = (f.clientHeight * 9 / 16) + "px";
-    const r = mount(f, steps, palOver); r.tl.play(0);
-    const close = () => { r.tl.kill(); m.remove(); };
+    let p;
+    try { p = mount(f, steps, look); } catch (e) { m.remove(); alert("미리 보기를 만들지 못했어요: " + e.message); return null; }
+    start(p);
+    const close = () => { p.tl.kill(); io.unobserve(f); players.splice(players.indexOf(p), 1); if (follow === p) { follow = null; if (audio) audio.pause(); } m.remove(); document.removeEventListener("keydown", escKey); };
+    const escKey = (e) => { if (e.key === "Escape") close(); };
     m.addEventListener("click", (e) => { if (e.target === m || e.target.classList.contains("close") || e.target.closest(".frame")) close(); });
-    document.addEventListener("keydown", function esc(e) { if (e.key === "Escape") { close(); document.removeEventListener("keydown", esc); } });
+    document.addEventListener("keydown", escKey);
+    return p;
   }
-  function cardBar(r, steps, palOver) {
+  function cardBar(p, steps, look, caption) {
     const bar = document.createElement("div"); bar.className = "bar";
     bar.innerHTML = '<button type="button">처음부터</button><button type="button">크게 보기</button>';
-    bar.children[0].onclick = () => r.tl.play(0);
-    bar.children[1].onclick = () => openBig(steps, palOver);
+    bar.children[0].onclick = () => start(p);
+    bar.children[1].onclick = () => openBig(steps, look, caption);
     return bar;
   }
 
-  // ── 조합안 ──
+  // ── 번호 · 이름 ──
+  const fxInfo = (k) => k.startsWith("cam-") ? Object.assign({ group: "카메라" }, MB.CAM[k.slice(4)]) : MB.FX[k];
+  const noOf = (o) => (o && o.no != null ? o.no : "");
+  const title = (o) => (noOf(o) !== "" ? `${noOf(o)} · ` : "") + o.name;          // 카드 제목: 「2 · 글자 슬램」
+  const plain = (o) => (noOf(o) !== "" ? `${noOf(o)} ` : "") + o.name;            // 복사 글: 「2 글자 슬램」
+  const pickInfo = (id) => id && id.startsWith("code:") ? CFX[id.slice(5)] : MB.FX[id];
+
+  // ════════════ 장면마다 고르기 ════════════
+  const scenes = (B.scenes || []).filter((s) => s && (s.text || s.role));
+  const N = scenes.length;
+  const sceneNo = (i) => (scenes[i].no != null ? scenes[i].no : i + 1);
   const combos = B.combos || [];
+  const recCombo = combos.find((c) => c.id === B.recommended) || combos[0] || null;
+  const KEY = "motion-board-picks:" + (B.title || location.pathname);
+  const empty = () => ({ main: Array(N).fill(null), cam: Array.from({ length: N }, () => []), trans: Array(Math.max(0, N - 1)).fill(null), bg: null });
+  const isTransitionId = (id) => id && (id.startsWith("code:") ? (CFX[id.slice(5)] || {}).use === "transition" : (MB.FX[id] || {}).kind === "transition");
+
+  // 조합안(steps) → 장면별 고른 것. 장면 순서대로 1장면·2장면…에 들어간다.
+  function fromCombo(c) {
+    const P = empty(); if (!c) return P;
+    let i = -1;
+    (c.steps || []).forEach((s) => {
+      const id = s.fx === "code" ? "code:" + s.code : s.fx;
+      if (!pickInfo(id)) return;
+      if (isTransitionId(id)) { if (i >= 0 && i < N - 1) P.trans[i] = id; return; }
+      i++; if (i >= N) return;
+      P.main[i] = id; P.cam[i] = [].concat(s.cam || []).filter((k) => MB.CAM[k]);
+    });
+    if (c.backdrop && CFX[c.backdrop]) P.bg = "code:" + c.backdrop;
+    return P;
+  }
+  // 저장해 둔 것 읽기 (장면 수가 바뀌었거나 모르는 효과면 정리)
+  function load() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(KEY) || "null"); if (!raw) return null;
+      const P = empty();
+      for (let i = 0; i < N; i++) { const m = (raw.main || [])[i]; P.main[i] = pickInfo(m) && !isTransitionId(m) ? m : null; P.cam[i] = [].concat((raw.cam || [])[i] || []).filter((k) => MB.CAM[k]); }
+      for (let i = 0; i < N - 1; i++) { const t = (raw.trans || [])[i]; P.trans[i] = isTransitionId(t) ? t : null; }
+      P.bg = raw.bg && pickInfo(raw.bg) ? raw.bg : null;
+      return P;
+    } catch (e) { return null; }
+  }
+  let picks = N ? (load() || fromCombo(recCombo)) : empty();
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(picks)); } catch (e) {} };
+
+  // 버튼 하나 눌렀을 때: 이미 들어 있으면 빼고, 없으면 넣는다
+  function setPick(kind, idx, id) {
+    if (kind === "main") picks.main[idx] = picks.main[idx] === id ? null : id;
+    if (kind === "trans") picks.trans[idx] = picks.trans[idx] === id ? null : id;
+    if (kind === "cam") { const a = picks.cam[idx]; const k = a.indexOf(id); k >= 0 ? a.splice(k, 1) : a.push(id); }
+    if (kind === "bg") picks.bg = picks.bg === id ? null : id;
+    save(); refresh();
+  }
+
+  // 「고른 것 복사」로 나가는 글
+  function copyText() {
+    const L = ["[시연판에서 고른 것]"];
+    scenes.forEach((sc, i) => {
+      const m = picks.main[i], cams = picks.cam[i] || [];
+      let line = `${sceneNo(i)}장면${sc.role ? `(${sc.role})` : ""} 「${sc.text || ""}」: ` + (m ? plain(pickInfo(m)) : "아직 안 고름");
+      cams.forEach((k) => { line += ` + 카메라 ${plain(MB.CAM[k])}`; });
+      L.push(line);
+      if (i < N - 1) L.push(`${sceneNo(i)}→${sceneNo(i + 1)} 전환: ` + (picks.trans[i] ? plain(pickInfo(picks.trans[i])) : "없음 (바로 넘어감)"));
+    });
+    L.push("배경: " + (picks.bg ? plain(pickInfo(picks.bg)) : "없음 (장면 색)"));
+    if (M) L.push(`음악: ${M.src.split("/").pop()} · ${M.bpm} BPM (장면이 박자에 맞춰 바뀜)`);
+    return L.join("\n");
+  }
+
+  // 고른 것 → 미리 보기용 장면 목록 (참가자 문구로)
+  function sceneStep(sc, id, cams) {
+    const base = { text: sc.text, label: sc.role || "", cam: cams && cams.length ? cams.slice() : undefined, bg: sc.bg, hold: sc.hold != null ? sc.hold : 0.8 };
+    if (!id) return Object.assign(base, { fx: "hold", hold: sc.hold != null ? sc.hold : 1.3 });
+    if (id.startsWith("code:")) { const k = id.slice(5), info = CFX[k] || {};
+      return { fx: "code", code: k, label: base.label, cam: base.cam, text: info.textOver ? sc.text : undefined, dur: sc.dur || 2.4, hold: 0 }; }
+    const f = MB.FX[id];
+    if (id === "swap") return Object.assign(base, { fx: id, before: sc.text, words: sc.words || sample.swap, hold: 0.3 });
+    if (id === "roll" || id === "dominoDigits") return Object.assign(base, { fx: id, from: sc.from, to: sc.to, unit: sc.unit, sub: sc.text });
+    if (f.group === "사진·제품") return Object.assign(base, { fx: id, img: sc.img });
+    if (id === "hold") return Object.assign(base, { fx: id, hold: sc.hold != null ? sc.hold : 1.3 });
+    return Object.assign(base, { fx: id });
+  }
+  function transStep(id) {
+    if (id.startsWith("code:")) { const k = id.slice(5), info = CFX[k] || {}; return { fx: "code", code: k, from: info.clipFrom || 0, dur: info.clipDur || 1.2, hold: 0, label: "전환" }; }
+    return { fx: id };
+  }
+  function picksToSteps() {
+    const steps = [];
+    scenes.forEach((sc, i) => { steps.push(sceneStep(sc, picks.main[i], picks.cam[i])); if (i < N - 1 && picks.trans[i]) steps.push(transStep(picks.trans[i])); });
+    return steps;
+  }
+  const picksLook = () => ({ backdrop: picks.bg ? picks.bg.slice(5) : null });
+
+  // 「내가 고른 것」 판 그리기
+  const chip = (txt, kind, idx, id) => `<span class="pk">${esc(txt)}<button type="button" data-un="${kind}|${idx}|${esc(id)}" aria-label="${esc(txt)} 빼기" title="빼기">빼기</button></span>`;
+  function drawRows() {
+    const h = [];
+    scenes.forEach((sc, i) => {
+      const m = picks.main[i];
+      h.push(`<li><span class="sn">${sceneNo(i)}장면</span>${sc.role ? `<span class="role">${esc(sc.role)}</span>` : ""}<span class="txt">「${esc(sc.text || "")}」</span>
+        ${m ? chip(title(pickInfo(m)), "main", i, m) : '<span class="none">아직 안 골랐어요</span>'}
+        ${(picks.cam[i] || []).map((k) => chip("+ 카메라 " + title(MB.CAM[k]), "cam", i, k)).join("")}</li>`);
+      if (i < N - 1) h.push(`<li class="tr"><span>↳ ${sceneNo(i)}→${sceneNo(i + 1)} 전환</span>${picks.trans[i] ? chip(title(pickInfo(picks.trans[i])), "trans", i, picks.trans[i]) : '<span class="none">없음 (바로 넘어가요)</span>'}</li>`);
+    });
+    h.push(`<li><span class="sn">배경</span>${picks.bg ? chip(title(pickInfo(picks.bg)), "bg", 0, picks.bg) : '<span class="none">없음 (장면 색 그대로)</span>'}</li>`);
+    $("rows").innerHTML = h.join("");
+    // 접었을 때 보이는 한 줄 요약: 「1장면 2+27 → 19 · 2장면 …」
+    $("mini").textContent = scenes.map((sc, i) => `${sceneNo(i)}장면 ${picks.main[i] ? noOf(pickInfo(picks.main[i])) : "-"}${(picks.cam[i] || []).map((k) => "+" + noOf(MB.CAM[k])).join("")}${i < N - 1 && picks.trans[i] ? " → " + noOf(pickInfo(picks.trans[i])) : ""}`).join(" · ")
+      + (picks.bg ? ` · 배경 ${noOf(pickInfo(picks.bg))}` : "");
+  }
+  function refresh() {
+    if (!N) return;
+    drawRows();
+    $("copy-text").textContent = copyText();
+    document.querySelectorAll("button[data-pick]").forEach((b) => {
+      const [kind, idx, id] = b.dataset.pick.split("|"); const i = +idx;
+      const on = kind === "main" ? picks.main[i] === id : kind === "trans" ? picks.trans[i] === id : kind === "cam" ? (picks.cam[i] || []).includes(id) : picks.bg === id;
+      b.setAttribute("aria-pressed", String(on));
+    });
+    document.querySelectorAll(".card[data-id]").forEach((c) => { c.classList.toggle("picked", !!c.querySelector('button[aria-pressed="true"]')); });
+  }
+
+  // 카드 아래 고르기 버튼. kind: main(장면) · trans(장면 사이) · cam(장면 위에 얹기) · bg(영상 전체 배경)
+  function pickUI(kind, id) {
+    if (!N) return null;
+    const box = document.createElement("div"); box.className = "pick";
+    const btn = (k, i, label, tip, wide) => `<button type="button" data-pick="${k}|${i}|${esc(id)}" aria-pressed="false" ${wide ? 'class="wide"' : ""} title="${esc(tip)}">${esc(label)}</button>`;
+    const sceneBtns = (k, verb) => scenes.map((sc, i) => btn(k, i, `${sceneNo(i)}장면에 ${verb}`, `${sceneNo(i)}장면 「${sc.text || ""}」`)).join("");
+    if (kind === "main") box.innerHTML = `<p class="q">어느 장면에 넣을까요?</p><div class="btns">${sceneBtns("main", "넣기")}</div>`;
+    if (kind === "cam") box.innerHTML = `<p class="q">어느 장면에 얹을까요? (글자 위에 더해져요)</p><div class="btns">${sceneBtns("cam", "얹기")}</div>`;
+    if (kind === "trans") box.innerHTML = N < 2 ? "" : `<p class="q">어느 장면 사이에 넣을까요?</p><div class="btns">${scenes.slice(0, -1).map((sc, i) => btn("trans", i, `${sceneNo(i)}→${sceneNo(i + 1)} 사이에`, `${sceneNo(i)}장면과 ${sceneNo(i + 1)}장면 사이`)).join("")}</div>`;
+    if (kind === "bg") box.innerHTML = `<p class="q">영상 전체 배경으로 깔까요?</p><div class="btns">${btn("bg", 0, "배경으로 깔기", "모든 장면 뒤에 깔기", true)}</div><p class="q">또는 한 장면에만 넣기</p><div class="btns">${sceneBtns("main", "넣기")}</div>`;
+    return box;
+  }
+
+  const fold = (on) => { $("top").classList.toggle("folded", on); $("fold").textContent = on ? "펴기" : "접기"; };
+  if (N) {
+    $("top").hidden = false; ["preview", "copy", "reset"].forEach((k) => $(k).hidden = false); $("copy-box").hidden = false;
+    if (!recCombo) $("reset").textContent = "모두 비우기";
+    $("rows").addEventListener("click", (e) => { const b = e.target.closest("button[data-un]"); if (!b) return; const [kind, idx, id] = b.dataset.un.split("|"); setPick(kind, +idx, id); });
+    document.addEventListener("click", (e) => { const b = e.target.closest("button[data-pick]"); if (!b) return; const [kind, idx, id] = b.dataset.pick.split("|"); setPick(kind, +idx, id);
+      const i = +idx, where = kind === "bg" ? "배경" : kind === "trans" ? `${sceneNo(i)}→${sceneNo(i + 1)} 사이` : `${sceneNo(i)}장면`, what = noOf(kind === "cam" ? MB.CAM[id] : pickInfo(id));
+      $("ok").textContent = b.getAttribute("aria-pressed") === "true" ? `${what}번을 ${where}에 넣었어요` : `${what}번을 ${where}에서 뺐어요`; });
+    $("preview").onclick = () => openBig(picksToSteps(), picksLook(), "내가 고른 대로");
+    $("reset").onclick = () => { if (!confirm(recCombo ? "추천 안대로 되돌릴까요? 지금 고른 것은 사라져요." : "고른 것을 모두 비울까요?")) return; picks = fromCombo(recCombo); save(); refresh(); $("ok").textContent = recCombo ? "추천대로 되돌렸어요" : "비웠어요"; };
+    $("copy").onclick = async () => {
+      const text = copyText(); let done = false;
+      try { await navigator.clipboard.writeText(text); done = true; } catch (e) {
+        const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select();
+        try { done = document.execCommand("copy"); } catch (e2) {} ta.remove(); }
+      $("ok").textContent = done ? "복사했어요. 채팅에 붙여 넣어 주세요." : "복사가 안 됐어요. 아래 「복사될 글 보기」를 열어 직접 복사해 주세요.";
+      if (!done) { fold(false); $("copy-box").open = true; }
+    };
+    $("fold").onclick = () => fold(!$("top").classList.contains("folded"));
+    if (innerHeight < 1000) fold(true);   // 노트북처럼 화면이 낮으면 처음엔 접어서(한 줄 요약만) 카드가 가려지지 않게
+  } else if (M) { $("top").hidden = false; $("top-title").textContent = "소리"; $("top-hint").textContent = "「소리 켜기」를 누르면 조합안이 음악과 같이 처음부터 나와요."; $("fold").hidden = true; $("rows").hidden = true; }
+
+  // ── 조합안 ──
   if (combos.length) {
-    document.getElementById("combos-sec").hidden = false;
-    if (B.combosTitle) document.getElementById("combos-title").textContent = B.combosTitle;
+    $("combos-sec").hidden = false;
+    if (B.combosTitle) $("combos-title").textContent = B.combosTitle;
     if (B.combosHint) document.querySelector("#combos-sec .hint").textContent = B.combosHint;
-    const box = document.getElementById("combos");
+    const box = $("combos");
+    if (B.combosLayout === "side") box.classList.add("side");
     combos.forEach((c) => {
       const card = document.createElement("article"); card.className = "combo";
       const left = document.createElement("div"); left.style.display = "grid"; left.style.gap = "8px";
       const frame = document.createElement("div"); frame.className = "frame"; left.appendChild(frame);
       const info = document.createElement("div"); info.className = "info";
       card.append(left, info); box.appendChild(card);
-      let r;
-      // 조합안마다 palette를 덮어쓸 수 있다 → 같은 장면을 톤 A/B/C로 나란히 비교할 때 쓴다
-      try { r = mount(frame, c.steps, c.palette); } catch (e) { info.innerHTML = `<p class="err">${e.message}</p>`; return; }
-      frame.onclick = () => openBig(c.steps, c.palette);
-      left.appendChild(cardBar(r, c.steps, c.palette));
+      // 조합안마다 palette · font · backdrop을 덮어쓸 수 있다 → 같은 장면을 스타일 A/B/C로 나란히 비교할 때 쓴다
+      const look = { palette: c.palette, font: c.font, backdrop: c.backdrop };
+      const cap = `${c.id ? c.id + " · " : ""}${c.name || ""}`;
+      let p;
+      try { p = mount(frame, c.steps, look); } catch (e) { info.innerHTML = `<p class="err">${esc(e.message)}</p>`; return; }
+      p.combo = true; const r = p.r;
+      frame.onclick = () => openBig(c.steps, look, cap);
+      left.appendChild(cardBar(p, c.steps, look, cap));
       const st = c.strength || {};
-      info.innerHTML = `<h3>${c.id ? c.id + " · " : ""}${c.name}</h3>
-        <div class="chips">${st.text ? `<span class="chip k">글자 ${st.text}</span>` : ""}${st.camera ? `<span class="chip k">카메라 ${st.camera}</span>` : ""}<span class="chip">${r.total.toFixed(1)}초 미리보기</span></div>
-        ${c.why ? `<p class="why">${c.why}</p>` : ""}
-        ${c.from && c.from.length ? `<ul class="from">${c.from.map((x) => `<li>${x}</li>`).join("")}</ul>` : ""}
-        <table class="flow">${r.marks.map((m) => `<tr class="${m.kind === "전환" ? "tr" : ""}"><td>${m.t.toFixed(1)}s</td><td>${m.kind === "전환" ? "↳ " : ""}${m.label ? `<b>${m.label}</b> · ` : ""}${m.fx}</td></tr>`).join("")}</table>`;
+      const cp = Object.assign({}, pal, c.palette || {});
+      const isRec = recCombo === c && combos.length > 1 && B.combosLayout !== "side";
+      info.innerHTML = `<h3>${esc(cap)}${isRec ? ' <span class="chip k">추천</span>' : ""}</h3>
+        <div class="chips">${st.text ? `<span class="chip k">글자 ${esc(st.text)}</span>` : ""}${st.camera ? `<span class="chip k">카메라 ${esc(st.camera)}</span>` : ""}<span class="chip">${r.total.toFixed(1)}초 미리보기</span>
+          ${c.font ? `<span class="chip">글꼴 ${esc(c.font.family)}</span>` : ""}${c.palette ? ["bg", "fg", "accent", "alt"].map((k) => `<span class="sw" style="background:${esc(cp[k])}" title="${k} ${esc(cp[k])}"></span>`).join("") : ""}</div>
+        ${c.why ? `<p class="why">${esc(c.why)}</p>` : ""}
+        ${c.from && c.from.length ? `<ul class="from">${c.from.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+        <table class="flow">${r.marks.map((m) => `<tr class="${m.kind === "전환" ? "tr" : ""}"><td>${m.t.toFixed(1)}s</td><td>${m.kind === "전환" ? "↳ " : ""}${m.label ? `<b>${esc(m.label)}</b> · ` : ""}${esc(m.fx)}</td></tr>`).join("")}</table>`;
+      // 장면이 2개 이상인 조합안이면 「이 안으로 채우기」: 내가 고른 것을 이 안으로 바꾼다
+      if (N && B.combosLayout !== "side" && (c.steps || []).filter((s) => !isTransitionId(s.fx === "code" ? "code:" + s.code : s.fx)).length > 1) {
+        const b = document.createElement("button"); b.type = "button"; b.textContent = "이 안으로 채우기"; b.style.cssText = "font-size:14px;padding:8px 14px;min-height:40px;justify-self:start";
+        b.onclick = () => { if (!confirm(`${cap} 안으로 「내가 고른 것」을 바꿀까요?`)) return; picks = fromCombo(c); save(); refresh(); $("ok").textContent = `${c.id || ""} 안으로 채웠어요`; };
+        info.appendChild(b);
+      }
     });
   }
 
   // ── 코드 효과 (실제 렌더 미리보기) ──
-  const CFX = window.CODE_FX || {};
-  const codeKeys = B.codeEffects === "none" ? [] : (B.codeEffects === "all" || !B.codeEffects) ? Object.keys(CFX) : B.codeEffects;
+  const codeKeys = (B.codeEffects === "none" ? [] : (B.codeEffects === "all" || !B.codeEffects) ? Object.keys(CFX) : B.codeEffects).filter((k) => CFX[k]);
   if (codeKeys.length) {
-    document.getElementById("code-sec").hidden = false;
-    const cbox = document.getElementById("code");
-    codeKeys.forEach((k) => { const c = CFX[k]; if (!c) return;
-      const card = document.createElement("div"); card.className = "card";
-      card.innerHTML = `<div class="frame"><video src="${c.src}" ${c.poster ? `poster="${c.poster}"` : ""} muted loop playsinline autoplay style="width:100%;height:100%;object-fit:cover;display:block"></video></div>
-        <div><b>${c.name}</b><div class="src">${k} · ${c.tech || ""}${c.cost ? " · 렌더 " + c.cost : ""}</div><p class="desc">${c.desc || ""}</p>${c.role ? `<p class="desc">어울리는 장면: ${c.role}</p>` : ""}</div>`;
+    $("code-sec").hidden = false;
+    const cbox = $("code");
+    codeKeys.forEach((k) => { const c = CFX[k];
+      const card = document.createElement("div"); card.className = "card"; card.dataset.id = "code:" + k;
+      card.innerHTML = `<div class="frame"><video src="${esc(c.src)}" ${c.poster ? `poster="${esc(c.poster)}"` : ""} muted loop playsinline autoplay style="width:100%;height:100%;object-fit:cover;display:block"></video></div>
+        <div><b>${esc(title(c))}</b><div class="src">${esc(k)} · ${esc(c.tech || "")}${c.cost ? " · 렌더 " + esc(c.cost) : ""}</div><p class="desc">${esc(c.desc || "")}</p>${c.role ? `<p class="desc">어울리는 장면: ${esc(c.role)}</p>` : ""}</div>`;
+      card.querySelector(".frame").onclick = () => openBig([c.use === "transition" ? { fx: "code", code: k, hold: 0 } : { fx: "code", code: k, text: c.textOver ? sample.hook : undefined, hold: 0 }], {}, title(c));
+      const ui = pickUI(c.use === "transition" ? "trans" : c.use === "background" ? "bg" : "main", "code:" + k); if (ui) card.appendChild(ui);
       cbox.appendChild(card); });
   }
 
   // ── 효과 하나씩 ──
-  if (B.effects === "none") document.getElementById("fx-sec").hidden = true;
-  const keys = B.effects === "none" ? [] : (B.effects === "all" || !B.effects) ? Object.keys(MB.FX).filter((k) => k !== "hold" && k !== "code").concat(Object.keys(MB.CAM).map((k) => "cam-" + k)) : B.effects;
+  if (B.effects === "none") $("fx-sec").hidden = true;
+  const allKeys = Object.keys(MB.FX).filter((k) => k !== "code").concat(Object.keys(MB.CAM).map((k) => "cam-" + k));
+  const keys = (B.effects === "none" ? [] : (B.effects === "all" || !B.effects) ? allKeys : B.effects).filter((k) => fxInfo(k))
+    .sort((a, b) => (+noOf(fxInfo(a)) || 999) - (+noOf(fxInfo(b)) || 999));
   const groups = {};
-  keys.forEach((k) => { const info = k.startsWith("cam-") ? Object.assign({ group: "카메라" }, MB.CAM[k.slice(4)]) : MB.FX[k]; if (!info) return; (groups[info.group] = groups[info.group] || []).push([k, info]); });
-  const fxBox = document.getElementById("fx");
+  keys.forEach((k) => { const info = fxInfo(k); (groups[info.group] = groups[info.group] || []).push([k, info]); });
+  const fxBox = $("fx");
   Object.entries(groups).forEach(([g, list]) => {
     const sec = document.createElement("div"); sec.className = "group";
-    sec.innerHTML = `<h3 style="margin:14px 0 0;font-size:16px">${g}</h3>`;
+    sec.innerHTML = `<h3 style="margin:14px 0 0;font-size:16px">${esc(g)}</h3>`;
     const grid = document.createElement("div"); grid.className = "grid"; sec.appendChild(grid); fxBox.appendChild(sec);
     list.forEach(([k, info]) => {
       const steps = MB.demoSteps(k, sample, pal);
       const card = document.createElement("div"); card.className = "card";
       const frame = document.createElement("div"); frame.className = "frame"; card.appendChild(frame); grid.appendChild(card);
-      const r = mount(frame, steps); frame.onclick = () => openBig(steps);
+      const p = mount(frame, steps); frame.onclick = () => openBig(steps, {}, title(info));
       const meta = document.createElement("div");
-      meta.innerHTML = `<b>${info.name}</b><div class="src">${info.src}</div><p class="desc">${info.desc}</p>`;
-      card.append(meta, cardBar(r, steps));
+      meta.innerHTML = `<b>${esc(title(info))}</b><div class="src">${esc(info.src)}</div><p class="desc">${esc(info.desc)}</p>`;
+      card.append(meta, cardBar(p, steps, {}, title(info)));
+      const isCam = k.startsWith("cam-");
+      card.dataset.id = isCam ? k.slice(4) : k;
+      const ui = pickUI(isCam ? "cam" : info.kind === "transition" ? "trans" : "main", isCam ? k.slice(4) : k); if (ui) card.appendChild(ui);
     });
   });
+  refresh();
   if (reduce) players.forEach((p) => p.tl.pause());
+
+  // 점검용 (브라우저 콘솔 · 자동 점검에서 읽는다)
+  window.__mbBoard = { get picks() { return picks; }, copyText, picksToSteps, setPick, fromCombo, fonts: fontJobs, get audio() { return audio; }, get soundOn() { return soundOn; }, get follow() { return follow; }, beat: ctx.beat };
 })();
 </script>
 </body>

@@ -1,7 +1,8 @@
 /* 셀피쉬 모션 시연판 — 효과 모음 (GSAP 3 필요)
    참가자의 문구·색·사진으로 효과를 실제로 움직여 보여 주기 위한 미리보기 전용 코드다.
    HyperFrames 본편 코드가 아니다(반복 재생 repeat:-1을 쓰므로 렌더용으로 그대로 옮기지 않는다).
-   효과 하나 = { kind, group, name, src, desc, run } . 화면 좌표는 1080×1920 기준. */
+   효과 하나 = { no, kind, group, name, src, desc, run } . no = 시연판 카드 번호(참가자가 「2번」처럼 부른다, 여기 한 곳에서만 정한다).
+   화면 좌표는 1080×1920 기준. */
 (function () {
   const W = 1080, H = 1920;
   const el = (tag, cls, parent, css) => {
@@ -30,9 +31,26 @@
     });
     return { box, ink, rows, chars: units, size };
   }
-  const TXT = (C, layer, s, o = {}) => textBox(layer, s.text != null ? s.text : C.sample.hook, {
-    cy: s.y || o.cy || 900, size: s.size || o.size || 150, color: s.color || C.pal.fg, unit: o.unit, skew: s.skew != null ? s.skew : C.skew,
-  });
+  // ── 긴 문구 맞추기: 화면(가로 1080) 밖으로 나가면 가운데 띄어쓰기에서 두 줄로 나누고, 그래도 넘치면 글자를 줄인다 ──
+  // 장면에 크기(size)를 직접 적었으면 건드리지 않는다.
+  const MAXW = 980;
+  const lineW = (ln, size) => Array.from(ln).reduce((w, c) => w + size * (c === " " ? 0.3 : /[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af\u4e00-\u9fff]/.test(c) ? 0.95 : 0.6), 0);
+  function fitText(text, size) {
+    let lines = String(text).split("\n");
+    const widest = () => Math.max.apply(null, lines.map((ln) => lineW(ln, size)));
+    if (lines.length === 1 && widest() > MAXW && lines[0].includes(" ")) {
+      const ln = lines[0], mid = ln.length / 2; let best = -1;
+      for (let i = 0; i < ln.length; i++) if (ln[i] === " " && (best < 0 || Math.abs(i - mid) < Math.abs(best - mid))) best = i;
+      lines = [ln.slice(0, best), ln.slice(best + 1)];
+    }
+    const w = widest();
+    return { text: lines.join("\n"), size: w > MAXW ? Math.floor(size * MAXW / w) : size };
+  }
+  const TXT = (C, layer, s, o = {}) => {
+    let text = s.text != null ? s.text : C.sample.hook, size = s.size || o.size || 150;
+    if (!s.size) { const f = fitText(text, size); text = f.text; size = f.size; }
+    return textBox(layer, text, { cy: s.y || o.cy || 900, size, color: s.color || C.pal.fg, unit: o.unit, skew: s.skew != null ? s.skew : C.skew });
+  };
 
   // ── 사진 원(보유 사진이 없으면 「사진 자리」 원) ──
   function discHTML(C, img) {
@@ -44,7 +62,7 @@
   function disc(C, layer, s) {
     const wrap = el("div", "mb-full", layer);
     wrap.innerHTML = discHTML(C, s.img);
-    const T = s.text ? TXT(C, layer, Object.assign({}, s, { y: s.textY || 1420, size: s.textSize || 110 })) : null;
+    const T = s.text ? TXT(C, layer, Object.assign({}, s, { y: s.textY || 1420, size: s.textSize }), { size: 110 }) : null;
     return { wrap, T, photo: wrap.querySelector(".mb-photo") || wrap.querySelector(".mb-win") };
   }
   // 사진 장면의 글자 등장 방식 (textFx: slam | wave | split | 없으면 그대로)
@@ -61,69 +79,69 @@
   const add = (key, def) => { FX[key] = def; };
 
   // ────────── 글자 ──────────
-  add("hold", { kind: "content", group: "기타", name: "그대로 보여 주기", src: "-", desc: "움직임 없이 글자만 놓아요.", run(C, L, s, t) { TXT(C, L, s); return { dur: 0.01, land: 0 }; } });
+  add("hold", { no: 31, kind: "content", group: "기타", name: "그대로 보여 주기", src: "-", desc: "움직임 없이 글자만 놓아요.", run(C, L, s, t) { TXT(C, L, s); return { dur: 0.01, land: 0 }; } });
 
-  add("stagger", { kind: "content", group: "글자", name: "단어 차례로", src: "SELFISH 워드 스태거", desc: "단어가 하나씩 아래에서 올라와요.",
+  add("stagger", { no: 1, kind: "content", group: "글자", name: "단어 차례로", src: "SELFISH 워드 스태거", desc: "단어가 하나씩 아래에서 올라와요.",
     run(C, L, s, t) { const T = TXT(C, L, s, { unit: "word" }); const n = T.chars.length;
       C.tl.fromTo(T.chars, { y: 90, opacity: 0 }, { y: 0, opacity: 1, duration: 0.35, ease: "power3.out", stagger: 0.12 }, t);
       const d = 0.35 + 0.12 * (n - 1); return { dur: d, land: d }; } });
 
-  add("slam", { kind: "content", group: "글자", name: "글자 슬램", src: "레시피 40 글자 착지 충격 · SELFISH 키네틱 타이포", desc: "화면보다 크고 흐린 글자가 한 자씩 쾅 떨어져 박혀요.",
+  add("slam", { no: 2, kind: "content", group: "글자", name: "글자 슬램", src: "레시피 40 글자 착지 충격 · SELFISH 키네틱 타이포", desc: "화면보다 크고 흐린 글자가 한 자씩 쾅 떨어져 박혀요.",
     run(C, L, s, t) { const T = TXT(C, L, s); const n = T.chars.length;
       C.tl.fromTo(T.chars, { scale: 4, y: -60, opacity: 0, filter: "blur(20px)" }, { scale: 1, y: 0, opacity: 1, filter: "blur(0px)", duration: 0.16, ease: "power4.in", stagger: 0.06 }, t);
       const d = 0.16 + 0.06 * (n - 1); return { dur: d, land: d }; } });
 
-  add("topple", { kind: "content", group: "글자", name: "넘어지며 착지", src: "레시피 40 응용 (도미노 시뮬레이션)", desc: "글자가 왼쪽 모서리를 축으로 한 자씩 넘어지며 서요.",
+  add("topple", { no: 3, kind: "content", group: "글자", name: "넘어지며 착지", src: "레시피 40 응용 (도미노 시뮬레이션)", desc: "글자가 왼쪽 모서리를 축으로 한 자씩 넘어지며 서요.",
     run(C, L, s, t) { const T = TXT(C, L, s); const n = T.chars.length;
       C.tl.fromTo(T.chars, { rotate: -95, opacity: 0, transformOrigin: "0% 100%" }, { rotate: 0, opacity: 1, duration: 0.22, ease: "back.out(1.8)", stagger: 0.05 }, t);
       const d = 0.22 + 0.05 * (n - 1); return { dur: d, land: d }; } });
 
-  add("split", { kind: "content", group: "글자", name: "양쪽에서 모이기", src: "SELFISH 스플릿 텍스트", desc: "글자가 양쪽에서 날아와 가운데로 모여요.",
+  add("split", { no: 4, kind: "content", group: "글자", name: "양쪽에서 모이기", src: "SELFISH 스플릿 텍스트", desc: "글자가 양쪽에서 날아와 가운데로 모여요.",
     run(C, L, s, t) { const T = TXT(C, L, s); const n = T.chars.length;
       T.chars.forEach((c, i) => { const side = i < n / 2 ? -1 : 1;
         C.tl.fromTo(c, { x: side * 620, scale: 2.4, rotate: side * 25, opacity: 0, filter: "blur(14px)" }, { x: 0, scale: 1, rotate: 0, opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.in" }, t + i * 0.03); });
       const d = 0.2 + 0.03 * (n - 1); return { dur: d, land: d }; } });
 
-  add("mask", { kind: "content", group: "글자", name: "아래에서 올라오기", src: "SELFISH 텍스트 마스크 리빌", desc: "보이지 않는 선 아래에서 글자가 스르륵 올라와요.",
+  add("mask", { no: 5, kind: "content", group: "글자", name: "아래에서 올라오기", src: "SELFISH 텍스트 마스크 리빌", desc: "보이지 않는 선 아래에서 글자가 스르륵 올라와요.",
     run(C, L, s, t) { const T = TXT(C, L, s); const n = T.chars.length; T.rows.forEach((r) => r.classList.add("mb-clip"));
       C.tl.fromTo(T.chars, { yPercent: 110 }, { yPercent: 0, duration: 0.5, ease: "power4.out", stagger: 0.03 }, t);
       const d = 0.5 + 0.03 * (n - 1); return { dur: d, land: 0.3 }; } });
 
-  add("tracking", { kind: "content", group: "글자", name: "자간 모이기", src: "SELFISH 자간 변화", desc: "넓게 벌어진 글자 간격이 천천히 모여요. 차분하고 고급스러워요.",
+  add("tracking", { no: 6, kind: "content", group: "글자", name: "자간 모이기", src: "SELFISH 자간 변화", desc: "넓게 벌어진 글자 간격이 천천히 모여요. 차분하고 고급스러워요.",
     run(C, L, s, t) { const T = TXT(C, L, s);
       C.tl.fromTo(T.ink, { letterSpacing: "0.5em", opacity: 0, filter: "blur(8px)" }, { letterSpacing: "-0.04em", opacity: 1, filter: "blur(0px)", duration: 1.0, ease: "power3.out" }, t);
       return { dur: 1.0, land: 0.6 }; } });
 
-  add("typewriter", { kind: "content", group: "글자", name: "타자 치듯", src: "SELFISH 타이프라이터", desc: "글자가 한 자씩 입력돼요. 검색어·질문에 어울려요.",
+  add("typewriter", { no: 7, kind: "content", group: "글자", name: "타자 치듯", src: "SELFISH 타이프라이터", desc: "글자가 한 자씩 입력돼요. 검색어·질문에 어울려요.",
     run(C, L, s, t) { const T = TXT(C, L, s); const n = T.chars.length;
       const caret = el("span", "mb-caret", T.rows[T.rows.length - 1]); caret.style.background = s.color || C.pal.fg;
       C.tl.fromTo(T.chars, { opacity: 0 }, { opacity: 1, duration: 0.01, stagger: 0.08 }, t);
       C.tl.fromTo(caret, { opacity: 1 }, { opacity: 0, duration: 0.01, repeat: 5, yoyo: true, repeatDelay: 0.2 }, t + 0.08 * n);
       return { dur: 0.08 * n, land: 0.08 * n }; } });
 
-  add("highlight", { kind: "content", group: "글자", name: "형광펜 칠하기", src: "SELFISH 하이라이트 스윕", desc: "핵심 단어 뒤로 색 띠가 쓱 지나가요.",
+  add("highlight", { no: 8, kind: "content", group: "글자", name: "형광펜 칠하기", src: "SELFISH 하이라이트 스윕", desc: "핵심 단어 뒤로 색 띠가 쓱 지나가요.",
     run(C, L, s, t) { const T = TXT(C, L, s); const bar = el("i", "mb-bar", T.ink); bar.style.background = s.barColor || C.pal.accent;
       C.tl.fromTo(T.ink, { opacity: 0 }, { opacity: 1, duration: 0.2 }, t);
       C.tl.fromTo(bar, { scaleX: 0, transformOrigin: "0% 50%" }, { scaleX: 1, duration: 0.45, ease: "power2.inOut" }, t + 0.15);
       return { dur: 0.6, land: 0.6 }; } });
 
-  add("underline", { kind: "content", group: "글자", name: "밑줄 긋기", src: "SELFISH 언더라인 드로우", desc: "글자 아래에 선이 그려지며 강조해요.",
+  add("underline", { no: 9, kind: "content", group: "글자", name: "밑줄 긋기", src: "SELFISH 언더라인 드로우", desc: "글자 아래에 선이 그려지며 강조해요.",
     run(C, L, s, t) { const T = TXT(C, L, s); const u = el("i", "mb-under", T.ink); u.style.background = s.barColor || C.pal.alt;
       C.tl.fromTo(T.ink, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.3, ease: "power3.out" }, t);
       C.tl.fromTo(u, { scaleX: 0, transformOrigin: "0% 50%" }, { scaleX: 1, duration: 0.4, ease: "power3.inOut" }, t + 0.25);
       return { dur: 0.65, land: 0.65 }; } });
 
-  add("stretch", { kind: "content", group: "글자", name: "늘었다 줄며 박힘", src: "레시피 28 늘었다 줄며 정착", desc: "가로로 길게 늘어난 글자가 탁 줄어들며 자리 잡아요.",
+  add("stretch", { no: 10, kind: "content", group: "글자", name: "늘었다 줄며 박힘", src: "레시피 28 늘었다 줄며 정착", desc: "가로로 길게 늘어난 글자가 탁 줄어들며 자리 잡아요.",
     run(C, L, s, t) { const T = TXT(C, L, s); const n = T.chars.length;
       C.tl.fromTo(T.chars, { scaleX: 4, scaleY: 0.3, opacity: 0, filter: "blur(18px)" }, { scaleX: 1, scaleY: 1, opacity: 1, filter: "blur(0px)", duration: 0.3, ease: "expo.out", stagger: 0.04 }, t);
       return { dur: 0.3 + 0.04 * (n - 1), land: 0.12 }; } });
 
-  add("wave", { kind: "content", group: "글자", name: "물결로 튀어 오르기", src: "레시피 31 글자 물결", desc: "글자가 아래에서 물결처럼 차례로 튀어 올라요.",
+  add("wave", { no: 11, kind: "content", group: "글자", name: "물결로 튀어 오르기", src: "레시피 31 글자 물결", desc: "글자가 아래에서 물결처럼 차례로 튀어 올라요.",
     run(C, L, s, t) { const T = TXT(C, L, s); const n = T.chars.length;
       C.tl.fromTo(T.chars, { y: 240, rotate: 30, scale: 0.3, opacity: 0 }, { y: 0, rotate: 0, scale: 1, opacity: 1, duration: 0.32, ease: "back.out(2.6)", stagger: 0.04 }, t);
       const d = 0.32 + 0.04 * (n - 1); return { dur: d, land: d }; } });
 
-  add("swap", { kind: "content", group: "글자", name: "같은 자리 바꿔 끼우기", src: "레시피 37 문장 일부 바꿔 끼우기", desc: "같은 자리에서 단어만 차례로 바뀌어요. 여러 장점을 짧게 보여 줄 때.",
+  add("swap", { no: 12, kind: "content", group: "글자", name: "같은 자리 바꿔 끼우기", src: "레시피 37 문장 일부 바꿔 끼우기", desc: "같은 자리에서 단어만 차례로 바뀌어요. 여러 장점을 짧게 보여 줄 때.",
     run(C, L, s, t) { const words = s.words || C.sample.swap; const cy = s.y || 900;
       if (s.before) textBox(L, s.before, { cy: cy - 190, size: 90, color: s.color || C.pal.fg, skew: C.skew });
       words.forEach((w, i) => { const T = textBox(L, w, { cy, size: s.size || 170, color: i % 2 ? C.pal.alt : (s.color || C.pal.fg), skew: C.skew });
@@ -139,7 +157,7 @@
     const ink = el("span", "mb-ink mb-tab" + (o.skew ? " mb-skew" : ""), box);
     return { box, ink, lh };
   }
-  add("roll", { kind: "content", group: "숫자", name: "숫자 굴리기", src: "레시피 35 숫자 굴리기", desc: "자리마다 숫자가 굴러가 새 값에 멈춰요. 실제 수치가 있을 때만.",
+  add("roll", { no: 13, kind: "content", group: "숫자", name: "숫자 굴리기", src: "레시피 35 숫자 굴리기", desc: "자리마다 숫자가 굴러가 새 값에 멈춰요. 실제 수치가 있을 때만.",
     run(C, L, s, t) { const from = s.from || C.sample.price.from, to = s.to || C.sample.price.to;
       const R = numberRow(L, to, { cy: s.y || 900, size: s.size || 200, color: s.color || C.pal.fg, skew: C.skew }); let k = 0;
       Array.from(to).forEach((c, i) => {
@@ -151,7 +169,7 @@
       if (s.unit !== "") el("span", "mb-unit", R.ink).textContent = s.unit || C.sample.price.unit || "";
       const d = 1.0 + (k - 1) * 0.1; return { dur: d, land: d }; } });
 
-  add("dominoDigits", { kind: "content", group: "숫자", name: "숫자 도미노", src: "시뮬레이션 블록 (음식 편 v3)", desc: "옛 숫자가 한 자씩 쓰러지고 새 숫자가 일어서요. 가격 반전에.",
+  add("dominoDigits", { no: 14, kind: "content", group: "숫자", name: "숫자 도미노", src: "시뮬레이션 블록 (음식 편 v3)", desc: "옛 숫자가 한 자씩 쓰러지고 새 숫자가 일어서요. 가격 반전에.",
     run(C, L, s, t) { const from = s.from || C.sample.price.from, to = s.to || C.sample.price.to, cy = s.y || 900, size = s.size || 200;
       const mk = (str) => { const R = numberRow(L, str, { cy, size, color: s.color || C.pal.fg, skew: C.skew }); const cs = Array.from(str).map((c) => { const e = el("span", "mb-ch", R.ink); e.textContent = c; return e; });
         if (s.unit !== "") el("span", "mb-unit", R.ink).textContent = s.unit || C.sample.price.unit || ""; return { R, cs }; };
@@ -162,20 +180,20 @@
       const d = 0.85 + 0.24 + 0.07 * (B.cs.length - 1); return { dur: d, land: d }; } });
 
   // ────────── 사진·제품 ──────────
-  add("pop", { kind: "content", group: "사진·제품", name: "톡 튀어나오기", src: "SELFISH 팝 인 · 히어로 리빌", desc: "사진 원이 작게 시작해 톡 튀어나와요.",
+  add("pop", { no: 15, kind: "content", group: "사진·제품", name: "톡 튀어나오기", src: "SELFISH 팝 인 · 히어로 리빌", desc: "사진 원이 작게 시작해 톡 튀어나와요.",
     run(C, L, s, t) { const D = disc(C, L, s);
       C.tl.fromTo(D.wrap, { scale: 0, rotate: -30, transformOrigin: "540px 800px" }, { scale: 1, rotate: 0, duration: 0.42, ease: "back.out(2.2)" }, t);
       textIn(C, D.T, s, t + 0.3);
       return { dur: s.textFx ? 0.75 : 0.42, land: 0.3 }; } });
 
-  add("drop", { kind: "content", group: "사진·제품", name: "떨어져 눌리기", src: "레시피 67 눌리고 늘어나는 탄성", desc: "위에서 떨어진 사진이 바닥에 닿으며 살짝 눌렸다 펴져요.",
+  add("drop", { no: 16, kind: "content", group: "사진·제품", name: "떨어져 눌리기", src: "레시피 67 눌리고 늘어나는 탄성", desc: "위에서 떨어진 사진이 바닥에 닿으며 살짝 눌렸다 펴져요.",
     run(C, L, s, t) { const D = disc(C, L, s);
       C.tl.fromTo(D.wrap, { y: -1400, rotate: -20 }, { y: 0, rotate: 0, duration: 0.42, ease: "power3.in" }, t);
       C.tl.fromTo(D.wrap, { scaleX: 1.12, scaleY: 0.86, transformOrigin: "540px 1230px" }, { scaleX: 1, scaleY: 1, duration: 0.45, ease: "elastic.out(1, 0.45)", immediateRender: false }, t + 0.42);
       textIn(C, D.T, s, t + 0.5);
       return { dur: s.textFx ? 1.0 : 0.8, land: 0.42 }; } });
 
-  add("kenburns", { kind: "content", group: "사진·제품", name: "천천히 다가가기", src: "SELFISH 슬로 푸시 인 · 켄 번즈", desc: "사진 속으로 천천히 다가가요. 디테일을 보여 줄 때.",
+  add("kenburns", { no: 17, kind: "content", group: "사진·제품", name: "천천히 다가가기", src: "SELFISH 슬로 푸시 인 · 켄 번즈", desc: "사진 속으로 천천히 다가가요. 디테일을 보여 줄 때.",
     run(C, L, s, t) { const D = disc(C, L, s);
       C.tl.fromTo(D.photo, { scale: 1, transformOrigin: "50% 50%" }, { scale: 1.2, duration: 2.0, ease: "none" }, t);
       textIn(C, D.T, s, t + 0.15);
@@ -185,7 +203,7 @@
   // run(C, s, t, prev) → { dur, cut(뒤 장면이 시작되는 시점), hidePrev?, bgDelay?, enter?(layer, t, bg) }
   const overlay = (C, t, dur) => { const o = el("div", "mb-full", C.over); C.tl.set(o, { autoAlpha: 0 }, 0); C.tl.set(o, { autoAlpha: 1 }, t); C.tl.set(o, { autoAlpha: 0 }, t + dur); return o; };
 
-  add("cascade", { kind: "transition", group: "장면 전환", name: "도미노 타일 연쇄", src: "레시피 08 타일 뒤집기 응용", desc: "점 찍힌 타일이 한 장씩 일어섰다 넘어지며 다음 장면을 열어요.",
+  add("cascade", { no: 18, kind: "transition", group: "장면 전환", name: "도미노 타일 연쇄", src: "레시피 08 타일 뒤집기 응용", desc: "점 찍힌 타일이 한 장씩 일어섰다 넘어지며 다음 장면을 열어요.",
     run(C, s, t) { const o = overlay(C, t, 0.8); const color = s.color || C.pal.accent; const tiles = [];
       for (let i = 0; i < 9; i++) { const tile = el("div", "mb-tile", o, { left: i * 120 + "px", background: color });
         [760, 1060].forEach((y, k) => { if ((i + k) % 2 === 0) el("i", "", tile, { top: y + "px" }); }); tiles.push(tile); }
@@ -193,35 +211,35 @@
       C.tl.to(tiles, { rotateY: 95, opacity: 0, transformOrigin: "100% 50%", duration: 0.16, ease: "power2.out", stagger: 0.02 }, t + 0.38);
       return { dur: 0.8, cut: 0.37 }; } });
 
-  add("wipe", { kind: "transition", group: "장면 전환", name: "색면 와이프", src: "SELFISH 와이프 전환", desc: "색 면이 화면을 쓸고 지나가며 다음 장면을 열어요.",
+  add("wipe", { no: 19, kind: "transition", group: "장면 전환", name: "색면 와이프", src: "SELFISH 와이프 전환", desc: "색 면이 화면을 쓸고 지나가며 다음 장면을 열어요.",
     run(C, s, t) { const o = overlay(C, t, 0.52); const r = el("div", "mb-full", o, { background: s.color || C.pal.accent });
       C.tl.fromTo(r, { scaleX: 0, transformOrigin: "0% 50%" }, { scaleX: 1, duration: 0.25, ease: "power3.in" }, t);
       C.tl.to(r, { scaleX: 0, transformOrigin: "100% 50%", duration: 0.25, ease: "power3.out" }, t + 0.26);
       return { dur: 0.52, cut: 0.25 }; } });
 
-  add("iris", { kind: "transition", group: "장면 전환", name: "원으로 열기", src: "SELFISH 아이리스", desc: "작은 원이 커지며 새 화면이 드러나요.",
+  add("iris", { no: 20, kind: "transition", group: "장면 전환", name: "원으로 열기", src: "SELFISH 아이리스", desc: "작은 원이 커지며 새 화면이 드러나요.",
     run(C, s, t) { return { dur: 0.5, cut: 0, hidePrev: 0.5, bgDelay: 0.5,
       enter: (layer, tt, bg) => { C.tl.set(layer, { backgroundColor: bg }, tt);
         C.tl.fromTo(layer, { clipPath: "circle(0px at 540px 900px)" }, { clipPath: "circle(1300px at 540px 900px)", duration: 0.5, ease: "power2.in" }, tt);
         C.tl.set(layer, { clipPath: "none", backgroundColor: "transparent" }, tt + 0.5); } }; } });
 
-  add("zoomThrough", { kind: "transition", group: "장면 전환", name: "글자 속으로 줌", src: "레시피 01 글자 관통 줌 · SELFISH 줌 트랜지션", desc: "앞 글자가 화면 밖까지 커지며 지나가고, 다음 장면이 멀리서 다가와요.",
+  add("zoomThrough", { no: 21, kind: "transition", group: "장면 전환", name: "글자 속으로 줌", src: "레시피 01 글자 관통 줌 · SELFISH 줌 트랜지션", desc: "앞 글자가 화면 밖까지 커지며 지나가고, 다음 장면이 멀리서 다가와요.",
     run(C, s, t, prev) { if (prev) C.tl.to(prev, { scale: 9, opacity: 0, duration: 0.4, ease: "power3.in", transformOrigin: "540px 900px" }, t);
       return { dur: 0.85, cut: 0.38, enter: (layer, tt) => C.tl.fromTo(layer, { scale: 0.55, opacity: 0, transformOrigin: "540px 900px" }, { scale: 1, opacity: 1, duration: 0.45, ease: "power3.out" }, tt) }; } });
 
-  add("crash", { kind: "transition", group: "장면 전환", name: "돌진 줌", src: "cut-the-curve 줌 관통 (음식 편 v4)", desc: "카메라가 앞 장면으로 돌진하고, 다음 장면은 작게 시작해 커지며 이어져요.",
+  add("crash", { no: 22, kind: "transition", group: "장면 전환", name: "돌진 줌", src: "cut-the-curve 줌 관통 (음식 편 v4)", desc: "카메라가 앞 장면으로 돌진하고, 다음 장면은 작게 시작해 커지며 이어져요.",
     run(C, s, t, prev) { if (prev) C.tl.to(prev, { scale: 1.8, rotate: 6, duration: 0.25, ease: "power3.in", transformOrigin: "540px 900px" }, t);
       return { dur: 0.7, cut: 0.25, enter: (layer, tt) => C.tl.fromTo(layer, { scale: 0.62, rotate: -10, transformOrigin: "540px 900px" }, { scale: 1, rotate: 0, duration: 0.45, ease: "power3.out" }, tt) }; } });
 
-  add("whip", { kind: "transition", group: "장면 전환", name: "휙 넘기기", src: "SELFISH 휩 팬", desc: "화면이 흐려지며 휙 밀려나고 다음 장면이 반대쪽에서 들어와요.",
+  add("whip", { no: 23, kind: "transition", group: "장면 전환", name: "휙 넘기기", src: "SELFISH 휩 팬", desc: "화면이 흐려지며 휙 밀려나고 다음 장면이 반대쪽에서 들어와요.",
     run(C, s, t, prev) { if (prev) C.tl.to(prev, { x: -1300, filter: "blur(30px)", duration: 0.2, ease: "power3.in" }, t);
       return { dur: 0.5, cut: 0.2, enter: (layer, tt) => C.tl.fromTo(layer, { x: 1300, filter: "blur(30px)" }, { x: 0, filter: "blur(0px)", duration: 0.28, ease: "power3.out" }, tt) }; } });
 
-  add("flip", { kind: "transition", group: "장면 전환", name: "카드 뒤집기", src: "레시피 36 뒤집기 응용", desc: "화면이 카드처럼 돌아가고 뒷면에 다음 장면이 있어요.",
+  add("flip", { no: 24, kind: "transition", group: "장면 전환", name: "카드 뒤집기", src: "레시피 36 뒤집기 응용", desc: "화면이 카드처럼 돌아가고 뒷면에 다음 장면이 있어요.",
     run(C, s, t, prev) { if (prev) C.tl.to(prev, { rotateY: 90, transformPerspective: 1600, transformOrigin: "540px 900px", duration: 0.17, ease: "power2.in" }, t);
       return { dur: 0.4, cut: 0.17, enter: (layer, tt) => C.tl.fromTo(layer, { rotateY: -90, transformPerspective: 1600, transformOrigin: "540px 900px" }, { rotateY: 0, duration: 0.22, ease: "power2.out" }, tt) }; } });
 
-  add("slices", { kind: "transition", group: "장면 전환", name: "조각으로 터지기", src: "레시피 21 조각으로 깨지기", desc: "사진 원이 8조각으로 갈라져 사방으로 날아가요. 앞 장면에 사진 원이 있을 때.",
+  add("slices", { no: 25, kind: "transition", group: "장면 전환", name: "조각으로 터지기", src: "레시피 21 조각으로 깨지기", desc: "사진 원이 8조각으로 갈라져 사방으로 날아가요. 앞 장면에 사진 원이 있을 때.",
     run(C, s, t) { const o = overlay(C, t, 0.45); const ws = [];
       for (let i = 0; i < 8; i++) { const a0 = (i * 45 - 90) * Math.PI / 180, a1 = ((i + 1) * 45 - 90) * Math.PI / 180, R = 720;
         const p = (a) => `${540 + R * Math.cos(a)}px ${800 + R * Math.sin(a)}px`;
@@ -230,24 +248,28 @@
         C.tl.fromTo(w, { x: 0, y: 0, rotate: 0 }, { x: Math.cos(m) * 1300, y: Math.sin(m) * 1300, rotate: (i % 2 ? 1 : -1) * 40, duration: 0.35, ease: "power3.in", transformOrigin: "540px 800px" }, t + (i % 3) * 0.015); }
       return { dur: 0.45, cut: 0.28, hidePrev: 0.01 }; } });
 
-  add("colorFlip", { kind: "content", group: "장면 전환", name: "박마다 색 뒤집기", src: "SELFISH 비트 싱크 · 전면 색 반전", desc: "같은 문구가 박마다 배경색을 바꾸며 세 번 꽝꽝꽝 찍혀요.",
+  add("colorFlip", { no: 26, kind: "content", group: "장면 전환", name: "박마다 색 뒤집기", src: "SELFISH 비트 싱크 · 전면 색 반전", desc: "같은 문구가 박마다 배경색을 바꾸며 세 번 꽝꽝꽝 찍혀요.",
     run(C, L, s, t) { const T = TXT(C, L, s, { size: s.size || 150 }); const seq = [C.pal.accent, C.pal.light, C.pal.bg];
-      seq.forEach((c, k) => { const tk = t + k * 0.32; C.tl.set(C.bg, { backgroundColor: c }, tk);
+      const bt = C.beat || 0.32; // 음악이 있으면 그 노래의 한 박, 없으면 0.32초
+      seq.forEach((c, k) => { const tk = t + k * bt; C.tl.set(C.bg, { backgroundColor: c }, tk);
         C.tl.set(T.box, { color: c === C.pal.light ? C.pal.bg : C.pal.fg }, tk);
         C.tl.fromTo(T.ink, { scale: 1.35 }, { scale: 1, duration: 0.18, ease: "power3.out", immediateRender: false }, tk); });
-      return { dur: 0.96, land: 0 }; } });
+      return { dur: bt * 3, land: 0 }; } });
 
   // ────────── 코드 효과 (미리 렌더한 영상) ──────────
   // library/code-effects/<id>/preview.mp4 를 board/clips/<id>.mp4 로 복사해 두고(sync_clips.sh), code-effects.js 의 window.CODE_FX 로 이름·길이를 읽는다.
-  // 장면 { fx: "code", code: "depth-text", text?: "참가자 문구(위에 얹기)", dur?: 초 }
+  // 장면 { fx: "code", code: "depth-text", text?: "참가자 문구(위에 얹기)", dur?: 초, from?: 영상 시작 초 }
   add("code", { kind: "content", group: "코드 효과", name: "코드 효과", src: "library/code-effects", desc: "Three.js·셰이더·CSS 3D로 미리 렌더한 영상을 장면에 넣어요. 영상 속 문구는 예시예요.",
     run(C, L, s, t) {
       const info = (window.CODE_FX || {})[s.code] || {};
       const v = el("video", "mb-full", L, { objectFit: "cover", width: W + "px", height: H + "px" });
       v.muted = true; v.playsInline = true; v.preload = "auto"; v.src = info.src || ("clips/" + s.code + ".mp4");
       if (info.poster) v.poster = info.poster;
-      C.tl.call(() => { try { v.currentTime = s.from || 0; v.play(); } catch (e) {} }, null, t);
-      const dur = s.dur || info.dur || 3;
+      if (s.text && info.bgCss) Object.assign(v.style, info.bgCss);   // 위에 문구를 얹을 때 영상 속 예시 글자 가리기
+      // 장면 사이용 코드 효과(셰이더 전환)는 영상에서 바뀌는 구간(clipFrom · clipDur)만 잘라 쓴다
+      const from = s.from != null ? s.from : (info.clipFrom || 0);
+      C.tl.call(() => { try { v.currentTime = from; v.play(); } catch (e) {} }, null, t);
+      const dur = s.dur || info.clipDur || info.dur || 3;
       if (s.text) { const T = TXT(C, L, s, { size: s.size || 120, cy: s.y || 1500 });
         T.box.style.textShadow = "0 4px 24px rgba(0,0,0,.45)";
         C.tl.fromTo(T.ink, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, t + 0.3); }
@@ -255,70 +277,113 @@
 
   // ────────── 카메라 (다른 효과에 얹어 쓰는 것) ──────────
   const CAM = {
-    punch: { name: "박 타격 줌", src: "음식 편 v4 카메라 ②", desc: "글자가 박히는 순간 화면이 한 번 '쿵' 당겨졌다 돌아와요." },
-    shake: { name: "화면 흔들림", src: "레시피 40 글자 착지 충격", desc: "착지 순간 화면이 짧게 흔들려요. 한 장면에 한 번만." },
-    pullback: { name: "확 빠지며 시작", src: "음식 편 v4 카메라 ①", desc: "바짝 붙어 있던 카메라가 확 빠지며 장면이 시작돼요." },
-    push: { name: "천천히 밀고 들어가기", src: "SELFISH 슬로 푸시 인", desc: "읽는 동안 카메라가 천천히 다가가 긴장을 만들어요." },
+    punch: { no: 27, name: "박 타격 줌", src: "음식 편 v4 카메라 ②", desc: "글자가 박히는 순간 화면이 한 번 '쿵' 당겨졌다 돌아와요." },
+    shake: { no: 28, name: "화면 흔들림", src: "레시피 40 글자 착지 충격", desc: "착지 순간 화면이 짧게 흔들려요. 한 장면에 한 번만." },
+    pullback: { no: 29, name: "확 빠지며 시작", src: "음식 편 v4 카메라 ①", desc: "바짝 붙어 있던 카메라가 확 빠지며 장면이 시작돼요." },
+    push: { no: 30, name: "천천히 밀고 들어가기", src: "SELFISH 슬로 푸시 인", desc: "읽는 동안 카메라가 천천히 다가가 긴장을 만들어요." },
   };
   function shake(C, t, amp, n) {
     for (let k = 0; k < n; k++) C.tl.to(C.cam, { x: (k % 2 ? -1 : 1) * amp * (1 - k / n), y: (k % 3 - 1) * amp * 0.5 * (1 - k / n), duration: 0.033, ease: "none" }, t + k * 0.033);
     C.tl.to(C.cam, { x: 0, y: 0, duration: 0.05 }, t + n * 0.033);
   }
-  function applyCam(C, cam, t, r, end) {
+  // land: 글자가 박히는 시각(초). 박 타격 줌 · 흔들림은 이때 맞춘다.
+  function applyCam(C, cam, t, land, end) {
     const list = [].concat(cam || []);
     if (!list.includes("pullback") && !list.includes("push")) C.tl.set(C.dolly, { scale: 1, rotate: 0 }, t);
     list.forEach((c) => {
       if (c === "pullback") C.tl.fromTo(C.dolly, { scale: 1.8, rotate: -6, transformOrigin: "540px 900px" }, { scale: 1, rotate: 0, duration: 0.9, ease: "power3.inOut", immediateRender: false }, t);
-      if (c === "push") C.tl.fromTo(C.dolly, { scale: 1, rotate: 0, transformOrigin: "540px 900px" }, { scale: 1.15, rotate: 0, duration: Math.max(0.3, end - (t + r.land)), ease: "power2.in", immediateRender: false }, t + r.land);
-      if (c === "punch") C.tl.fromTo(C.punch, { scale: 1.14, rotate: -2, transformOrigin: "540px 900px" }, { scale: 1, rotate: 0, duration: 0.3, ease: "expo.out", immediateRender: false }, t + r.land);
-      if (c === "shake") shake(C, t + r.land, 18, 6);
+      if (c === "push") C.tl.fromTo(C.dolly, { scale: 1, rotate: 0, transformOrigin: "540px 900px" }, { scale: 1.15, rotate: 0, duration: Math.max(0.3, end - land), ease: "power2.in", immediateRender: false }, land);
+      if (c === "punch") C.tl.fromTo(C.punch, { scale: 1.14, rotate: -2, transformOrigin: "540px 900px" }, { scale: 1, rotate: 0, duration: 0.3, ease: "expo.out", immediateRender: false }, land);
+      if (c === "shake") shake(C, land, 18, 6);
     });
   }
 
+  // 번호 붙은 이름: 「2 글자 슬램」, 「C1 입체 적층 글자」, 「27 박 타격 줌」
+  const numName = (o, fallback) => o ? ((o.no != null ? o.no + " " : "") + o.name) : fallback;
+  function stepName(s) {
+    if (s.fx === "code") return numName((window.CODE_FX || {})[s.code], "코드 효과 " + s.code);
+    return numName(FX[s.fx], s.fx);
+  }
+
+  // 전환이 뒤 장면을 몇 초 뒤에 시작하는지(cut) 미리 알아보기 — 버리는 타임라인에 한 번 돌려 본다
+  function cutOf(f, s, C) {
+    const dry = gsap.timeline({ paused: true });
+    const r = f.run(Object.assign({}, C, { tl: dry, over: document.createElement("div") }), s, 0, null);
+    dry.kill();
+    return r.cut;
+  }
+
   // ── 실행기: steps(장면 목록)을 한 무대에 이어 붙여 반복 재생 타임라인을 만든다 ──
+  // ctx.beat(초)가 있으면 박자에 맞춘다: 장면이 바뀌는 순간(전환의 cut 포함)과 박 타격 줌 · 흔들림이 박 위에 온다.
+  // ctx.beat가 없으면 예전과 똑같이 움직인다.
+  // ctx.backdrop(코드 효과 id)이 있으면 그 영상을 영상 전체 배경으로 깐다(예: mesh-gradient, point-wave).
   function build(stage, steps, ctx, opts) {
     opts = opts || {};
     stage.innerHTML = "";
     const bg = el("div", "mb-bg", stage);
+    let backdrop = null;
+    if (ctx.backdrop) {
+      const info = (window.CODE_FX || {})[ctx.backdrop] || {};
+      backdrop = el("video", "mb-full", stage, { objectFit: "cover" });
+      backdrop.muted = true; backdrop.loop = true; backdrop.playsInline = true; backdrop.preload = "auto";
+      backdrop.src = info.src || ("clips/" + ctx.backdrop + ".mp4");
+      if (info.bgCss) Object.assign(backdrop.style, info.bgCss);   // 미리보기 영상 속 예시 글자 가리기
+      stage.classList.add("mb-has-bd");
+    }
     const cam = el("div", "mb-full", stage), dolly = el("div", "mb-full", cam), punch = el("div", "mb-full", dolly), over = el("div", "mb-full mb-over", cam);
     // 시연판은 반복 재생, 본편(HyperFrames)은 loop:false로 한 번만
     const tl = opts.loop === false ? gsap.timeline({ paused: true }) : gsap.timeline({ repeat: -1, repeatDelay: 0.7, paused: true });
     const C = Object.assign({}, ctx, { bg, cam, dolly, punch, over, tl });
+    const beat = ctx.beat > 0 ? ctx.beat : 0;
+    const onBeat = (x) => beat ? Math.ceil(x / beat - 1e-6) * beat : x;   // x 이후 가장 가까운 박
     tl.set([dolly, punch], { scale: 1, rotate: 0, transformOrigin: "540px 900px" }, 0);
     tl.set(cam, { x: 0, y: 0 }, 0);
-    let t = 0, prev = null, enter = null, prevHandled = false, bgDelay = 0;
+    if (backdrop) tl.call(() => { try { backdrop.currentTime = 0; backdrop.play(); } catch (e) {} }, null, 0);
+    let t = 0, prev = null, enter = null, prevHandled = false, bgDelay = 0, afterTransition = false;
     const marks = [];
     steps.forEach((s) => {
       const f = FX[s.fx];
       if (!f) throw new Error("모르는 효과: " + s.fx);
       if (f.kind === "transition") {
+        // 박자 모드: 뒤 장면이 시작되는 순간(cut)이 박 위에 오도록 전환 시작을 늦춘다(앞 장면이 그만큼 더 머문다)
+        if (beat) { const cut0 = cutOf(f, s, C); t = onBeat(t + cut0) - cut0; }
         const r = f.run(C, s, t, prev);
         if (prev) { tl.set(prev, { autoAlpha: 0 }, t + (r.hidePrev != null ? r.hidePrev : r.cut)); prevHandled = true; }
         enter = r.enter || null; bgDelay = r.bgDelay || 0;
-        marks.push({ t, label: s.label || "", fx: f.name, kind: "전환" });
-        t += r.cut;
+        marks.push({ t, label: s.label || "", fx: numName(f, s.fx), kind: "전환" });
+        t += r.cut; afterTransition = true;
       } else {
+        if (beat && !afterTransition) t = onBeat(t);   // 장면 → 장면으로 바로 넘어갈 때도 박 위에서 바뀐다
         const layer = el("div", "mb-full mb-layer", punch);
         tl.set(layer, { autoAlpha: 0 }, 0); tl.set(layer, { autoAlpha: 1 }, t);
         if (prev && !prevHandled) tl.set(prev, { autoAlpha: 0 }, t);
         const bgc = s.bg || C.pal.bg;
-        tl.set(bg, { backgroundColor: bgc }, t + bgDelay);
+        if (!backdrop) tl.set(bg, { backgroundColor: bgc }, t + bgDelay);
         if (enter) enter(layer, t, bgc);
+        const before = new Set(tl.getChildren(false, true, true));
         const r = f.run(C, layer, s, t);
+        // 박자 모드 + 박 타격 줌 · 흔들림: 글자가 박히는 순간이 박 위에 오도록 효과 전체를 조금 늦춘다
+        let shift = 0;
+        const cams = [].concat(s.cam || []);
+        if (beat && r.land > 0 && (cams.includes("punch") || cams.includes("shake"))) {
+          shift = onBeat(t + r.land) - (t + r.land);
+          if (shift > 1e-4) tl.getChildren(false, true, true).forEach((ch) => { if (!before.has(ch)) ch.startTime(ch.startTime() + shift); });
+        }
         // sub: 가격 조건처럼 반드시 같이 보여야 하는 작은 문구 (움직임이 끝나면 나타남)
         if (s.sub) { const sb = textBox(layer, s.sub, { cy: s.subY || (s.y || 900) + 230, size: s.subSize || 40, color: s.subColor || s.color || C.pal.fg });
           sb.box.style.fontWeight = 800; sb.box.style.letterSpacing = "-0.01em";
-          C.tl.fromTo(sb.ink, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.2, ease: "power2.out" }, t + r.dur); }
-        const end = t + r.dur + (s.hold != null ? s.hold : 0.7);
-        applyCam(C, s.cam, t, r, end);
-        const camNames = [].concat(s.cam || []).map((c) => CAM[c] && CAM[c].name).filter(Boolean);
-        const fxName = s.fx === "code" ? "코드: " + (((window.CODE_FX || {})[s.code] || {}).name || s.code) : f.name;
-        marks.push({ t, label: s.label || "", fx: fxName + (camNames.length ? " + " + camNames.join(" + ") : ""), kind: "장면" });
-        t = end; prev = layer; enter = null; prevHandled = false; bgDelay = 0;
+          C.tl.fromTo(sb.ink, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.2, ease: "power2.out" }, t + shift + r.dur); }
+        const codeTr = s.fx === "code" && ((window.CODE_FX || {})[s.code] || {}).use === "transition";
+        const end = t + shift + r.dur + (s.hold != null ? s.hold : codeTr ? 0 : 0.7);
+        applyCam(C, s.cam, t, t + shift + r.land, end);
+        const camNames = cams.map((c) => CAM[c] && numName(CAM[c])).filter(Boolean);
+        marks.push({ t, label: s.label || "", fx: stepName(s) + (camNames.length ? " + " + camNames.join(" + ") : ""), kind: codeTr ? "전환" : "장면", land: t + shift + r.land });
+        t = end; prev = layer; enter = null; prevHandled = false; bgDelay = 0; afterTransition = false;
       }
     });
+    if (beat) t = onBeat(t);
     if (opts.loop !== false) tl.set({}, {}, t);
-    return { tl, marks, total: t, C };
+    return { tl, marks, total: t, C, beat };
   }
 
   // 효과 하나만 보여 줄 때 쓰는 기본 장면
@@ -341,5 +406,5 @@
     return [{ fx: key, text: sample.hook, hold: 1.0 }];
   }
 
-  window.MotionBoard = { FX, CAM, build, demoSteps, textBox, disc, textIn, shake, add, W, H };
+  window.MotionBoard = { FX, CAM, build, demoSteps, textBox, disc, textIn, shake, add, fitText, stepName, numName, W, H };
 })();
