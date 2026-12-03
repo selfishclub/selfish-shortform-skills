@@ -32,12 +32,12 @@ node -v && ffmpeg -version | head -1 && yt-dlp --version && python3 --version &&
 | 2 분석 | `tools/contact_sheet.sh` | 1초 · 0.05~0.1초 프레임 시트 | 스킬 안 (FFmpeg · python3) | 시트 png가 나옴 | `ffmpeg -ss`로 한 장씩 |
 | 2 분석 | `tools/transcribe.py` (말 있는 레퍼런스만) | 「무슨 말이 몇 초에」 | 맥(Apple 칩) `pip3 install mlx-whisper`, 그 밖 `pip install faster-whisper`. 첫 실행 때 모델 약 1.5GB | `python3 -c "import mlx_whisper"` | 건너뜀 (말은 가져오지 않으니 없어도 된다) |
 | 1 「없어요」 ② | 스니핏 커넥터 `search_videos` (연결돼 있을 때만) | 인스타 · 메타 광고 · 틱톡 영상 소재를 장면 묘사로 찾기 | 커넥터 연결(사람이) | 썸네일 · 링크가 나옴 | 이 길을 보여 주지 않음 |
-| 1 「없어요」 ① | `tools/find_refs.py` (yt-dlp, 썸네일 판은 Pillow 있을 때만) | 유튜브 쇼츠 모션 리서치 | yt-dlp 위와 같음. Pillow `python3 -m pip install Pillow` (선택) | `python3 tools/find_refs.py --help` | 표(`candidates.md`)만 보고 위 3편을 받아 시트로 ([research.md](research.md)) |
+| 1 「없어요」 ① | 스니핏 `search_videos`(instagram) · 참가자 브라우저(인스타 로그인). 인스타로 못 찾을 때만 `tools/find_refs.py` (yt-dlp, 썸네일 판은 Pillow 있을 때만) | 인스타 릴스 모션 리서치 (유튜브 쇼츠는 보조) | yt-dlp 위와 같음. Pillow `python3 -m pip install Pillow` (선택) | `python3 tools/find_refs.py --help` | 표(`candidates.md`)만 보고 위 3편을 받아 시트로 ([research.md](research.md)) |
 | 7 음악 넣기 | `media-use` 스킬 | 박과 같은 빠르기 · 이용 조건 확인된 무료 곡 하나 | 설치된 스킬 | 파일 + 이용 조건 + BPM | 참가자 음원 / 유행 곡이면 게시 때 인스타 앱 ([scenes.md](scenes.md)) |
 | 2 박 · 7 음악 | BPM 재기 (python3 + FFmpeg) | 2: 레퍼런스 박 / 7: 곡 박 · 첫 박 · 터지는 곳 | 설치 없음 | 숫자가 나옴 | 출처 표기 BPM, 손뼉으로 15초 세기 × 4 |
 | 3 스타일 | `tools/extract_colors.py` | 가게 사진 · 로고 · 레퍼런스에서 색 5개 + 대비 | 설치 없음 (Pillow 있으면 더 정확, 없으면 FFmpeg로 읽음) | 색 5개와 palette 줄이 나옴 | palettes.md 창고 묶음에서 고르기 |
 | 3 스타일 | `tools/fetch_font.sh` | 글꼴 창고에서 받기 + 빠진 글자 확인 | 설치 없음 (curl · python3) | 글꼴 파일 + `OFL-<id>.txt` | 스킬 안 Pretendard로 시작하고 나중에 교체 |
-| 3 · 4 · 6 시연판 | `tools/motion-board/` + 정적 서버(python3) + 브라우저 | 스타일 비교 · 효과 카드를 내 문구 · 박으로 움직여 보여 주고 버튼으로 고르기 | 설치 없음. Claude 앱이면 브라우저 패널(`preview_start`) | 카드가 움직이고 노란 안내가 없음 | `open board.html`로 바로 열기 (글꼴 · 음악 · 복사가 막힐 수 있음), 장면별 스크린샷 |
+| 3 · 4 · 6 시연판 | `tools/motion-board/` + 정적 서버(python3) + 브라우저 | 스타일 비교 · 효과 카드를 내 문구 · 박으로 움직여 보여 주고 버튼으로 고르기 | 설치 없음. Claude 앱이면 브라우저 패널(`preview_start`) | 카드가 움직이고 노란 안내가 없음 | 서버가 막히면 바로 `open board.html`로 기본 브라우저에 열기 (글꼴 · 음악 · 복사가 막힐 수 있음, motion-board.md 「열기」), 장면별 스크린샷 |
 | 5 시안 렌더 | Node.js | HyperFrames 실행 | https://nodejs.org 의 LTS | `node -v` | — |
 | 5 시안 렌더 | HyperFrames (**버전 고정**) | HTML 모션을 MP4로 | `npx hyperframes@<정한 버전>` — 그냥 `npx hyperframes`는 최신판 설치가 시작될 수 있음 | 5초 MP4가 나옴 ([setup.md](setup.md)) | https://github.com/heygen-com/hyperframes 현재 안내 |
 | 5 시안 렌더 | 코드 효과 `library/code-effects/use_effect.sh` | 코드 효과를 프로젝트로 복사 (`_lib` 포함) | 설치 없음 (rsync) | 폴더에 `index.html` · `_lib/` | 시안은 `preview.mp4`를 영상 층으로 |

@@ -86,7 +86,7 @@ PART 1(코어 · 기획 스킬)에서 정한 **기획안 하나**를 이어받�
 ### 1. 잘된 숏폼 찾기 — **멈춤: 찾는 길 고르기 → 하나 고르기** (5~8분)
 [reference.md](references/reference.md) · [research.md](references/research.md). 먼저 묻는다: 「이 기획안과 비슷한 숏폼을 먼저 볼게요. 어떻게 찾을까요?」
 ① **링크로 받기** — 보고 싶은 영상 링크 · 파일 · 화면 녹화
-② **주제로 리서치** — 기획안에서 낱말 3~5개를 뽑아 잘된 쇼츠 · 릴스를 찾아 3편(조회 · 채널 대비 배수 · 썸네일 판)
+② **주제로 리서치** — 기획안에서 낱말 3~5개를 뽑아 **인스타 릴스**에서 잘된 편 3편(조회 · 좋아요 · 계정 평소 대비 배수). 스니핏 → 참가자 브라우저 → 링크 부탁 순, 유튜브 쇼츠는 인스타로 못 찾을 때만
 ③ **계정 주기** — 따라 하고 싶은 계정에서 평소보다 잘된 편을 골라 줌
 ④ **기본 틀** — 셀피쉬 기본 편집 틀 4개(전체 · 위 제목 띠 · 반반 · 글자 카드)
 섞어도 된다(① + ②). 위 3편은 직접 보고(앞 6초 프레임) 한 줄씩 정리한 뒤 고르게 한다. **흐름용**(첫 3초 · 순서 · 말투)과 **모양용**(자막 · 레이아웃 · 움직임)을 따로 골라도 된다. 결과: `REFERENCE.md`, `refs/`.
@@ -138,7 +138,7 @@ PART 1(코어 · 기획 스킬)에서 정한 **기획안 하나**를 이어받�
 | 언제 | 쓰는 것 |
 |---|---|
 | 아바타 (0 · 4 · 6 · 7단계) | claude.ai HeyGen 커넥터 도구(`create_asset_upload_batch` · `create_digital_twin` · `create_avatar_consent` · `get_avatar_group` · `create_video_from_avatar` · `get_video`). 없으면 HeyGen 웹 |
-| 잘된 숏폼 찾기 (1단계) | `scripts/find_refs.py`(유튜브 쇼츠 · 배수 · 썸네일 판), `yt-dlp`, 영상 보기는 `watch`, 계정 조회 `ig-viral`(있으면), 로그인이 필요한 곳은 참가자 브라우저(어사이드 등) |
+| 잘된 숏폼 찾기 (1단계) | 스니핏 `search_videos`(인스타 릴스, 있으면) · 참가자 브라우저(인스타 로그인) · `ig-viral`(있으면), 인스타로 못 찾으면 `scripts/find_refs.py`(유튜브 쇼츠), `yt-dlp`, 영상 보기는 `watch`, 계정 조회 `ig-viral`(있으면), 로그인이 필요한 곳은 참가자 브라우저(어사이드 등) |
 | 편집 화면 · 모션 보드 · 효과음 · 렌더 버튼 | **스킬 안 `tools/shortform-editor/`** ([README](tools/shortform-editor/README.md)) |
 | 렌더 오류 고치기 | `hyperframes`, `hyperframes-cli`, `hyperframes-core` (렌더 엔진 규칙만) |
 | 시각 자료에 코드 효과가 필요할 때 | `workshop-selfish-motion-shortform`의 `library/` |
@@ -174,7 +174,7 @@ PART 1(코어 · 기획 스킬)에서 정한 **기획안 하나**를 이어받�
 | `scripts/transcribe.py` | 받아쓰기 (맥 mlx-whisper, 그 밖 faster-whisper). 문장 · 단어 시각 JSON, SRT, TXT |
 | `scripts/trim_silence.py` | 긴 쉼만 줄이기 |
 | `scripts/contact_sheet.sh` | 영상을 일정 간격 프레임 시트 한 장으로 |
-| `scripts/find_refs.py` | 유튜브 쇼츠 조회수 · 구독자 · 배수 · 썸네일 판 |
+| `scripts/find_refs.py` | 유튜브 쇼츠 조회수 · 구독자 · 배수 · 썸네일 판 (인스타로 못 찾을 때만) |
 | `scripts/ref_board.py` | (선택) 레퍼런스 카드 묶음을 장면 캡처가 보이는 HTML 한 장으로 |
 | `tools/shortform-editor/` | 나만의 숏폼 편집기: 내 기획 칸 · 레퍼런스 나란히 · 훅 탭 · 자막 스타일 · 모션 보드 · 줌 · 그림판 · 대화 화면 · 효과음 · 「Claude에게 보내기」 · 렌더 |
 | `assets/refs/` | 셀피쉬 기본 편집 틀 L1~L4 (장면 · 6초 미리보기 · `library.json` 값) |

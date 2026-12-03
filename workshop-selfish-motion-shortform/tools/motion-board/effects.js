@@ -35,16 +35,17 @@
   // 장면에 크기(size)를 직접 적었으면 건드리지 않는다.
   const MAXW = 980;
   const lineW = (ln, size) => Array.from(ln).reduce((w, c) => w + size * (c === " " ? 0.3 : /[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af\u4e00-\u9fff]/.test(c) ? 0.95 : 0.6), 0);
-  function fitText(text, size) {
+  function fitText(text, size, maxw) {
+    const MAXW_ = maxw || MAXW;
     let lines = String(text).split("\n");
     const widest = () => Math.max.apply(null, lines.map((ln) => lineW(ln, size)));
-    if (lines.length === 1 && widest() > MAXW && lines[0].includes(" ")) {
+    if (lines.length === 1 && widest() > MAXW_ && lines[0].includes(" ")) {
       const ln = lines[0], mid = ln.length / 2; let best = -1;
       for (let i = 0; i < ln.length; i++) if (ln[i] === " " && (best < 0 || Math.abs(i - mid) < Math.abs(best - mid))) best = i;
       lines = [ln.slice(0, best), ln.slice(best + 1)];
     }
     const w = widest();
-    return { text: lines.join("\n"), size: w > MAXW ? Math.floor(size * MAXW / w) : size };
+    return { text: lines.join("\n"), size: w > MAXW_ ? Math.floor(size * MAXW_ / w) : size };
   }
   const TXT = (C, layer, s, o = {}) => {
     let text = s.text != null ? s.text : C.sample.hook, size = s.size || o.size || 150;
@@ -150,6 +151,112 @@
         if (i < words.length - 1) C.tl.to(T.chars, { yPercent: -110, duration: 0.2, ease: "power3.in", stagger: 0.02 }, t + i * 0.6 + 0.42); });
       return { dur: 0.6 * words.length, land: 0.25 }; } });
 
+
+  // ────────── 타이핑 · 입력창 ──────────
+  // 글자를 display로 한 자씩 켜서 커서가 글자를 따라간다. tl.set만 쓰므로 본편(HyperFrames seek)에서도 그대로 재현된다.
+  const HANGUL = /[가-힯]/;
+  // 줄(row)마다 끝에 커서를 하나씩 붙인다. 그 줄을 치는 동안만 보이고, 마지막 줄 커서는 다 친 뒤 깜빡인다.
+  function addCarets(rows, color) { return rows.map((r) => { const c = el("span", "mb-caret", r); c.style.background = color; return c; }); }
+  function rowIndex(T) { const out = []; T.rows.forEach((r, ri) => r.querySelectorAll(".mb-ch, .mb-tch").forEach(() => out.push(ri))); return out; }
+  // 한 자씩 켜기. 끝난 시각(절대 초)을 돌려준다.
+  function typeOn(C, chars, carets, rowOf, t, cps, o = {}) {
+    C.tl.set(chars, { display: "none" }, 0);
+    if (carets.length) C.tl.set(carets, { autoAlpha: 0 }, 0);
+    let tt = t, lastRow = -1;
+    chars.forEach((ch, k) => {
+      const r = rowOf[k] || 0;
+      if (r !== lastRow) { if (lastRow >= 0) { tt += cps * 2; if (carets[lastRow]) C.tl.set(carets[lastRow], { autoAlpha: 0 }, tt); } if (carets[r]) C.tl.set(carets[r], { autoAlpha: 1 }, tt); lastRow = r; }
+      tt += cps; C.tl.set(ch, { display: "inline-block" }, tt);
+      if (o.punch) C.tl.fromTo(ch, { scale: 1.7, y: -20 }, { scale: 1, y: 0, duration: 0.14, ease: "expo.out", immediateRender: false }, tt);
+    });
+    if (lastRow < 0 && carets[0]) C.tl.set(carets[0], { autoAlpha: 1 }, t);
+    const last = carets[Math.max(lastRow, 0)];
+    if (last && o.blink !== false) C.tl.fromTo(last, { opacity: 1 }, { opacity: 0, duration: 0.01, repeat: 5, yoyo: true, repeatDelay: 0.22, immediateRender: false }, tt + 0.2);
+    return tt;
+  }
+  // 입력창 안에 왼쪽 정렬로 글자 줄 만들기(검색창 · AI 입력창 · 말풍선)
+  function typeBox(parent, text, size, color) {
+    const rows = [], chars = [], rowOf = [];
+    String(text).split("\n").forEach((ln, ri) => { const row = el("div", "mb-trow", parent); rows.push(row);
+      Array.from(ln).forEach((c) => { const s = el("span", "mb-tch", row); s.textContent = c === " " ? " " : c; chars.push(s); rowOf.push(ri); }); });
+    Object.assign(parent.style, { fontSize: size + "px", color, lineHeight: Math.round(size * 1.28) + "px" });
+    return { rows, chars, rowOf };
+  }
+  const textOf = (C, s) => (s.text != null ? s.text : C.sample.hook);
+  const speed = (n, cps, max) => Math.min(cps, max / Math.max(n, 1));   // 긴 문구는 빨리 쳐서 장면이 늘어지지 않게
+
+  add("searchType", { no: 32, kind: "content", group: "타이핑", name: "검색창에 입력", src: "SELFISH 타이프라이터 응용", desc: "검색창에 질문이 한 자씩 입력되고 돋보기 버튼이 눌려요. 「이거 검색해 본 적 있죠?」 같은 첫 장면에.",
+    run(C, L, s, t) { const cy = s.y || 900, text = textOf(C, s).replace(/\n/g, " ");
+      const size = Math.min(s.size || 70, Math.floor(70 * 700 / Math.max(lineW(text, 70), 1)));
+      const bar = el("div", "mb-search", L, { top: (cy - 95) + "px", borderColor: s.color || C.pal.accent });
+      const btn = el("div", "mb-mag", bar); el("i", "", btn);
+      const box = el("div", "mb-tbox", bar);
+      const T = typeBox(box, text, size, "#1d1d1f"); const carets = addCarets(T.rows, "#1d1d1f");
+      C.tl.fromTo(bar, { scale: 0.86, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: "back.out(2)" }, t);
+      const te = typeOn(C, T.chars, carets, T.rowOf, t + 0.3, speed(T.chars.length, 0.075, 1.5));
+      C.tl.set(btn, { backgroundColor: "#e9e9ee" }, 0); C.tl.set(btn, { backgroundColor: s.color || C.pal.accent }, te + 0.15);
+      C.tl.fromTo(bar, { scale: 1 }, { scale: 0.95, duration: 0.07, yoyo: true, repeat: 1, ease: "power2.out", immediateRender: false }, te + 0.15);
+      return { dur: te + 0.35 - t, land: te + 0.15 - t }; } });
+
+  add("chatType", { no: 33, kind: "content", group: "타이핑", name: "말풍선으로 입력", src: "레시피 응용 · 메신저 화면", desc: "「입력 중…」 점 세 개가 통통 뛰다가 말풍선에 문장이 차올라요. 고객 질문 · 후기를 보여 줄 때. side: \"right\"면 내 말풍선.",
+    run(C, L, s, t) { const cy = s.y || 900, right = s.side === "right";
+      const f = fitText(textOf(C, s), s.size || 78, 760);
+      const wrap = el("div", "mb-chat" + (right ? " mb-right" : ""), L, { top: cy + "px" });
+      const fill = right ? (s.color || C.pal.accent) : "#ffffff", ink = right ? "#ffffff" : "#1d1d1f";
+      const dots = el("div", "mb-bubble mb-dots", wrap, { background: fill }); const ds = [0, 1, 2].map(() => el("i", "", dots, { background: ink }));
+      const bub = el("div", "mb-bubble", wrap, { background: fill });
+      const T = typeBox(bub, f.text, f.size, ink);
+      C.tl.fromTo(dots, { scale: 0.4, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.22, ease: "back.out(2.4)" }, t);
+      C.tl.fromTo(ds, { y: 0 }, { y: -16, duration: 0.16, yoyo: true, repeat: 3, ease: "sine.inOut", stagger: 0.08, immediateRender: false }, t + 0.15);
+      C.tl.set(dots, { display: "none" }, t + 0.85); C.tl.set(bub, { display: "none" }, 0); C.tl.set(bub, { display: "inline-block" }, t + 0.85);
+      C.tl.fromTo(bub, { scale: 0.7 }, { scale: 1, duration: 0.25, ease: "back.out(2)", immediateRender: false }, t + 0.85);
+      const te = typeOn(C, T.chars, [], T.rowOf, t + 0.85, speed(T.chars.length, 0.04, 1.0), { blink: false });
+      return { dur: te - t + 0.1, land: 0.9 }; } });
+
+  add("retype", { no: 34, kind: "content", group: "타이핑", name: "지우고 다시 쓰기", src: "SELFISH 타이프라이터 응용", desc: "먼저 쓴 말을 한 자씩 지우고 진짜 하고 싶은 말을 다시 써요. before에 지울 말(없으면 짧은 단어).",
+    run(C, L, s, t) { const before = s.before || C.sample.word || "음…";
+      const A = TXT(C, L, Object.assign({}, s, { text: before })), B = TXT(C, L, s);
+      const ca = addCarets(A.rows, s.color || C.pal.fg), cb = addCarets(B.rows, s.color || C.pal.fg);
+      const cps = speed(A.chars.length + B.chars.length, 0.08, 1.8);
+      const ta = typeOn(C, A.chars, ca, rowIndex(A), t, cps, { blink: false });
+      // 지우기: 뒤에서부터 한 자씩
+      const del = Math.min(0.045, 0.5 / A.chars.length); let tt = ta + 0.45;
+      A.chars.slice().reverse().forEach((ch) => { tt += del; C.tl.set(ch, { display: "none" }, tt); });
+      C.tl.set(ca, { autoAlpha: 0 }, tt + 0.12);
+      const tb = typeOn(C, B.chars, cb, rowIndex(B), tt + 0.12, cps);
+      return { dur: tb - t, land: tb - t }; } });
+
+  add("slot", { no: 35, kind: "content", group: "타이핑", name: "슬롯처럼 돌아 맞춰지기", src: "레시피 35 숫자 굴리기 응용", desc: "글자 칸마다 다른 글자가 슬롯머신처럼 돌다가 진짜 글자에 탁 멈춰요. 공개 · 반전에.",
+    run(C, L, s, t) { const T = TXT(C, L, s); const pool = "가나다라마바사아자차카타파하고노도로모보소오조호구누두루무부수우주후"; const N = 6; let k = 0;
+      const strips = [];
+      T.chars.forEach((ch, i) => { const c = ch.textContent; const isH = HANGUL.test(c), isD = /[0-9]/.test(c); if (!isH && !isD) return;
+        const set = isD ? "0123456789" : pool; let h = "";
+        for (let j = 0; j < N; j++) h += `<b>${set[(i * 7 + j * 13 + 3) % set.length]}</b>`;
+        ch.classList.add("mb-slot-c"); ch.innerHTML = `<span class="mb-slot">${h}<b>${c}</b></span>`; strips.push(ch.firstChild); k++; });
+      C.tl.fromTo(T.ink, { opacity: 0 }, { opacity: 1, duration: 0.1 }, t);
+      C.tl.fromTo(strips, { yPercent: 0, filter: "blur(6px)" }, { yPercent: -100 * N / (N + 1), filter: "blur(0px)", duration: 0.75, ease: "power4.out", stagger: 0.06 }, t);
+      const d = 0.75 + 0.06 * Math.max(k - 1, 0); return { dur: d, land: d }; } });
+
+  add("promptBox", { no: 36, kind: "content", group: "타이핑", name: "AI 입력창에 쓰기", src: "SELFISH 타이프라이터 응용", desc: "AI 채팅 입력창에 질문이 입력되고 보내기 버튼이 켜져요. AI · 자동화 이야기에.",
+    run(C, L, s, t) { const cy = s.y || 900; const f = fitText(textOf(C, s), s.size || 70, 800);
+      const box = el("div", "mb-prompt", L, { top: (cy - 170) + "px" });
+      const ph = el("div", "mb-ph-text", box); ph.textContent = s.placeholder || "무엇이든 물어보세요";
+      const inner = el("div", "mb-tbox mb-ptext", box);
+      const T = typeBox(inner, f.text, f.size, "#1d1d1f"); const carets = addCarets(T.rows, "#1d1d1f");
+      const send = el("div", "mb-send", box); send.textContent = "↑";
+      C.tl.fromTo(box, { y: 60, opacity: 0 }, { y: 0, opacity: 1, duration: 0.35, ease: "power3.out" }, t);
+      C.tl.set(ph, { autoAlpha: 1 }, 0); C.tl.set(ph, { autoAlpha: 0 }, t + 0.45);
+      const te = typeOn(C, T.chars, carets, T.rowOf, t + 0.45, speed(T.chars.length, 0.06, 1.6));
+      C.tl.set(send, { backgroundColor: "#d6d6dc" }, 0); C.tl.set(send, { backgroundColor: s.color || C.pal.accent }, te + 0.1);
+      C.tl.fromTo(send, { scale: 1.3 }, { scale: 1, duration: 0.3, ease: "back.out(3)", immediateRender: false }, te + 0.1);
+      return { dur: te + 0.4 - t, land: te + 0.1 - t }; } });
+
+  add("punchType", { no: 37, kind: "content", group: "타이핑", name: "한 자씩 쾅 타자", src: "SELFISH 타이프라이터 + 키네틱 타이포", desc: "큰 글자가 한 자씩 쾅쾅 찍히며 커서가 따라가요. 음악이 있으면 반 박마다 한 자.",
+    run(C, L, s, t) { const T = TXT(C, L, s); const carets = addCarets(T.rows, s.color || C.pal.accent);
+      const cps = C.beat ? C.beat / 2 : speed(T.chars.length, 0.11, 1.6);
+      const te = typeOn(C, T.chars, carets, rowIndex(T), t, cps, { punch: true });
+      return { dur: te - t + 0.15, land: te - t + 0.05 }; } });
+
   // ────────── 숫자 ──────────
   function numberRow(L, str, o) {
     const lh = o.size * 1.1;
@@ -247,6 +354,65 @@
         const m = (a0 + a1) / 2; ws.push(w);
         C.tl.fromTo(w, { x: 0, y: 0, rotate: 0 }, { x: Math.cos(m) * 1300, y: Math.sin(m) * 1300, rotate: (i % 2 ? 1 : -1) * 40, duration: 0.35, ease: "power3.in", transformOrigin: "540px 800px" }, t + (i % 3) * 0.015); }
       return { dur: 0.45, cut: 0.28, hidePrev: 0.01 }; } });
+
+
+  // 뒤 장면 층에 잠깐 자기 배경색을 깔아 앞 장면 위로 들어오게 한다(배경 코드 효과가 깔려 있으면 색을 깔지 않는다)
+  const carry = (C, layer, tt, bg, until) => { if (C.backdrop) return; C.tl.set(layer, { backgroundColor: bg }, tt); C.tl.set(layer, { backgroundColor: "transparent" }, until); };
+
+  add("pushUp", { no: 38, kind: "transition", group: "장면 전환", name: "위로 밀어내기", src: "SELFISH 푸시 전환", desc: "다음 장면이 아래에서 올라오며 앞 장면을 위로 밀어내요. 순서 · 단계 설명에.",
+    run(C, s, t, prev) { const d = 0.45; if (prev) C.tl.to(prev, { y: -1920, duration: d, ease: "power3.inOut" }, t);
+      return { dur: d, cut: 0, hidePrev: d, bgDelay: d, enter: (layer, tt, bg) => { carry(C, layer, tt, bg, tt + d);
+        C.tl.fromTo(layer, { y: 1920 }, { y: 0, duration: d, ease: "power3.inOut" }, tt); } }; } });
+
+  add("crossfade", { no: 39, kind: "transition", group: "장면 전환", name: "부드럽게 겹치기", src: "SELFISH 크로스페이드", desc: "두 장면이 부드럽게 겹치며 바뀌어요. 차분한 이야기 · 감성 장면에.",
+    run(C, s, t, prev) { const d = 0.55; if (prev) C.tl.to(prev, { opacity: 0, duration: d, ease: "sine.inOut" }, t);
+      return { dur: d, cut: 0, hidePrev: d, bgDelay: d, enter: (layer, tt, bg) => { carry(C, layer, tt, bg, tt + d);
+        C.tl.fromTo(layer, { opacity: 0 }, { opacity: 1, duration: d, ease: "sine.inOut" }, tt); } }; } });
+
+  add("blinds", { no: 40, kind: "transition", group: "장면 전환", name: "블라인드", src: "SELFISH 와이프 전환 응용", desc: "가로 띠가 위에서부터 차례로 닫혔다가 열리며 다음 장면이 나와요.",
+    run(C, s, t) { const o = overlay(C, t, 0.8); const bars = [];
+      for (let i = 0; i < 10; i++) bars.push(el("div", "", o, { position: "absolute", left: 0, top: i * 192 + "px", width: "1080px", height: "193px", background: i % 2 ? (s.color2 || C.pal.alt) : (s.color || C.pal.accent) }));
+      C.tl.fromTo(bars, { scaleY: 0, transformOrigin: "50% 0%" }, { scaleY: 1, duration: 0.2, ease: "power2.in", stagger: 0.02 }, t);
+      C.tl.to(bars, { scaleY: 0, transformOrigin: "50% 100%", duration: 0.2, ease: "power2.out", stagger: 0.02 }, t + 0.42);
+      return { dur: 0.8, cut: 0.4 }; } });
+
+  add("glitch", { no: 41, kind: "transition", group: "장면 전환", name: "글리치로 끊기", src: "레시피 응용 · 디지털 노이즈", desc: "화면이 지직거리며 색 띠가 번쩍이고 다음 장면으로 툭 끊겨요. AI · 디지털 느낌.",
+    run(C, s, t, prev) { const o = overlay(C, t, 0.36); const cols = [s.color || C.pal.accent, C.pal.alt, C.pal.light];
+      const bands = [[240, 90], [610, 40], [880, 160], [1180, 60], [1500, 110]].map(([y, h], i) =>
+        el("div", "", o, { position: "absolute", left: (i % 2 ? 120 : -60) + "px", top: y + "px", width: "1100px", height: h + "px", background: cols[i % 3], mixBlendMode: "difference" }));
+      bands.forEach((b, i) => { C.tl.set(b, { autoAlpha: 0 }, 0); [0, 0.08, 0.16, 0.24].forEach((k, j) => { C.tl.set(b, { autoAlpha: (i + j) % 2 ? 1 : 0, x: ((i * 37 + j * 53) % 120) - 60 }, t + k); }); C.tl.set(b, { autoAlpha: 0 }, t + 0.32); });
+      if (prev) [[-40, 4], [36, -3], [-70, 6], [0, 0]].forEach(([x, sk], j) => C.tl.set(prev, { x, skewX: sk }, t + j * 0.05));
+      return { dur: 0.36, cut: 0.2, enter: (layer, tt) => [[50, -4], [-28, 2], [0, 0]].forEach(([x, sk], j) => C.tl.set(layer, { x, skewX: sk }, tt + j * 0.05)) }; } });
+
+  add("shutter", { no: 42, kind: "transition", group: "장면 전환", name: "위아래 셔터", src: "SELFISH 와이프 전환 응용", desc: "위아래 판이 가운데로 탁 닫혔다 열리며 다음 장면이 나와요. 반전 · 공개 직전에.",
+    run(C, s, t) { const o = overlay(C, t, 0.52); const c = s.color || C.pal.alt;
+      const top = el("div", "", o, { position: "absolute", left: 0, top: 0, width: "1080px", height: "961px", background: c });
+      const bot = el("div", "", o, { position: "absolute", left: 0, top: "960px", width: "1080px", height: "960px", background: c });
+      C.tl.fromTo(top, { yPercent: -100 }, { yPercent: 0, duration: 0.2, ease: "power3.in" }, t);
+      C.tl.fromTo(bot, { yPercent: 100 }, { yPercent: 0, duration: 0.2, ease: "power3.in" }, t);
+      C.tl.to(top, { yPercent: -100, duration: 0.26, ease: "power3.out" }, t + 0.25);
+      C.tl.to(bot, { yPercent: 100, duration: 0.26, ease: "power3.out" }, t + 0.25);
+      return { dur: 0.52, cut: 0.22 }; } });
+
+  add("pixels", { no: 43, kind: "transition", group: "장면 전환", name: "칸칸이 바뀌기", src: "레시피 08 타일 뒤집기 응용", desc: "화면이 네모 칸으로 쪼개져 여기저기서 칠해졌다가 다음 장면으로 바뀌어요.",
+    run(C, s, t) { const o = overlay(C, t, 0.8); const cells = []; const cols = 6, rows = 10, w = 180, h = 192;
+      for (let i = 0; i < cols * rows; i++) cells.push(el("div", "", o, { position: "absolute", left: (i % cols) * w + "px", top: Math.floor(i / cols) * h + "px", width: w + 1 + "px", height: h + 1 + "px", background: (i * 7) % 5 === 0 ? C.pal.alt : (s.color || C.pal.accent) }));
+      const order = cells.map((c, i) => [(i * 37) % 61, c]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+      C.tl.fromTo(order, { scale: 0 }, { scale: 1, duration: 0.09, ease: "power2.out", stagger: 0.004 }, t);
+      C.tl.to(order, { scale: 0, duration: 0.09, ease: "power2.in", stagger: 0.004 }, t + 0.42);
+      return { dur: 0.8, cut: 0.36 }; } });
+
+  add("stripes", { no: 44, kind: "transition", group: "장면 전환", name: "대각선 줄무늬 쓸기", src: "SELFISH 와이프 전환 응용", desc: "기울어진 색 줄무늬가 차례로 내려와 화면을 덮었다가 빠져나가요.",
+    run(C, s, t) { const o = overlay(C, t, 0.85); const box = el("div", "", o, { position: "absolute", left: "-700px", top: "-400px", width: "2480px", height: "2720px", transform: "rotate(18deg)", transformOrigin: "50% 50%" });
+      const st = []; for (let i = 0; i < 7; i++) st.push(el("div", "", box, { position: "absolute", left: i * 355 + "px", top: 0, width: "357px", height: "2720px", background: i % 2 ? (s.color2 || C.pal.alt) : (s.color || C.pal.accent) }));
+      C.tl.fromTo(st, { yPercent: -100 }, { yPercent: 0, duration: 0.24, ease: "power3.in", stagger: 0.03 }, t);
+      C.tl.to(st, { yPercent: 100, duration: 0.24, ease: "power3.out", stagger: 0.03 }, t + 0.44);
+      return { dur: 0.85, cut: 0.42 }; } });
+
+  add("stack", { no: 45, kind: "transition", group: "장면 전환", name: "카드처럼 쌓기", src: "레시피 응용 · 카드 스택", desc: "앞 장면이 살짝 작아지며 뒤로 물러나고, 다음 장면이 둥근 카드로 올라와 덮어요.",
+    run(C, s, t, prev) { const d = 0.5; if (prev) C.tl.to(prev, { scale: 0.86, opacity: 0.35, duration: d, ease: "power3.out", transformOrigin: "540px 900px" }, t);
+      return { dur: d, cut: 0, hidePrev: d, bgDelay: d, enter: (layer, tt, bg) => { carry(C, layer, tt, bg, tt + d);
+        C.tl.fromTo(layer, { y: 1920, borderRadius: 80 }, { y: 0, borderRadius: 0, duration: d, ease: "power3.out" }, tt); } }; } });
 
   add("colorFlip", { no: 26, kind: "content", group: "장면 전환", name: "박마다 색 뒤집기", src: "SELFISH 비트 싱크 · 전면 색 반전", desc: "같은 문구가 박마다 배경색을 바꾸며 세 번 꽝꽝꽝 찍혀요.",
     run(C, L, s, t) { const T = TXT(C, L, s, { size: s.size || 150 }); const seq = [C.pal.accent, C.pal.light, C.pal.bg];
@@ -406,5 +572,5 @@
     return [{ fx: key, text: sample.hook, hold: 1.0 }];
   }
 
-  window.MotionBoard = { FX, CAM, build, demoSteps, textBox, disc, textIn, shake, add, fitText, stepName, numName, W, H };
+  window.MotionBoard = { FX, CAM, build, demoSteps, textBox, disc, textIn, shake, add, fitText, typeOn, typeBox, addCarets, stepName, numName, W, H };
 })();
