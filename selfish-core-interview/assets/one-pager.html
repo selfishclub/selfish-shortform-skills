@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>내 코어 한 장</title>
+<!--
+  채우는 법 (코어 인터뷰 스킬 8번)
+  - 이 파일을 코어/코어_한장.html 로 복사하고, 중괄호 두 겹으로 감싼 자리 표시(예: ONE_LINE)를 모두 코어 내용으로 바꾼다.
+    다 채운 뒤 이 주석은 통째로 지운다. 파일 안에 여는 중괄호 두 겹이 하나도 남으면 안 된다.
+  - 글자 안의 < > & 는 &lt; &gt; &amp; 로 바꿔 넣는다. 비어 있는 칸은 "아직 없어요"(지어내지 않는다).
+  - STATUS: 확인 전 / 확정 · STATUS_CLASS: pending / done · DATE: 확인 전엔 만든 날, 확정하면 확정한 날
+  - TRACK: "일 · 가게 · 서비스" 또는 "나를 알리기" · APPEAL_FIT: 모션 / 아바타 / 모션 · 아바타
+  - ..._ALT_2 / ..._ALT_3: 다른 후보의 한마디(또는 문장)와 근거 한 줄. 후보가 없으면 그 li 줄을 지운다.
+  - ASK: 확인 전에는 그대로 두고, 확정하면 section.ask 안을
+    "<b>확정했어요 (날짜)</b><span>고치고 싶으면 언제든 Claude에게 「코어 고쳐 줘」라고 말하세요.</span>" 로 바꾼다.
+-->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root {
+    --bg: #f4f4f0; --paper: #ffffff; --ink: #111111; --muted: #5d5d58; --line: #e2e2dc;
+    --accent: #e9ed12; --accent-ink: #111111; --soft: #f7f8d2; --done: #1d7a4f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #111111; --paper: #1b1b1b; --ink: #f2f2ee; --muted: #a8a8a0; --line: #2e2e2a; --soft: #2a2b12; --done: #5fd39a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; line-height: 1.6; word-break: keep-all; padding: 28px 16px 48px; }
+  .page { max-width: 880px; margin: 0 auto; background: var(--paper); border: 1px solid var(--line); border-radius: 20px; padding: 32px 32px 28px; display: grid; gap: 22px; }
+  header { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+  .brand { font-size: 13px; font-weight: 800; letter-spacing: .06em; }
+  .brand span { background: var(--accent); color: var(--accent-ink); padding: 2px 8px; border-radius: 4px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px; color: var(--muted); align-items: center; }
+  .badge { font-weight: 800; font-size: 12.5px; border-radius: 999px; padding: 2px 12px; border: 2px solid currentColor; }
+  .badge.pending { color: var(--ink); }
+  .badge.done { color: var(--done); }
+  .hero { background: #111111; color: #ffffff; border: 1px solid var(--line); border-radius: 16px; padding: 22px 24px; display: grid; gap: 8px; }
+  .hero .n { font-size: 13px; font-weight: 800; color: var(--accent); }
+  .hero h1 { margin: 0; font-size: clamp(22px, 3.6vw, 30px); line-height: 1.35; font-weight: 900; letter-spacing: -0.02em; }
+  .hero .sub { font-size: 13.5px; opacity: .75; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .card { border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+  .card.wide { grid-column: 1 / -1; }
+  .card.key { border: 2px solid var(--ink); }
+  .label { display: flex; gap: 8px; align-items: baseline; font-size: 13px; font-weight: 800; color: var(--muted); }
+  .label b { color: var(--ink); font-size: 15px; }
+  .big { font-size: 19px; font-weight: 800; line-height: 1.4; }
+  .quote { background: var(--soft); border-radius: 8px; padding: 6px 10px; font-weight: 700; }
+  dl { margin: 0; display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 4px 12px; font-size: 14.5px; }
+  dt { color: var(--muted); }
+  dd { margin: 0; min-width: 0; }
+  .alt { margin: 4px 0 0; padding: 10px 0 0 18px; border-top: 1px dashed var(--line); font-size: 13.5px; color: var(--muted); display: grid; gap: 2px; }
+  .alt-title { font-size: 12px; font-weight: 800; color: var(--muted); margin-top: 4px; }
+  .later { font-size: 13.5px; color: var(--muted); background: var(--bg); border-radius: 12px; padding: 12px 16px; }
+  .ask { border-top: 2px solid var(--ink); padding-top: 16px; display: grid; gap: 6px; font-size: 14.5px; }
+  .ask b { font-size: 16px; }
+  .ask code { background: var(--soft); padding: 1px 6px; border-radius: 4px; font-family: inherit; font-weight: 700; }
+  @media (max-width: 640px) {
+    .page { padding: 22px 18px; }
+    .grid { grid-template-columns: minmax(0, 1fr); }
+    dl { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    dt { margin-top: 6px; }
+  }
+  @media print {
+    body { background: #fff; padding: 0; }
+    .page { border: 0; padding: 0; gap: 14px; }
+    .ask { display: none; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+
+  <header>
+    <div class="brand"><span>내 코어</span> 한 장</div>
+    <div class="meta">
+      <span>{{TRACK}}</span><span>·</span><span>{{WHAT_I_DO}}</span><span>·</span><span>{{DATE}}</span>
+      <span class="badge {{STATUS_CLASS}}">{{STATUS}}</span>
+    </div>
+  </header>
+
+  <section class="hero" aria-label="한 줄">
+    <span class="n">① 한 줄 · 후보 1 (추천)</span>
+    <h1>{{ONE_LINE}}</h1>
+    <ul class="sub" style="margin:4px 0 0;padding-left:18px;list-style:none">
+      <li>후보 2 · {{ONE_LINE_ALT_2}}</li>
+      <li>후보 3 · {{ONE_LINE_ALT_3}}</li>
+    </ul>
+  </section>
+
+  <div class="grid">
+
+    <section class="card">
+      <div class="label"><b>② 가치</b> 내가 줄 수 있는 것</div>
+      <div class="big">{{VALUE}}</div>
+      <div style="font-size:13.5px;color:var(--muted)">근거: {{VALUE_BASIS}}</div>
+    </section>
+
+    <section class="card">
+      <div class="label"><b>③ 페르소나</b> 그게 가장 필요한 한 사람</div>
+      <dl>
+        <dt>누구</dt><dd>{{PERSONA_WHO}}</dd>
+        <dt>막막한 순간</dt><dd>{{PERSONA_MOMENT}}</dd>
+        <dt>자주 하는 말</dt><dd><span class="quote">{{PERSONA_SAYS}}</span></dd>
+      </dl>
+    </section>
+
+    <section class="card wide key">
+      <div class="label"><b>④ 소구포인트</b> 후보 1 (추천) · 영상 기획은 여기서 시작해요</div>
+      <div class="big">{{APPEAL}}</div>
+      <dl>
+        <dt>근거</dt><dd>{{APPEAL_BASIS}}</dd>
+        <dt>화면에서</dt><dd>{{APPEAL_SCREEN}}</dd>
+        <dt>어울리는 영상</dt><dd>{{APPEAL_FIT}}</dd>
+      </dl>
+      <div class="alt-title">다른 후보</div>
+      <ul class="alt" style="list-style:none;padding-left:0">
+        <li>후보 2 · {{APPEAL_ALT_2}}</li>
+        <li>후보 3 · {{APPEAL_ALT_3}}</li>
+      </ul>
+    </section>
+
+    <section class="card wide">
+      <div class="label"><b>⑤ 캐릭터성</b> 후보 1 (추천) · 그 말을 하는 나는 어떤 사람인가</div>
+      <div class="big" style="font-size:17px">{{CHARACTER}}</div>
+      <div style="font-size:13.5px;color:var(--muted)">모션에서는 톤 · 색 · 글꼴로, 아바타에서는 대본 말투 · 첫인사 · 끝맺음으로 이어져요.</div>
+      <div class="alt-title">다른 후보</div>
+      <ul class="alt" style="list-style:none;padding-left:0">
+        <li>후보 2 · {{CHARACTER_ALT_2}}</li>
+        <li>후보 3 · {{CHARACTER_ALT_3}}</li>
+      </ul>
+    </section>
+
+    <section class="card wide">
+      <div class="label"><b>⑥ 통한 것</b> 이미 반응이 왔던 말 · 일</div>
+      <div>{{WORKED}}</div>
+    </section>
+
+  </div>
+
+  <p class="later">영상 만들 때 채울 칸: <b>어디까지 나올 수 있나</b> · <b>영상에 쓰지 않을 것</b> — 모션 · 아바타 영상을 기획할 때 물어볼게요.</p>
+
+  <section class="ask">
+    <b>이대로 정할까요?</b>
+    <span>정하려면 Claude에게 <code>이대로 정할게요</code></span>
+    <span>고치려면 번호로 짚어 말해 주세요. 예: <code>④ 소구는 후보 2로</code> <code>⑤ 「깐깐한」은 빼 주세요</code> <code>① 한 줄을 이렇게 바꿔 주세요: …</code></span>
+  </section>
+
+</main>
+</body>
+</html>

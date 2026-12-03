@@ -1,13 +1,17 @@
 # 셀피쉬 숏폼 스킬
 
-셀피쉬클럽 숏폼 워크숍에서 쓰는 Claude Code 스킬 두 개예요. 둘 다 **내 가게 · 브랜드 · 서비스 · 나 자신을 알리는 세로 숏폼 한 편**을 처음부터 끝까지 만드는 게 목표예요.
+셀피쉬클럽 숏폼 워크숍에서 쓰는 Claude Code 스킬 세 개예요. 코어 인터뷰로 「나」를 먼저 잡고, 모션 · 편집 스킬이 그 코어를 읽고 바로 영상 기획을 시작해요. 모두 **내 가게 · 브랜드 · 서비스 · 나 자신을 알리는 세로 숏폼 한 편**을 처음부터 끝까지 만드는 게 목표예요.
 
 | 스킬 | 회차 | 만드는 것 |
 |---|---|---|
+| [`selfish-core-interview`](selfish-core-interview/) | 먼저 | 10분 인터뷰(질문 6개)로 잡은 내 코어(한 줄 · 가치 · 페르소나 · 소구포인트 · 캐릭터성) `코어/코어.md` + 한 장 정리 화면 + `CLAUDE.md` 연결 |
 | [`selfish-motion-shortform`](selfish-motion-shortform/) | 1회차 | 찍지 않고 글자 · 사진 · 코드 효과로 만드는 15초 모션 광고 MP4 |
 | [`selfish-shortform-edit`](selfish-shortform-edit/) | 2회차 | 내 코어로 기획 → 직접 찍거나 HeyGen 아바타로 만들기 → 「무엇을 강조할지」 중심으로 편집한 숏폼 MP4 |
 
 ## 흐름
+
+**먼저 · 코어 인터뷰**
+질문 6개(알릴 것 갈래 → 하는 일 · 관심사 → 가치 → 페르소나와 가장 막막한 순간 → 그 사람이 자주 하는 말 → 주변이 말하는 나) → 코어 쓰기 → 한 장으로 보여 주고 「이대로 정할까요?」 → 확정하면 `CLAUDE.md`에 `@코어/코어.md` 연결. 일 · 가게가 있는 사람도, 아직 없고 나를 알리고 싶은 사람도 쓸 수 있어요.
 
 **1회차 모션 숏폼**
 기획(목표 → 가치 → 페르소나 → 소구) → 톤 → 장면표 + 박 → 소스 창고에서 추천 조합을 바로 렌더 → 「참고하고 싶은 레퍼런스 있으세요?」 → (있으면) 레퍼런스로 다듬기 → 요소별 설계 · 품질 점검 → 꼭 필요한 에셋만 생성 → 3~5초 테스트 → 본편 15초 · 검수
@@ -35,7 +39,7 @@
 
 ```bash
 git clone https://github.com/selfishclub/selfish-shortform-skills.git
-cp -R selfish-shortform-skills/selfish-motion-shortform selfish-shortform-skills/selfish-shortform-edit ~/.claude/skills/
+cp -R selfish-shortform-skills/selfish-core-interview selfish-shortform-skills/selfish-motion-shortform selfish-shortform-skills/selfish-shortform-edit ~/.claude/skills/
 ```
 
 ## 들어 있는 것
