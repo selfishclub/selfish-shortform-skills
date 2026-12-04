@@ -115,7 +115,7 @@ Object.keys(window.CODE_FX).forEach(function (k) { var c = window.CODE_FX[k]; c.
   // 장면 문구 → 효과 칸 (따옴표는 큰 글자에서 어색해 뺀다)
   window.CODE_FX_LIVE = function (k, text, pal) {
     var c = window.CODE_FX[k]; if (!c || !c.live) return null;
-    var L = String(text || "").replace(/["“”「」]/g, "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
+    var L = String(text || "").replace(/["“”「」]/g, "").split(/\n| \/ /).map(function (x) { return x.trim(); }).filter(Boolean);
     if (!L.length) return null;
     return c.live(L, L.join(" "), { bg: pal.bg, fg: pal.fg, accent: pal.accent });
   };
