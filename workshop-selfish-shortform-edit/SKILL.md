@@ -50,12 +50,13 @@ PART 1(코어 · 기획 스킬)에서 정한 **기획안 하나**를 이어받�
 ├── PLAN_READ.md      0  기획안에서 읽은 것 (편집기 「내 기획」 칸에 그대로 보임)
 ├── AVATAR.md         0 · 4 · 6 · 7 학습 영상 점검 · 등록 · 목소리 · 동의 · 룩 · 생성 · 검수
 ├── REFERENCE.md      1  찾은 길 · 두 갈래(구조 · 훅 / 디자인 · 레이아웃) 고른 숏폼 · 가져올 것 (+ refs/ · refs/ref-style.json)
-├── REF_COMPARE.md    2 · 6 · 8 · 13 레퍼런스 분석 → 우리 적용 비교안 (+ REF_COMPARE.html · refs/compare-*.jpg)
+├── REF_COMPARE.md    2 · 6 · 9 · 13 레퍼런스 분석 → 우리 적용 비교안 (+ REF_COMPARE.html · refs/compare-*.jpg)
 ├── STRUCTURE.md      2  구조 카드
 ├── SCRIPT.md         3 · 5 대본 초안 · 최종 대본 (+ avatar/script.txt)
 ├── FOOTAGE.md        8  영상 읽기 · 대본 대조 · 센 순간
-├── EDIT_3.md         8  편집 3안 · 고른 안 · WISHES.md 본인 바람
-├── VISUALS.md        10 시각 자료
+├── ASSETS.md         8  가진 에셋 · 함께 나올 말 · 있음 / 가상 자리
+├── EDIT_3.md         9  편집 3안 · 고른 안 · WISHES.md 본인 바람
+├── VISUALS.md        10 자리 채우기 (시각 자료)
 ├── MOTION.md         11 역할별 모션
 ├── SFX.md            12 효과음
 ├── QA.md             13 피드백 · 검수
@@ -92,7 +93,7 @@ PART 1(코어 · 기획 스킬)에서 정한 **기획안 하나**를 이어받�
 ③ **계정 주기** — 따라 하고 싶은 계정에서 평소보다 잘된 편을 어사이드 · 에고로 골라 줌
 **레퍼런스 없이**
 ④ **기본 틀** — 셀피쉬 기본 편집 틀 4개(전체 · 위 제목 띠 · 반반 · 글자 카드) 중 하나를 골라 바로 대본으로
-섞어도 된다(① + ②). **레퍼런스는 두 갈래로 따로 고른다(12/4 다니)**: **구조 · 훅 레퍼런스**(첫 3초 훅 · 말 순서 · 끝맺음 — 잘 터진 것 · 같은 고객 순간) / **디자인 · 레이아웃 레퍼런스**(화면 짜임 · 자막 · 강조 · 움직임 — 보기 좋은 것 · 같은 형식, 셀피쉬 기본 틀 4개도 늘 후보). 처음부터 두 줄로 찾거나, 찾은 후보를 두 목록으로 나눠 한 메시지에 보여 주고 갈래마다 하나씩 고르게 한다. 고른 뒤 갈래마다 「가져올 것」 3~5개 · 「가져오지 않을 것」을 확인받아 `REFERENCE.md` 맨 위에 적는다. 이 항목으로 **비교안**([ref-compare.md](references/ref-compare.md) — 레퍼런스 몇 초 → 우리 몇 초 → 반영됨 / 일부러 다르게 / 안 됨, 사진 나란히)을 반드시 보여 준다: 구조 · 훅은 2단계 끝과 6단계 첫 영상 뒤, 디자인 · 레이아웃은 8단계 3안과 함께, 둘을 합친 한 장은 13단계. 「안 됨」은 보여 주기 전에 고친다(12/3 젬마 「리서치는 거창한데 결과가 허접할까」). 결과: `REFERENCE.md`, `refs/`.
+섞어도 된다(① + ②). **레퍼런스는 두 갈래로 따로 고른다(12/4 다니)**: **구조 · 훅 레퍼런스**(첫 3초 훅 · 말 순서 · 끝맺음 — 잘 터진 것 · 같은 고객 순간) / **디자인 · 레이아웃 레퍼런스**(화면 짜임 · 자막 · 강조 · 움직임 — 보기 좋은 것 · 같은 형식, 셀피쉬 기본 틀 4개도 늘 후보). 처음부터 두 줄로 찾거나, 찾은 후보를 두 목록으로 나눠 한 메시지에 보여 주고 갈래마다 하나씩 고르게 한다. 고른 뒤 갈래마다 「가져올 것」 3~5개 · 「가져오지 않을 것」을 확인받아 `REFERENCE.md` 맨 위에 적는다. 이 항목으로 **비교안**([ref-compare.md](references/ref-compare.md) — 레퍼런스 몇 초 → 우리 몇 초 → 반영됨 / 일부러 다르게 / 안 됨, 사진 나란히)을 반드시 보여 준다: 구조 · 훅은 2단계 끝과 6단계 첫 영상 뒤, 디자인 · 레이아웃은 9단계 3안과 함께, 둘을 합친 한 장은 13단계. 「안 됨」은 보여 주기 전에 고친다(12/3 젬마 「리서치는 거창한데 결과가 허접할까」). 결과: `REFERENCE.md`, `refs/`.
 
 ### 2. 구조 카드 — **멈춤: 「이 구조로 대본 쓸까요?」** (3분)
 [structure.md](references/structure.md). 고른 **구조 · 훅 레퍼런스**를 첫 3초 · 문장 길이와 수 · 가운데 짜임 · 끝 · 말투 · 화면 짜임으로 정리하고, 칸마다 「우리 대본에서는」을 붙인다. 문장은 가져오지 않고 구조 · 길이 · 말투 결만. 카드 바로 뒤에 **① 구조 · 훅 비교안**([ref-compare.md](references/ref-compare.md))을 보여 준다. 결과: `STRUCTURE.md`, `REF_COMPARE.md`.
@@ -117,17 +118,20 @@ PART 1(코어 · 기획 스킬)에서 정한 **기획안 하나**를 이어받�
 
 ## PART 4 · 편집
 
-### 8. 영상 읽기 → 편집 3안 — **멈춤: 바람 한 번 → 3안 중 고르기** (10분)
-[footage.md](references/footage.md) · [edit-3.md](references/edit-3.md). 받아쓰기 · 프레임 시트로 영상을 읽고(대본 대조 · 앞부분 굳음 · 센 순간 후보), 「편집에서 꼭 바라는 것 · 싫은 것 있으세요?」 한 번([wishes.md](references/wishes.md)). 그다음 1단계 **디자인 · 레이아웃 레퍼런스**(또는 고른 기본 틀)를 바탕으로 **서로 다른 3안**을 편집기 탭 A · B · C로 만든다: 자막 스타일 + 흐름(첫 2초 · 하이라이트 3초를 맨 앞에 붙일지 · 레이아웃). 강조 포인트 1순위는 기획안 소구 한마디. 3안과 함께 **② 디자인 · 레이아웃 비교안**(레퍼런스 ↔ A · B · C 같은 순간 나란히, [ref-compare.md](references/ref-compare.md))을 보여 준다. 결과: `FOOTAGE.md`, `EDIT_3.md`, `refs/compare-layout.jpg`.
+### 8. 영상 읽기 + 가진 에셋 모으기 — **멈춤: 바람 한 번 → 에셋 확인** (7분)
+[footage.md](references/footage.md) · [wishes.md](references/wishes.md) · [assets.md](references/assets.md). 받아쓰기 · 프레임 시트로 영상을 읽고(대본 대조 · 앞부분 굳음 · 센 순간 후보), 「편집에서 꼭 바라는 것 · 싫은 것 있으세요?」 한 번. 그다음 **레이아웃을 정하기 전에 내 자료를 모은다**(12/4 다니): 기획안 「모아 둘 재료」 · `재료/` 폴더 · 「더 넣을 사진 · 영상 · 캡처 있어요?」 한 번 → 자료마다 함께 나올 말 구간을 짝짓고, 화면이 바뀌어야 하는데 자료가 없는 구간은 「가상 자리」로 둔다. 결과: `FOOTAGE.md`, `WISHES.md`, `ASSETS.md`.
 
-### 9. 편집기 열기 (2분)
-[editor.md](references/editor.md). 고른 안으로 편집기를 연다. 왼쪽 **「내 기획」 칸**에 `PLAN_READ.md`(코어 · 기획안) · `STRUCTURE.md`(구조 카드) · `MOTION.md`(고른 모션)가 읽기 전용으로 보이고, 그 아래 레퍼런스가 나란히 재생된다. 「이 장면이 가설의 어느 부분인지」를 보며 고치게 한다. 참가자에게 알려 줄 것 다섯 줄만.
+### 9. 레이아웃 · 모션 시안 3안 — 에셋 자리 + 모션 스타일 미리보기 — **멈춤: 3안 중 고르기** (10분)
+[edit-3.md](references/edit-3.md) · [editor.md](references/editor.md). 1단계 **디자인 · 레이아웃 레퍼런스**(또는 고른 기본 틀)를 바탕으로 **서로 다른 3안**을 편집기 탭 A · B · C로 만든다. 안마다 두 가지를 미리 보여 준다(12/4 다니):
+- **에셋 자리** — `ASSETS.md`의 자료를 레이아웃 안 실제 자리(위 절반 · 얼굴 위 · 전면 카드 등)에 놓는다. 있는 자료는 그 자리에 바로, 없는 자료는 **가상 자리**(점선 상자 + 「후기 캡처 자리」 이름표)로 잡는다. 참가자가 「내 자료가 어디에 어떻게 들어가는지」를 고르기 전에 본다.
+- **모션 스타일** — 자막 등장 · 강조 · 자료가 들어오는 방식 · 줌 리듬을 안마다 하나의 결로 정해, 첫 6초와 자료 자리 장면을 짧은 미리보기로 보여 준다(이름이 아니라 움직이는 화면으로).
+시안 시트 `refs/layout-mock.jpg`(안마다 첫 화면 · 자료 자리 장면 · 강조 자막)와 모션 미리보기, **② 디자인 · 레이아웃 비교안**([ref-compare.md](references/ref-compare.md))을 함께 보여 주고 고르게 한다. 강조 포인트 1순위는 기획안 소구 한마디. 고른 안으로 편집기를 열고, 왼쪽 **「내 기획」 칸**(`PLAN_READ.md` · `STRUCTURE.md` · `ASSETS.md` · `MOTION.md`, 읽기 전용)과 레퍼런스 나란히 재생을 알려 준다(다섯 줄). 결과: `EDIT_3.md`, `refs/layout-mock.jpg`, `refs/motion-A.mp4` · `B` · `C`, `refs/compare-layout.jpg`.
 
-### 10. 시각 자료 — **멈춤: 내 자료 → 만들지 → 레이아웃** (10분)
-[visuals.md](references/visuals.md). 묻는 순서가 중요하다. ① 「이 영상에 넣을 내 사진 · 영상 · 화면 캡처 있어요?」 — 있으면 그걸 먼저(기획안 「모아 둘 재료」). ② 없거나 모자라면 「이 부분은 만들어 드릴까요?」 — 자리 3~5곳과 무엇을 만들지 표로. ③ 레이아웃: 자료만 · 반반(위 자료 · 아래 얼굴) · 얼굴 위에 얹기(큰 자료 + 동그라미 얼굴). ④ **진짜 자료처럼**(메뉴판 · 달력 · 메신저 · 체크리스트 · 큰 숫자처럼 보이게, 단 실존 앱 화면 복제 · 없는 숫자 금지). 결과: `VISUALS.md`.
+### 10. 자리 채우기 — **멈춤: 가상 자리마다 내 자료 → 없으면 만들기** (10분)
+[visuals.md](references/visuals.md). 9단계에서 잡은 가상 자리를 하나씩 채운다. ① 「이 자리에 넣을 내 사진 · 캡처 있어요?」 — 있으면 그걸 먼저. ② 없으면 「이 자리는 만들어 드릴까요?」 — 무엇을 만들지 표로. ③ **진짜 자료처럼**(메뉴판 · 달력 · 메신저 · 체크리스트 · 큰 숫자처럼 보이게, 단 실존 앱 화면 복제 · 없는 숫자 금지). 레이아웃은 9단계에서 정했으니 다시 묻지 않는다(바꾸고 싶다고 하면 그 자리만). 결과: `VISUALS.md`.
 
-### 11. 모션 고르기 — **멈춤: 역할마다 하나** (5분)
-[motion-pick.md](references/motion-pick.md). 자막에 역할(일반 · 강조 · 질문 · 숫자 · 마무리)을 달고 편집기 「모션 한눈에 보기」에서 내 자막 문구로 움직이는 카드를 보고 누른다. 강조 포인트 자막을 가장 먼저. 결과: `MOTION.md`.
+### 11. 모션 다듬기 — **멈춤: 역할마다 하나** (5분)
+[motion-pick.md](references/motion-pick.md). 9단계에서 고른 **모션 스타일 안에서** 자막 역할(일반 · 강조 · 질문 · 숫자 · 마무리)마다 편집기 「모션 한눈에 보기」의 움직이는 카드로 하나씩 고른다. 강조 포인트 자막을 가장 먼저. 스타일 밖 모션은 대비 후보 하나만 보여 준다. 결과: `MOTION.md`.
 
 ### 12. 효과음 — **멈춤: 들어 보고 바꾸기** (3분)
 [sfx.md](references/sfx.md). 「어느 정도가 좋으세요?」 먼저, 자리 · 소리 · 이유 표, 본인이 ▶ 들어 보고 켜고 끈다. **배경 음악은 넣지 않는다.** 결과: `SFX.md`.
@@ -161,13 +165,14 @@ PART 1(코어 · 기획 스킬)에서 정한 **기획안 하나**를 이어받�
 | [script.md](references/script.md) | 3단계 대본 초안 · 5단계 최종 대본 |
 | [shoot-plan.md](references/shoot-plan.md) · [shoot-guide.md](references/shoot-guide.md) | 아바타 대신 직접 찍을 때 |
 | [footage.md](references/footage.md) · [quick-brief.md](references/quick-brief.md) | 8단계 영상 읽기, 영상만 들고 왔을 때 |
-| [edit-3.md](references/edit-3.md) · [wishes.md](references/wishes.md) · [hooks.md](references/hooks.md) · [cuts.md](references/cuts.md) · [first-cut.md](references/first-cut.md) | 8단계 편집 3안 (바람 · 하이라이트 3초 · 컷) |
-| [edit-card.md](references/edit-card.md) · [core-map.md](references/core-map.md) · [style.md](references/style.md) | 8단계 3안의 스타일 값 정하기 |
+| [edit-3.md](references/edit-3.md) · [wishes.md](references/wishes.md) · [hooks.md](references/hooks.md) · [cuts.md](references/cuts.md) · [first-cut.md](references/first-cut.md) | 8단계 바람 · 9단계 레이아웃 · 모션 시안 3안 (하이라이트 3초 · 컷 · 가상 자리 · 모션 스타일) |
+| [edit-card.md](references/edit-card.md) · [core-map.md](references/core-map.md) · [style.md](references/style.md) | 9단계 3안의 스타일 값 정하기 |
 | [editor.md](references/editor.md) | 9 · 13단계 편집기 열기 · 피드백 받기 |
-| [visuals.md](references/visuals.md) | 10단계 |
-| [motion-pick.md](references/motion-pick.md) | 11단계 |
+| [assets.md](references/assets.md) | 8단계 가진 에셋 모으기 |
+| [visuals.md](references/visuals.md) | 10단계 자리 채우기 |
+| [motion-pick.md](references/motion-pick.md) | 11단계 모션 다듬기 |
 | [sfx.md](references/sfx.md) | 12단계 |
-| [ref-compare.md](references/ref-compare.md) | 2 · 6 · 8 · 13단계 레퍼런스 분석 → 우리 적용 비교안 |
+| [ref-compare.md](references/ref-compare.md) | 2 · 6 · 9 · 13단계 레퍼런스 분석 → 우리 적용 비교안 |
 | [ref-check.md](references/ref-check.md) · [render.md](references/render.md) · [my-style.md](references/my-style.md) | 13단계 |
 | [tools-by-step.md](references/tools-by-step.md) | 단계 시작할 때 도구 한 줄 · "이건 뭐예요?" |
 | [templates.md](references/templates.md) | 단계별 파일 양식 |
