@@ -131,6 +131,27 @@
   .style-tag { grid-column: 1 / -1; margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; }
   .style-tag i { width: 16px; height: 16px; border: 1px solid var(--line); display: inline-block; }
 
+  /* ── 글자(장면 안) ↔ 전환(장면 사이) 구분 (12/4 다니 「자막 쪽에 전환 쪽 구분 잘 되게」) ── */
+  :root { --tr: #4fb3ff; --on-tr: #06121f; }
+  .zone { display: grid; gap: 6px; margin-top: 26px; padding: 16px 18px; border-left: 8px solid var(--yellow); background: var(--surface); }
+  .zone h3 { margin: 0; font-size: 22px; font-weight: 900; display: flex; align-items: center; gap: 10px; }
+  .zone h3 .ztag { font-size: 13px; font-weight: 900; padding: 3px 10px; background: var(--yellow); color: var(--on-yellow); }
+  .zone p { margin: 0; font-size: 13.5px; color: var(--muted); font-weight: 600; }
+  .zone.tr { border-left-color: var(--tr); }
+  .zone.tr h3 .ztag { background: var(--tr); color: var(--on-tr); }
+  .kindtag { position: absolute; left: 10px; top: 10px; z-index: 4; font-size: 11.5px; font-weight: 900; padding: 2px 8px; background: var(--yellow); color: var(--on-yellow); pointer-events: none; }
+  .kindtag.tr { background: var(--tr); color: var(--on-tr); }
+  .kindtag.cam { background: var(--ink); color: var(--surface); }
+  .card.is-tr { border-top: 4px solid var(--tr); }
+  .card.is-tr .frame { outline: 2px dashed var(--tr); outline-offset: -2px; }
+  .pick.trans .q { color: var(--tr); }
+  .pick.trans button { border-color: var(--tr); }
+  .pick.trans button[aria-pressed="true"] { background: var(--tr); border-color: var(--tr); color: var(--on-tr); }
+  .rows li.tr { margin-left: 12px; padding: 6px 0 6px 12px; border-left: 4px solid var(--tr); color: var(--ink); font-weight: 700; }
+  .rows li.tr .pk { background: var(--tr); color: var(--on-tr); }
+  .top .scene .now .nx { display: inline-block; margin-top: 2px; padding: 0 5px; background: var(--tr); color: var(--on-tr); font-weight: 800; }
+  .flow .tr td:last-child { color: var(--tr); font-weight: 700; }
+
   /* ── 카드 아래 고르기 버튼 ── */
   .pick { display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 8px; }
   .pick .q { margin: 0; font-size: 12.5px; color: var(--muted); font-weight: 700; }
@@ -449,7 +470,7 @@
       h.push(`<li><span class="sn"><i>${sceneNo(i)}</i>장면</span>${sc.role ? `<span class="role">${esc(sc.role)}</span>` : ""}<span class="txt">「${esc(sc.text || "")}」</span>
         ${m ? chip(title(pickInfo(m)), "main", i, m) : '<span class="none">아직 안 골랐어요</span>'}
         ${(picks.cam[i] || []).map((k) => chip("+ 카메라 " + title(MB.CAM[k]), "cam", i, k)).join("")}</li>`);
-      if (i < N - 1) h.push(`<li class="tr"><span>↳ ${sceneNo(i)}→${sceneNo(i + 1)} 전환</span>${picks.trans[i] ? chip(title(pickInfo(picks.trans[i])), "trans", i, picks.trans[i]) : '<span class="none">없음 (바로 넘어가요)</span>'}</li>`);
+      if (i < N - 1) h.push(`<li class="tr"><span>⇣ 전환 ${sceneNo(i)}→${sceneNo(i + 1)}</span>${picks.trans[i] ? chip(title(pickInfo(picks.trans[i])), "trans", i, picks.trans[i]) : '<span class="none">없음 (바로 넘어가요)</span>'}</li>`);
     });
     h.push(`<li><span class="sn"><i>bg</i>배경</span>${picks.bg ? chip(title(pickInfo(picks.bg)), "bg", 0, picks.bg) : '<span class="none">없음 (장면 색 그대로)</span>'}</li>`);
     $("rows").innerHTML = h.join("");
@@ -474,7 +495,7 @@
       const m = picks.main[i], cams = picks.cam[i] || [], tr = i < N - 1 ? picks.trans[i] : null;
       cell.querySelector(".now").innerHTML = (m ? `<b>${esc(title(pickInfo(m)))}</b>` : "아직 안 골랐어요")
         + cams.map((k) => ` + ${esc(noOf(MB.CAM[k]))}`).join("")
-        + (tr ? `<br>다음으로: ${esc(title(pickInfo(tr)))}` : "");
+        + (tr ? `<br><span class="nx">전환 → ${esc(noOf(pickInfo(tr)))}</span>` : "");
       const key = JSON.stringify([m, cams, picks.bg]);
       if (stripKey[i] === key) return;
       stripKey[i] = key; unmount(stripP[i]);
@@ -498,7 +519,7 @@
   // 카드 아래 고르기 버튼. kind: main(장면) · trans(장면 사이) · cam(장면 위에 얹기) · bg(영상 전체 배경)
   function pickUI(kind, id) {
     if (!N) return null;
-    const box = document.createElement("div"); box.className = "pick";
+    const box = document.createElement("div"); box.className = "pick " + kind;
     const btn = (k, i, label, tip, wide) => `<button type="button" data-pick="${k}|${i}|${esc(id)}" aria-pressed="false" ${wide ? 'class="wide"' : ""} title="${esc(tip)}">${esc(label)}</button>`;
     const sceneBtns = (k, verb) => scenes.map((sc, i) => btn(k, i, `${sceneNo(i)}장면에 ${verb}`, `${sceneNo(i)}장면 「${sc.text || ""}」`)).join("");
     if (kind === "main") box.innerHTML = `<p class="q">어느 장면에 넣을까요?</p><div class="btns">${sceneBtns("main", "넣기")}</div>`;
@@ -581,8 +602,9 @@
     $("code-sec").hidden = false;
     const cbox = $("code");
     codeKeys.forEach((k) => { const c = CFX[k];
-      const card = document.createElement("div"); card.className = "card"; card.dataset.id = "code:" + k;
-      card.innerHTML = `<div class="frame"><video src="${esc(c.src)}" ${c.poster ? `poster="${esc(c.poster)}"` : ""} muted loop playsinline autoplay style="width:100%;height:100%;object-fit:cover;display:block"></video></div>
+      const card = document.createElement("div"); card.className = "card" + (c.use === "transition" ? " is-tr" : ""); card.dataset.id = "code:" + k;
+      const ktag = c.use === "transition" ? '<span class="kindtag tr">전환 · 장면 사이</span>' : c.use === "background" ? '<span class="kindtag cam">배경 · 깔기</span>' : '<span class="kindtag">글자 · 장면 안</span>';
+      card.innerHTML = `<div class="frame">${ktag}<video src="${esc(c.src)}" ${c.poster ? `poster="${esc(c.poster)}"` : ""} muted loop playsinline autoplay style="width:100%;height:100%;object-fit:cover;display:block"></video></div>
         <div><b>${esc(title(c))}</b><div class="src">${esc(k)} · ${esc(c.tech || "")}${c.cost ? " · 렌더 " + esc(c.cost) : ""}</div><p class="desc">${esc(c.desc || "")}</p>${c.role ? `<p class="desc">어울리는 장면: ${esc(c.role)}</p>` : ""}</div>`;
       card.querySelector(".frame").onclick = () => openBig([c.use === "transition" ? { fx: "code", code: k, hold: 0 } : { fx: "code", code: k, text: c.textOver ? sample.hook : undefined, hold: 0 }], {}, title(c));
       const ui = pickUI(c.use === "transition" ? "trans" : c.use === "background" ? "bg" : "main", "code:" + k); if (ui) card.appendChild(ui);
@@ -595,16 +617,29 @@
   const keys = (B.effects === "none" ? [] : (B.effects === "all" || !B.effects) ? allKeys : B.effects).filter((k) => fxInfo(k))
     .sort((a, b) => (+noOf(fxInfo(a)) || 999) - (+noOf(fxInfo(b)) || 999));
   const groups = {};
-  keys.forEach((k) => { const info = fxInfo(k); (groups[info.group] = groups[info.group] || []).push([k, info]); });
+  // 전환 묶음에 있어도 장면 안에 넣는 효과(예: 색 뒤집기)는 「장면 안」 칸으로 옮긴다
+  const isTrKey = (k, info) => !k.startsWith("cam-") && info.kind === "transition";
+  keys.forEach((k) => { const info = fxInfo(k); const g = !isTrKey(k, info) && info.group === "장면 전환" ? "화면이 바뀌는 글자" : info.group; (groups[g] = groups[g] || []).push([k, info]); });
   const fxBox = $("fx");
-  Object.entries(groups).forEach(([g, list]) => {
+  const isTrGroup = (list) => list.every(([k, info]) => isTrKey(k, info));
+  const zone = (tr) => { const z = document.createElement("div"); z.className = "zone" + (tr ? " tr" : "");
+    z.innerHTML = tr ? `<h3><span class="ztag">장면 사이</span>전환 — 한 장면에서 다음 장면으로 넘어가는 움직임</h3><p>카드 아래 「1→2 사이에」처럼 두 장면 사이에 넣어요. 파란 줄 · 파란 꼬리표가 전환이에요.</p>`
+      : `<h3><span class="ztag">장면 안</span>글자 · 자막 모션 — 그 장면 문구가 들어오는 움직임</h3><p>카드 아래 「1장면에 넣기」로 그 장면의 주 모션을 바꿔요. 카메라는 글자 위에 얹어요.</p>`;
+    fxBox.appendChild(z); };
+  const ordered = Object.entries(groups).filter(([, l]) => !isTrGroup(l)).concat(Object.entries(groups).filter(([, l]) => isTrGroup(l)));
+  let zoneTr = null;
+  ordered.forEach(([g, list]) => {
+    const tr = isTrGroup(list); if (zoneTr !== tr) { zone(tr); zoneTr = tr; }
     const sec = document.createElement("div"); sec.className = "group";
     sec.innerHTML = `<h3 style="margin:14px 0 0;font-size:16px">${esc(g)}</h3>`;
     const grid = document.createElement("div"); grid.className = "grid"; sec.appendChild(grid); fxBox.appendChild(sec);
     list.forEach(([k, info]) => {
       const steps = MB.demoSteps(k, sample, pal);
       const card = document.createElement("div"); card.className = "card";
+      const isT = !k.startsWith("cam-") && info.kind === "transition";
+      if (isT) card.classList.add("is-tr");
       const frame = document.createElement("div"); frame.className = "frame"; card.appendChild(frame); grid.appendChild(card);
+      frame.insertAdjacentHTML("beforeend", k.startsWith("cam-") ? '<span class="kindtag cam">카메라 · 얹기</span>' : isT ? '<span class="kindtag tr">전환 · 장면 사이</span>' : '<span class="kindtag">글자 · 장면 안</span>');
       const p = mount(frame, steps); frame.onclick = () => openBig(steps, {}, title(info));
       const meta = document.createElement("div");
       meta.innerHTML = `<b>${esc(title(info))}</b><div class="src">${esc(info.src)}</div><p class="desc">${esc(info.desc)}</p>`;
