@@ -12,7 +12,7 @@
 양식은 [plan-intake.md](plan-intake.md) 「PLAN_READ.md」. 편집기 「내 기획」 칸에 그대로 보인다.
 
 ## REFERENCE.md (1단계)
-양식은 [reference.md](reference.md) 맨 아래. 맨 위에 `찾는 길: <날짜> · 답: 「…」`, 흐름용 · 모양용을 나눠 적는다.
+양식은 [reference.md](reference.md) 맨 아래. 맨 위에 `찾는 길: <날짜> · 답: 「…」`, ① 구조 · 훅 / ② 디자인 · 레이아웃을 나눠 적는다.
 
 ## STRUCTURE.md (2단계)
 양식은 [structure.md](structure.md).
