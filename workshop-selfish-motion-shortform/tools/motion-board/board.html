@@ -233,7 +233,7 @@
 <div class="layout">
 <main class="page">
   <section id="combos-sec" hidden><p class="eyebrow">조합안</p><h2 id="combos-title">조합안</h2><p class="hint">우리 소스 창고(SELFISH 라이브러리 · 레시피 · 코드 효과)에서 장면마다 꺼내 우리 문구로 섞은 안이에요. 출처는 카드마다 적었어요.</p><div class="combos" id="combos"></div></section>
-  <section id="code-sec" hidden><p class="eyebrow">코드 효과 C1~</p><h2>코드 효과</h2><p class="hint">Three.js · 셰이더 · CSS 3D로 만든 효과예요. 카드 영상 속 문구와 색은 예시지만, <b>장면에 넣으면 실제 효과가 내 장면 문구 · 고른 색으로 바로 움직여요</b>(C7 · C8 · C9는 예시 영상 그대로). 조합안에서는 「C1」처럼 번호로 표시돼요.</p><div class="grid" id="code"></div></section>
+  <section id="code-sec" hidden><p class="eyebrow">코드 효과 C1~</p><h2>코드 효과</h2><p class="hint">Three.js · 셰이더 · CSS 3D로 만든 효과예요. <b>카드마다 내 장면 문구 · 고른 색으로 실제 효과가 움직여요</b>(화면에 보이는 카드만 켜져요). 장면에 넣으면 그 장면 문구로 바뀌어요. 조합안에서는 「C1」처럼 번호로 표시돼요.</p><div class="grid" id="code"></div></section>
   <section id="fx-sec"><p class="eyebrow">효과 1~</p><h2>효과 하나씩</h2><p class="hint">조합안에 들어간 효과와 바꿔 쓸 수 있는 후보예요. 같은 문구로 움직임만 비교해 보세요. 카드 앞 숫자로 「2번으로 바꿔 줘」처럼 말해도 돼요.</p><div id="fx"></div></section>
 </main>
 <aside class="top" id="top" hidden aria-label="내가 고른 것">
@@ -601,12 +601,19 @@
   if (codeKeys.length) {
     $("code-sec").hidden = false;
     const cbox = $("code");
-    codeKeys.forEach((k) => { const c = CFX[k];
+    // 카드마다 장면 문구를 돌려 가며 넣는다
+    const liveText = (i) => { const sc = scenes.filter((x) => x.text); return sc.length ? sc[i % sc.length].text : sample.hook; };
+    const liveIO = new IntersectionObserver((es) => es.forEach((e) => { const f = e.target.querySelector("iframe[data-live]"); if (!f) return;
+      if (e.isIntersecting) { if (f.getAttribute("src") !== f.dataset.live) f.src = f.dataset.live; } else if (f.getAttribute("src") !== "about:blank") f.src = "about:blank"; }), { rootMargin: "200px" });
+    const liveRO = new ResizeObserver((es) => es.forEach((e) => { const f = e.target.querySelector("iframe[data-live]"); if (f) f.style.transform = "scale(" + (e.contentRect.width / 1080) + ")"; }));
+    codeKeys.filter((k) => !window.CODE_FX_READY || CFX[k].live).forEach((k, idx) => { const c = CFX[k];
+      const lc = window.CODE_FX_READY && window.CODE_FX_LIVE ? window.CODE_FX_LIVE(k, liveText(idx), pal) : null;
       const card = document.createElement("div"); card.className = "card" + (c.use === "transition" ? " is-tr" : ""); card.dataset.id = "code:" + k;
       const ktag = c.use === "transition" ? '<span class="kindtag tr">전환 · 장면 사이</span>' : c.use === "background" ? '<span class="kindtag cam">배경 · 깔기</span>' : '<span class="kindtag">글자 · 장면 안</span>';
-      card.innerHTML = `<div class="frame">${ktag}<video src="${esc(c.src)}" ${c.poster ? `poster="${esc(c.poster)}"` : ""} muted loop playsinline autoplay style="width:100%;height:100%;object-fit:cover;display:block"></video></div>
+      card.innerHTML = `<div class="frame">${ktag}${lc ? `<iframe data-live="${esc("fx/" + k + "/index.html#" + encodeURIComponent(JSON.stringify(Object.assign({ play: "auto" }, lc))))}" src="about:blank" scrolling="no" tabindex="-1" style="position:absolute;left:0;top:0;width:1080px;height:1920px;border:0;transform-origin:0 0;pointer-events:none;background:${esc(pal.bg)}"></iframe>` : `<video src="${esc(c.src)}" ${c.poster ? `poster="${esc(c.poster)}"` : ""} muted loop playsinline autoplay style="width:100%;height:100%;object-fit:cover;display:block"></video>`}</div>
         <div><b>${esc(title(c))}</b><div class="src">${esc(k)} · ${esc(c.tech || "")}${c.cost ? " · 렌더 " + esc(c.cost) : ""}</div><p class="desc">${esc(c.desc || "")}</p>${c.role ? `<p class="desc">어울리는 장면: ${esc(c.role)}</p>` : ""}</div>`;
-      card.querySelector(".frame").onclick = () => openBig([c.use === "transition" ? { fx: "code", code: k, hold: 0 } : { fx: "code", code: k, text: c.textOver ? sample.hook : undefined, hold: 0 }], {}, title(c));
+      card.querySelector(".frame").onclick = () => openBig([c.use === "transition" ? { fx: "code", code: k, hold: 0 } : { fx: "code", code: k, text: c.textOver && !lc ? sample.hook : undefined, sceneText: liveText(idx), hold: 0 }], {}, title(c));
+      if (lc) { liveIO.observe(card.querySelector(".frame")); liveRO.observe(card.querySelector(".frame")); }
       const ui = pickUI(c.use === "transition" ? "trans" : c.use === "background" ? "bg" : "main", "code:" + k); if (ui) card.appendChild(ui);
       cbox.appendChild(card); });
   }
