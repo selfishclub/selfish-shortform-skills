@@ -425,9 +425,18 @@
   // ────────── 코드 효과 (미리 렌더한 영상) ──────────
   // library/code-effects/<id>/preview.mp4 를 board/clips/<id>.mp4 로 복사해 두고(sync_clips.sh), code-effects.js 의 window.CODE_FX 로 이름·길이를 읽는다.
   // 장면 { fx: "code", code: "depth-text", text?: "참가자 문구(위에 얹기)", dur?: 초, from?: 영상 시작 초 }
-  add("code", { kind: "content", group: "코드 효과", name: "코드 효과", src: "library/code-effects", desc: "Three.js·셰이더·CSS 3D로 미리 렌더한 영상을 장면에 넣어요. 영상 속 문구는 예시예요.",
+  add("code", { kind: "content", group: "코드 효과", name: "코드 효과", src: "library/code-effects", desc: "Three.js·셰이더·CSS 3D 효과를 장면에 넣어요. 실제 효과가 내 장면 문구 · 고른 색으로 움직여요(C7 · C8 · C9는 예시 영상).",
     run(C, L, s, t) {
       const info = (window.CODE_FX || {})[s.code] || {};
+      // 라이브: 모션판 폴더에 fx/<id>/ 가 있으면 실제 효과를 내 장면 문구 · 색으로 돌린다(예시 영상이 아니라)
+      const liveCfg = window.CODE_FX_READY && window.CODE_FX_LIVE && (s.sceneText || s.text) ? window.CODE_FX_LIVE(s.code, s.sceneText || s.text, C.pal || {}) : null;
+      if (liveCfg) {
+        const f = el("iframe", "mb-full", L, { width: W + "px", height: H + "px", border: "0", pointerEvents: "none", background: (C.pal || {}).bg || "#000" });
+        f.setAttribute("scrolling", "no"); f.setAttribute("tabindex", "-1");
+        f.src = "fx/" + s.code + "/index.html#" + encodeURIComponent(JSON.stringify(Object.assign({ play: 1 }, liveCfg)));
+        C.tl.call(() => { try { f.contentWindow.__mbRestart && f.contentWindow.__mbRestart(); } catch (e) {} }, null, t);
+        return { dur: s.dur || info.dur || 3, land: 0.3 };
+      }
       const v = el("video", "mb-full", L, { objectFit: "cover", width: W + "px", height: H + "px" });
       v.muted = true; v.playsInline = true; v.preload = "auto"; v.src = info.src || ("clips/" + s.code + ".mp4");
       if (info.poster) v.poster = info.poster;

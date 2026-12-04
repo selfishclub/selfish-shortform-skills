@@ -38,3 +38,85 @@ window.CODE_FX = {
 };
 // 모션판 폴더 기준 경로 채우기
 Object.keys(window.CODE_FX).forEach(function (k) { var c = window.CODE_FX[k]; c.src = c.src || "clips/" + k + ".mp4"; c.poster = c.poster || "clips/" + k + ".jpg"; });
+
+/* 라이브 미리보기 — 모션판 폴더에 fx/<id>/ (sync_clips.sh)가 있으면 미리 렌더한 영상 대신 실제 효과를
+   「내 장면 문구 · 고른 색」으로 바로 돌린다(fx/_lib/mb-live.js). 여기서 장면 문구를 효과마다 맞는 칸에 넣는다.
+   L = 문구 줄 배열, one = 한 줄로 붙인 문구, P = 팔레트 { bg, fg, accent }. 반환: { fx: window.FX 덮어쓸 값, vars: CSS 변수 }
+   큰 글자 효과는 문구를 짧은 줄로 다시 나누고(wr) 글자 크기를 화면 폭에 맞춘다(fit).
+   예시 라벨(가게 이름 · 영업시간 같은 것)은 내 영상과 상관없으니 비운다. 영상(미리 렌더)만 있는 효과(C7 · C8 · C9)는 여기 없다. */
+(function () {
+  var blank4 = ["", "", "", ""];
+  var ink = function (P) { return { "--bg": P.bg, "--ink": P.fg, "--accent": P.accent }; };
+  // 낱말 단위로 n자 안팎 줄로 다시 나누기 (최대 max줄, 넘치면 마지막 줄에 붙임)
+  var wr = function (one, n, max) {
+    var words = one.split(" ").filter(Boolean);
+    for (var k = n; ; k++) {   // max줄 안에 들어갈 때까지 한 줄 글자 수를 늘린다
+      var out = [], cur = "";
+      words.forEach(function (w) { if (cur && (cur + " " + w).length > k) { out.push(cur); cur = w; } else cur = cur ? cur + " " + w : w; });
+      if (cur) out.push(cur);
+      if (out.length <= (max || 3) || k > 60) return out;
+    }
+  };
+  var len = function (L) { return Math.max.apply(null, L.map(function (x) { return x.replace(/ /g, "").length + x.split(" ").length * 0.3; })); };
+  var fit = function (L, base, w) { return Math.min(base, Math.floor((w || 940) / Math.max(1, len(L)))); };
+  var keyWord = function (L) { var w = L[L.length - 1].split(" "); return w.reduce(function (a, b) { return b.length > a.length ? b : a; }, w[0]); };
+  var M = {
+    "depth-text":     function (L, one, P) { var t = wr(one, 8, 4); return { fx: { TEXT_LINES: t, FONT_SIZE: fit(t, 220), CORNER_LABELS: blank4 }, vars: { "--bg": P.bg, "--face": P.fg, "--accent": P.accent } }; },
+    "camera-world":   function (L, one, P) { var w = one.split(" ").filter(Boolean); return { fx: { TITLE: L[0], TITLE_LABEL: "", CARD_LABELS: w.concat(w).slice(0, 8) }, vars: ink(P) }; },
+    "focus-pull":     function (L, one) { return { fx: { FRONT_LINES: wr(one, 8, 3), CAPTION: "" } }; },
+    "foil-sheen":     function (L, one, P) { var t = wr(one, 7, 2); return { fx: { LABEL: "", LINE1: t[0], LINE2: t[1] || "" }, vars: ink(P) }; },
+    "kinetic-ring":   function (L, one, P) { return { fx: { RINGS: [one + " · ", one + " · ", one + " · "], KEYWORD: keyWord(L) }, vars: { "--bg": P.bg, "--ink": P.fg, "--gold": P.accent } }; },
+    "mesh-gradient":  function (L, one) { return { fx: { title: one } }; },
+    "point-wave":     function (L, one) { return { fx: { title: one } }; },
+    "weight-breath":  function (L, one, P) { var t = wr(one, 6, 4); return { fx: { LINES: t, KEY_LINE: t.length - 1, FONT_SIZE: fit(t, 290, 980) }, vars: ink(P) }; },
+    "split-flap":     function (L, one, P) { var t = wr(one, 7, 3), n = Math.max.apply(null, t.map(function (x) { return x.length; })); var cw = Math.min(154, Math.floor(1000 / n));
+      return { fx: { ROWS: t.map(function (x) { while (x.length < n) x += " "; return x; }), CELL_W: cw, CELL_H: Math.round(cw * 1.53), FONT_SIZE: Math.round(cw * 1.06) }, vars: ink(P) }; },
+    "editorial-mask": function (L, one, P) { var t = wr(one, 5, 4); return { fx: { TITLE: t, TITLE_SIZE: fit(t, 260), CAPTION: ["", ""] }, vars: ink(P) }; },
+    "type-tunnel":    function (L, one, P) { var t = wr(one, 8, 3); return { fx: { EDGE_TEXT: one + " · ", TITLE: t, TITLE_SIZE: fit(t, 118, 820) }, vars: ink(P) }; },
+    "stretch-type":   function (L, one, P) { return { fx: { LINES: wr(one, 5, 4), LABELS: blank4 }, vars: { "--bg": P.bg, "--ink": P.fg, "--gold": P.accent } }; },
+    "outline-echo":   function (L, one, P) { return { fx: { WORD: keyWord(L), LABELS: blank4 }, vars: ink(P) }; },
+    "circle-badge":   function (L, one, P) { var m = one.match(/[0-9][0-9,.%~]*\S*/); return { fx: { NUMBER: m ? m[0] : keyWord(L), COPY: m ? one.replace(m[0], "").trim() : L[0], LABELS: blank4 }, vars: { "--bg": P.bg, "--ink": P.fg, "--spot": P.accent } }; },
+    "giant-crop":     function (L, one, P) { return { fx: { FLOW: one, SUB: "", LABELS: blank4 }, vars: { "--bg": P.bg, "--ink": P.fg, "--dot": P.accent } }; },
+    "glass-fold":     function (L, one) { return { fx: { kicker: "", title: one, sub: "", labels: blank4 } }; },
+    "pastel-blur":    function (L, one) { return { fx: { title: wr(one, 8, 3), labels: blank4 } }; },
+    "ember-lines":    function (L, one, P) { return { fx: { title: one, labels: blank4, text: P.fg } }; },
+    "glyph-bloom":    function (L, one) { return { fx: { title: one, labels: blank4 } }; },
+    "horizon-glow":   function (L, one, P) { return { fx: { lines: wr(one, 7, 3), textColor: P.fg } }; },
+    "red-noir":       function (L, one) { var t = wr(one, 9, 2), last = t[t.length - 1], w = last.split(" "), k = keyWord([last]), i = w.indexOf(k);
+      return { fx: { line1: t.length > 1 ? t[0] : "", line2: [w.slice(0, i).join(" ") + (i > 0 ? " " : ""), k, (i < w.length - 1 ? " " : "") + w.slice(i + 1).join(" ")] } }; },
+    "light-beam":     function (L, one, P) { return { fx: { title: one, textColor: P.fg } }; },
+    "chrome-type":    function (L, one) { return { fx: { lines: wr(one, 4, 3) } }; },
+  };
+  // 예시 가게 이야기(작은 라벨 · 부제 · 쿠폰 코드 같은 것)는 내 영상과 상관없어 비운다
+  var none = { kicker: "", sub: "" };
+  var X = {
+    "camera-world": { TITLE_LABEL: "", HERO_TOP: "", HERO_SUB: "" },
+    "foil-sheen": { CODE: "" },
+    "mesh-gradient": none, "point-wave": none, "ember-lines": none, "glyph-bloom": none, "horizon-glow": none,
+    "red-noir": none, "light-beam": none, "chrome-type": none, "glass-fold": none,
+    "pastel-blur": { pill: "", sub: "" },
+    "editorial-mask": { MASTHEAD: ["", ""], PAGE_NO: "", DATE: "", SIDE: "" },
+    "stretch-type": { SUB: "" }, "giant-crop": { SUB: "" },
+    "circle-badge": { UNIT: "" },
+  };
+  Object.keys(M).forEach(function (k) {
+    if (!window.CODE_FX[k]) return;
+    window.CODE_FX[k].live = function (L, one, P) {
+      var r = M[k](L, one, P); r.fx = Object.assign({}, X[k] || {}, r.fx);
+      var chars = Array.from(one.replace(/\s/g, ""));
+      if (k === "foil-sheen") { var m = one.match(/[0-9][0-9,.%]*\S*/); r.fx.BIG = m ? m[0] : ""; }
+      if (k === "outline-echo") r.fx.SUB = one;
+      if (k === "circle-badge") r.fx.RING = one + " · ";
+      if (k === "glyph-bloom") r.fx.glyphs = chars.slice(0, 3).concat(["·"]);
+      if (k === "split-flap") r.fx.POOL = "가나다라마바사아자차카타파하0123456789" + chars.join("");
+      return r;
+    };
+  });
+  // 장면 문구 → 효과 칸 (따옴표는 큰 글자에서 어색해 뺀다)
+  window.CODE_FX_LIVE = function (k, text, pal) {
+    var c = window.CODE_FX[k]; if (!c || !c.live) return null;
+    var L = String(text || "").replace(/["“”「」]/g, "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
+    if (!L.length) return null;
+    return c.live(L, L.join(" "), { bg: pal.bg, fg: pal.fg, accent: pal.accent });
+  };
+})();

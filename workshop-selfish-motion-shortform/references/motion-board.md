@@ -1,6 +1,6 @@
 # 모션판: 효과를 말 대신 움직여서 보여 주고, 버튼으로 고르게 하기
 
-참가자는 「스플릿 텍스트」 「휩 팬」 같은 이름이나 설명만으로는 고르지 못한다. 모션판은 **참가자 문구·톤 색·사진으로** 조합안과 효과 45개를 브라우저에서 반복 재생해 보여 주고, **코드 효과(Three.js · 셰이더 · CSS 3D) 10개는 HyperFrames로 미리 렌더한 영상**으로 보여 주는 한 페이지다. 카드마다 **번호**가 붙어 있고, 카드 아래 **「1장면에 넣기」「1→2 사이에」 버튼**으로 장면마다 효과를 골라 **「고른 것 복사」**로 채팅에 붙여 넣는다.
+참가자는 「스플릿 텍스트」 「휩 팬」 같은 이름이나 설명만으로는 고르지 못한다. 모션판은 **참가자 문구·톤 색·사진으로** 조합안과 효과 45개를 브라우저에서 반복 재생해 보여 주고, **코드 효과(Three.js · 셰이더 · CSS 3D) C1~C26은 카드에서는 미리 렌더한 예시 영상, 장면에 넣으면 실제 효과를 그 장면 문구 · 고른 색으로 바로 돌려** 보여 주는 한 페이지다(12/4 다니 「코드 기반으로 움직이는 거는 왜 적용이 안 돼」 — 예전엔 장면에 넣어도 예시 영상이라 「오늘 저녁, 뭐 먹지?」가 그대로 나왔다). 카드마다 **번호**가 붙어 있고, 카드 아래 **「1장면에 넣기」「1→2 사이에」 버튼**으로 장면마다 효과를 골라 **「고른 것 복사」**로 채팅에 붙여 넣는다.
 
 - 도구 위치: 이 스킬의 `tools/motion-board/` (`board.html`, `effects.js`, `code-effects.js`, `board.config.example.js`, `sync_clips.sh`)
 - 엔진: 브라우저 + GSAP. **HyperFrames 렌더가 아니다.** 고르기용 미리보기이며, 시간·강도는 제안값이다. 박(`tempo`)을 넣으면 소리 없이 그 박에 맞춰 움직이고, 7단계 뒤 음악(`music`)을 넣으면 소리와 박자를 같이 들려준다.
@@ -32,7 +32,7 @@
 
 ## 만들기
 
-1. 복사: `모션/<slug>/board/`에 `board.html`, `effects.js`, `code-effects.js`를 복사하고, `board.config.example.js`를 `board.config.js`로 복사한다. 그리고 `bash <스킬>/tools/motion-board/sync_clips.sh 모션/<slug>/board`로 코드 효과 미리보기 영상을 `board/clips/`에 넣는다(`code-effects.js`도 최신으로 덮어쓴다).
+1. 복사: `모션/<slug>/board/`에 `board.html`, `effects.js`, `code-effects.js`를 복사하고, `board.config.example.js`를 `board.config.js`로 복사한다. 그리고 `bash <스킬>/tools/motion-board/sync_clips.sh 모션/<slug>/board`로 코드 효과 미리보기 영상을 `board/clips/`에, **실제 효과를 `board/fx/<id>/`(+ `fx/_lib`)에** 넣는다(`code-effects.js`도 최신으로 덮어쓴다). `fx/`가 없으면 장면에 넣은 코드 효과는 예시 영상으로 돌아간다.
 2. `board.config.js`를 채운다. 경로는 모두 board 폴더 기준(`../assets/...`).
    - `title`: 모션판 제목. **고른 것은 이 제목으로 브라우저에 저장**되므로 참가자마다 다르게.
    - `style`: 3단계에서 고른 안 이름(예: `"② 브랜드 색 — 진하게"`). 고정판 맨 위에 색 칸과 함께 보인다.
@@ -49,7 +49,7 @@
 3. 조합안 `steps`는 장면을 순서대로 적는다. **전환이 아닌 장면의 순서가 `scenes` 1·2·3…에 맞춰진다**(추천 안이 「내가 고른 것」에 그대로 들어가도록 장면 수를 맞춘다).
    - 장면: `{ fx, text, bg, label, cam, hold, size, y, color, words, before, from, to, unit }` — `fx`만 필수. `label`은 장면 역할(관심·공개…). `cam`은 카메라 키 배열. `hold`는 다 움직인 뒤 머무는 초. `size`를 안 적으면 긴 문구는 가운데 띄어쓰기에서 두 줄로 나뉘고 화면에 맞게 줄어든다.
    - 전환: `{ fx, color }` — 앞 장면과 뒤 장면 사이에 넣는다.
-   - 코드 효과 장면: `{ fx: "code", code: "depth-text", label, text?, dur? }` — 미리 렌더한 영상을 그 장면에 넣는다. `text`는 배경형(C6 · C10)에만 얹는다. `{ fx: "code", code: "shader-transition" }`은 장면 사이에 넣으면 전환 구간만 잘라 쓴다. 영상 속 문구 · 색은 예시라고 참가자에게 한 줄 말한다.
+   - 코드 효과 장면: `{ fx: "code", code: "depth-text", label, text?, dur? }` — `fx/`가 있으면 **실제 효과를 iframe으로 열어 그 장면 문구(`scenes`의 `text`)와 장면 색(`bg` · `color` · palette `accent`)을 효과의 `window.FX` · CSS 변수에 넣고** 장면이 시작될 때마다 처음부터 돌린다(`_lib/mb-live.js`, 효과별 문구 · 크기 · 색 연결은 `code-effects.js` 아래 `CODE_FX_LIVE`). 효과에 있던 예시 라벨(가게 이름 · 부제 · 쿠폰 코드)은 비운다. C7 `particle-text` · C8 `shader-transition` · C9 `halftone`은 설정 칸이 없어 예시 영상 그대로 — 이 셋만 「영상 속 문구는 예시」라고 한 줄 말한다. `{ fx: "code", code: "shader-transition" }`은 장면 사이에 넣으면 전환 구간만 잘라 쓴다. 본편에서는 같은 문구 · 색을 `use_effect.sh`로 복사한 효과의 `window.FX` 맨 위 값에 그대로 넣는다.
    - 조합안은 장면마다 1~2초로 줄여 보여 준다(5장면이면 8~12초). 본편 길이를 그대로 넣지 않는다.
 
 ## 참가자가 고르는 흐름 (버튼 → 복사 → 붙여 넣기)
