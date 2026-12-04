@@ -90,6 +90,46 @@ function saveEdit(data: any) {
   writeFeedbackMd(data);
 }
 
+// ── 편집 3안 (9단계): video/main/plans/A.json · B.json · C.json 이 각각 edit.json 한 벌 ──
+// 지금 편집 중인 안은 edit.json 에 펼쳐 두고, 다른 안으로 바꿀 때 edit.json 을 그 안 파일에 되돌려 저장한 뒤 새 안을 펼친다.
+const plansDir = path.join(comp, "plans");
+const plansState = path.join(plansDir, "state.json");
+const planIds = () => (existsSync(plansDir) ? readdirSync(plansDir).filter((n) => /^[A-Z]\.json$/.test(n)).map((n) => n[0]).sort() : []);
+function readPlansState(): { active: string | null; chosen: string | null } {
+  let s: any = {};
+  if (existsSync(plansState)) { try { s = JSON.parse(readFileSync(plansState, "utf8")); } catch (_) {} }
+  const ids = planIds();
+  if (!s.active || !ids.includes(s.active)) s.active = ids[0] || null;
+  return { active: s.active, chosen: ids.includes(s.chosen) ? s.chosen : null };
+}
+const writePlansState = (s: any) => writeFileSync(plansState, JSON.stringify(s, null, 1));
+function listPlans() {
+  const s = readPlansState();
+  const plans = planIds().map((id) => {
+    let j: any = {};
+    try { j = JSON.parse(readFileSync(path.join(plansDir, id + ".json"), "utf8")); } catch (_) {}
+    const motion = path.join(project, "refs", `motion-${id}.mp4`);
+    return { id, label: j.planLabel || "안 " + id, note: j.planNote || "", motion: existsSync(motion) ? `/project/refs/motion-${id}.mp4` : null };
+  });
+  return { plans, active: s.active, chosen: s.chosen };
+}
+// 처음 열 때: 3안은 있는데 edit.json 이 없으면 첫 안을 펼친다
+function ensurePlanOpen() {
+  const s = readPlansState();
+  if (!s.active) return;
+  if (!existsSync(editPath)) copyFileSync(path.join(plansDir, s.active + ".json"), editPath);
+  writePlansState(s);
+}
+function switchPlan(id: string) {
+  const s = readPlansState();
+  if (!planIds().includes(id)) throw new Error("없는 안: " + id);
+  if (s.active === id) return;
+  if (s.active && existsSync(editPath)) copyFileSync(editPath, path.join(plansDir, s.active + ".json"));
+  saveEdit(JSON.parse(readFileSync(path.join(plansDir, id + ".json"), "utf8")));
+  s.active = id;
+  writePlansState(s);
+}
+
 // 레퍼런스: 프로젝트 REFERENCE.md 의 「고른 것」 · 「가져올 것」 · 「가져오지 않을 것」 + refs/ 영상
 function readReference() {
   const f = path.join(project, "REFERENCE.md");
@@ -167,6 +207,30 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { ok: true, savedAt: new Date().toISOString(), version: version() });
     }
     if (p === "/api/reference") return send(res, 200, readReference());
+    // 편집 3안: 목록 · 바꾸기 · 이 안으로 정하기
+    if (p === "/api/plans") return send(res, 200, listPlans());
+    if (p === "/api/plans/switch" && req.method === "POST") {
+      const body = await readBody(req);
+      if (body.edit) {
+        if (body.baseVersion && body.baseVersion !== version()) return send(res, 409, { error: "다른 곳에서 바뀜", version: version() });
+        saveEdit(body.edit);
+      }
+      switchPlan(String(body.id || ""));
+      return send(res, 200, { ok: true, version: version(), ...listPlans() });
+    }
+    if (p === "/api/plans/choose" && req.method === "POST") {
+      const body = await readBody(req);
+      const id = String(body.id || "");
+      if (!planIds().includes(id)) return send(res, 400, { error: "없는 안: " + id });
+      switchPlan(id);
+      writePlansState({ ...readPlansState(), chosen: id });
+      // Claude가 알 수 있게 받은편지함에도 한 건
+      const inbox = path.join(project, "editor-inbox");
+      mkdirSync(inbox, { recursive: true });
+      const label = listPlans().plans.find((x) => x.id === id)?.label || id;
+      writeFileSync(path.join(inbox, stamp() + ".json"), JSON.stringify({ sentAt: new Date().toISOString(), message: `편집 3안 중 「${label}」(${id})로 정했어요`, chosenPlan: id, editFile: editPath }, null, 1));
+      return send(res, 200, { ok: true, version: version(), ...listPlans() });
+    }
     // media/ · assets/ 안의 영상 · 이미지 목록 (장면 컷 · 스티커 고르기)
     if (p === "/api/media") {
       const out: { videos: string[]; images: string[] } = { videos: [], images: [] };
@@ -240,6 +304,7 @@ const server = http.createServer(async (req, res) => {
 
 // 편집기 미리보기에서도 글꼴이 보이게 시작할 때 채워 둔다
 try { ensureFonts(comp); ensureSfx(comp); } catch (_) {}
+try { ensurePlanOpen(); } catch (_) {}
 
 server.listen(port, "127.0.0.1", () => {
   console.log(`숏폼 편집기: http://localhost:${port}`);

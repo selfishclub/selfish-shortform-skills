@@ -81,7 +81,7 @@ raw/로 넘긴 파일:
 | `FOOTAGE.md` | 8 | [footage.md](footage.md) |
 | `EDIT_3.md` · `WISHES.md` | 8 | [edit-3.md](edit-3.md) · [wishes.md](wishes.md) |
 | `cuts/main.mp4` | 8 | [cuts.md](cuts.md) · [first-cut.md](first-cut.md) |
-| `video/main/edit.json` · `editor-inbox/` | 9 · 13 | [editor.md](editor.md) |
+| `video/main/plans/A·B·C.json` (3안, 편집기 하나) · `video/main/edit.json` · `editor-inbox/` | 9 · 13 | [edit-3.md](edit-3.md) · [editor.md](editor.md) |
 | `VISUALS.md` | 10 | [visuals.md](visuals.md) |
 | `MOTION.md` | 11 | [motion-pick.md](motion-pick.md) |
 | `SFX.md` | 12 | [sfx.md](sfx.md) |

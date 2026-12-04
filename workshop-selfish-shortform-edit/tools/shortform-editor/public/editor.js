@@ -1276,6 +1276,59 @@
     setPlaying(true);
   }
 
+  // ── 편집 3안 탭 (안 A · B · C) ──
+  // 안마다 edit.json 한 벌(video/main/plans/A.json …). 탭을 누르면 지금 안을 저장하고 그 안을 펼친다.
+  async function loadPlans() {
+    st.plans = await fetch("/api/plans").then((x) => x.json()).catch(() => ({ plans: [] }));
+    renderPlanBar();
+  }
+  function renderPlanBar() {
+    const bar = $("planBar");
+    const P = st.plans || { plans: [] };
+    if (!P.plans.length) { bar.classList.add("hidden"); return; }
+    bar.classList.remove("hidden");
+    const cur = P.plans.find((x) => x.id === P.active) || P.plans[0];
+    bar.innerHTML = `<span class="pl-title">편집 ${P.plans.length}안</span>` +
+      P.plans.map((x) => `<button class="pl${x.id === P.active ? " on" : ""}" data-pl="${S.esc(x.id)}" title="${S.esc(x.note || x.label)}">${S.esc(x.id)}<small>${S.esc(x.label.replace(/^안\s*[A-Z]\s*·?\s*/, ""))}</small>${x.id === P.chosen ? '<span class="ck">✔</span>' : ""}</button>`).join("") +
+      (cur && cur.motion ? `<button id="plMotion" title="refs/motion-${S.esc(cur.id)}.mp4">▶ ${S.esc(cur.id)} 모션 미리보기</button>` : "") +
+      `<button id="plChoose" class="pl-choose${cur && cur.id === P.chosen ? " done" : ""}">${cur && cur.id === P.chosen ? "✔ " + S.esc(cur.id) + "안으로 정함" : "이 안으로 정하기"}</button>` +
+      (cur && cur.note ? `<div class="pl-note">${S.esc(cur.note)}</div>` : "");
+    bar.querySelectorAll("[data-pl]").forEach((b) => (b.onclick = () => switchPlan(b.dataset.pl)));
+    if ($("plMotion")) $("plMotion").onclick = () => showPlanMotion(cur);
+    $("plChoose").onclick = () => choosePlan(cur.id);
+  }
+  async function switchPlan(id) {
+    if (!st.plans || id === st.plans.active) return;
+    setPlaying(false);
+    clearTimeout(saveTimer);
+    const r = await fetch("/api/plans/switch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, edit: st.dirty ? st.data : null, baseVersion: st.version }) });
+    if (r.status === 409) { await reloadFromServer("그사이 편집본이 바뀌어서 새로 불러왔어요. 다시 눌러 주세요."); return; }
+    if (!r.ok) { toast("안을 바꾸지 못했어요: " + S.esc((await r.json()).error || r.status)); return; }
+    st.plans = await r.json();
+    renderPlanBar();
+    st.undo = []; st.redo = []; st.sel = null;
+    await reloadFromServer();
+    seek(0);
+    const x = st.plans.plans.find((p) => p.id === id);
+    toast(`<b>${S.esc(x ? x.label : id)}</b>로 바꿨어요. 처음부터 재생해 보세요`, 2400);
+  }
+  async function choosePlan(id) {
+    if (st.dirty) await save();
+    const r = await fetch("/api/plans/choose", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+    if (!r.ok) { toast("정하지 못했어요: " + S.esc((await r.json()).error || r.status)); return; }
+    st.plans = await r.json();
+    renderPlanBar();
+    await reloadFromServer();
+    toast(`${S.esc(id)}안으로 정했어요. Claude에게도 알렸어요 — 이 안을 이어서 다듬어요`, 4000);
+  }
+  function showPlanMotion(p) {
+    const box = document.createElement("div");
+    box.className = "pl-motion";
+    box.innerHTML = `<video src="${S.esc(p.motion)}" autoplay controls playsinline></video><button>닫기</button>`;
+    box.querySelector("button").onclick = () => box.remove();
+    $("stageWrap").appendChild(box);
+  }
+
   // ── 훅 탭 ──
   function renderHookBar() {
     const bar = $("hookBar");
@@ -1933,6 +1986,7 @@
     renderInspector();
     renderFeedback();
     loadRefs();
+    loadPlans();
     initAnchorDrag();
     initTimelineSeek();
 
