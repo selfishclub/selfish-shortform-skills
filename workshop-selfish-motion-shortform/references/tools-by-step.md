@@ -31,8 +31,8 @@ node -v && ffmpeg -version | head -1 && yt-dlp --version && python3 --version &&
 | 1 레퍼런스 | `watch` 스킬 (yt-dlp + FFmpeg) | 유튜브 · 틱톡 링크 영상을 받아 프레임 보기 | 맥 `brew install yt-dlp ffmpeg` | `yt-dlp --version`, `ffmpeg -version` | 참가자가 화면 녹화 · 파일을 넣음 |
 | 2 분석 | `tools/contact_sheet.sh` | 1초 · 0.05~0.1초 프레임 시트 | 스킬 안 (FFmpeg · python3) | 시트 png가 나옴 | `ffmpeg -ss`로 한 장씩 |
 | 2 분석 | `tools/transcribe.py` (말 있는 레퍼런스만) | 「무슨 말이 몇 초에」 | 맥(Apple 칩) `pip3 install mlx-whisper`, 그 밖 `pip install faster-whisper`. 첫 실행 때 모델 약 1.5GB | `python3 -c "import mlx_whisper"` | 건너뜀 (말은 가져오지 않으니 없어도 된다) |
-| 1 「없어요」 ② | 스니핏 커넥터 `search_videos` (연결돼 있을 때만) | 인스타 · 메타 광고 · 틱톡 영상 소재를 장면 묘사로 찾기 | 커넥터 연결(사람이) | 썸네일 · 링크가 나옴 | 이 길을 보여 주지 않음 |
-| 1 「없어요」 ① | 스니핏 `search_videos`(instagram) · 참가자 브라우저(인스타 로그인). 인스타로 못 찾을 때만 `tools/find_refs.py` (yt-dlp, 썸네일 판은 Pillow 있을 때만) | 인스타 릴스 모션 리서치 (유튜브 쇼츠는 보조) | yt-dlp 위와 같음. Pillow `python3 -m pip install Pillow` (선택) | `python3 tools/find_refs.py --help` | 표(`candidates.md`)만 보고 위 3편을 받아 시트로 ([research.md](research.md)) |
+| 1 C-3 | 스니핏 커넥터 `search_videos` (연결돼 있을 때만) | 인스타 · 메타 광고 · 틱톡 영상 소재를 장면 묘사로 찾기 | 커넥터 연결(사람이) | 썸네일 · 링크가 나옴 | 이 길을 보여 주지 않음 |
+| 1 C-2 인스타 릴스 (기본) | **어사이드 + 에고** 브라우저(로그인해 둔 것, 낱말을 나눠 동시에) · 스니핏 `search_videos`(연결돼 있으면 같이). 인스타로 못 찾을 때만 `tools/find_refs.py` (yt-dlp, 썸네일 판은 Pillow 있을 때만) | 인스타 릴스 모션 리서치 (조회수까지) | 어사이드 · 에고 설치 안내는 [research.md](research.md) 「둘 다 없으면」 | 결과 표에 찾은 곳 · 조회 · 링크 | 스니핏 → 골라 둔 3~4개 → 낱말 건네고 링크 받기 |
 | 7 음악 넣기 | `media-use` 스킬 | 박과 같은 빠르기 · 이용 조건 확인된 무료 곡 하나 | 설치된 스킬 | 파일 + 이용 조건 + BPM | 참가자 음원 / 유행 곡이면 게시 때 인스타 앱 ([scenes.md](scenes.md)) |
 | 2 박 · 7 음악 | BPM 재기 (python3 + FFmpeg) | 2: 레퍼런스 박 / 7: 곡 박 · 첫 박 · 터지는 곳 | 설치 없음 | 숫자가 나옴 | 출처 표기 BPM, 손뼉으로 15초 세기 × 4 |
 | 3 스타일 | `tools/extract_colors.py` | 가게 사진 · 로고 · 레퍼런스에서 색 5개 + 대비 | 설치 없음 (Pillow 있으면 더 정확, 없으면 FFmpeg로 읽음) | 색 5개와 palette 줄이 나옴 | palettes.md 창고 묶음에서 고르기 |

@@ -9,7 +9,7 @@
 | 창고 | 무엇 | 보여 주는 법 |
 |---|---|---|
 | `tools/motion-board/` 효과 1~45 | 글자 · 타이핑 · 숫자 · 사진 · 전환 · 카메라 효과. 모션판 카드 하나가 번호 하나 | 모션판 효과 카드 (내 문구로 움직임) |
-| `library/code-effects/` C1~C10 | 코드 효과: 입체 글자 · 3D 카메라 공간 · 흐름 그라디언트 · 입자 글자 · 셰이더 전환 · 하프톤 · Three.js 점 물결 등. 효과마다 바로 렌더되는 HyperFrames 프로젝트 · 미리보기 영상 · `CARD.md` | 모션판 「코드 효과」 줄의 미리보기 영상. 목록 [library/code-effects/README.md](../library/code-effects/README.md) |
+| `library/code-effects/` C1~C26 | 코드 효과: 입체 글자 · 3D 카메라 공간 · 흐름 그라디언트 · 입자 글자 · 셰이더 전환 · 하프톤 · Three.js 점 물결 등. 효과마다 바로 렌더되는 HyperFrames 프로젝트 · 미리보기 영상 · `CARD.md` | 모션판 「코드 효과」 줄의 미리보기 영상. 목록 [library/code-effects/README.md](../library/code-effects/README.md) |
 | `library/selfish-29.md` | SELFISH 모션 라이브러리 29개. 원본 사이트 https://piercing-aura-u2358kh.shipstatic.com/ | **구경용으로 같이 연다.** 사이트 데모는 예시 문구라 고르는 건 모션판에서 |
 | `library/recipes-72.md` | 기존 효과를 세분화 · 조합한 72개 레시피 | 모션판에 같은 번호가 있으면 그 카드, 없으면 설명 |
 | `library/style-words.md` | 「흐렸다가 또렷하게」 같은 **느낌 말 → 번호** 찾아보기표 | 참가자가 말로 할 때 |
