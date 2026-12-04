@@ -1,10 +1,12 @@
 // 모션판 설정 예시 — 모션/<slug>/board/board.config.js 로 복사해 참가자 것으로 바꾼다.
-// 문구는 PLAN_READ · SCENES의 실제 문구, 색은 STYLE.md, 사진은 참가자 보유 사진(없으면 null → 「사진 자리」 원).
+// 문구는 PLAN_READ · SCENES의 실제 문구, 색 · 글꼴은 STYLE.md에서 「고른 안」 그대로, 사진은 참가자 보유 사진(없으면 null → 「사진 자리」 원).
+// 장면마다 bg · color는 STYLE.md 「장면마다 바뀌는 것」 줄을 그대로 옮긴다 — 안 적으면 모든 장면이 같은 색으로 나온다.
 // 경로는 모두 board 폴더 기준이다(예: "../assets/..." = 모션/<slug>/assets/...).
 window.BOARD = {
   title: "우리동네 베이커리 · 모션 조합 모션판",   // 고른 것은 이 제목으로 브라우저에 저장된다(제목을 바꾸면 새로 시작)
-  palette: { bg: "#3b2a20", fg: "#fff6e8", accent: "#e8743b", alt: "#ffd23f", light: "#fff6e8" },
-  font: { family: "Pretendard", src: "../assets/fonts/PretendardVariable.ttf" },  // 기본 글꼴. 없으면 시스템 글꼴
+  style: "② 브랜드 색 — 진하게",   // 3단계에서 고른 안 이름. 고정판 맨 위에 색 칸과 함께 보인다
+  palette: { bg: "#3a2a20", fg: "#fff4e3", accent: "#f2c14e", alt: "#7d4f31", light: "#fffaf4" },   // STYLE.md 고른 안의 palette
+  font: { family: "Do Hyeon", src: "../assets/fonts/DoHyeon-Regular.ttf" },  // STYLE.md 고른 안의 제목 글꼴. 없으면 시스템 글꼴
   image: null,          // 예: "../assets/photo-main.jpg"
   skew: false,          // true면 글자를 살짝 기울임
   sample: {             // 「효과 하나씩」 카드에 쓸 문구
@@ -15,13 +17,14 @@ window.BOARD = {
   },
 
   // 참가자 장면표(SCENES.md) 그대로 4~6개. 맨 위 「내가 고른 것」 판의 줄이 된다.
-  // 장면마다 더 적을 수 있는 것: bg(그 장면 배경색) · img(사진 장면 사진) · from/to/unit(숫자 효과) · words(바꿔 끼우기 단어들) · hold(머무는 초)
+  // 장면마다 더 적을 수 있는 것: bg(그 장면 배경색) · color(글자색) · img(사진 장면 사진) · from/to/unit(숫자 효과) · words(바꿔 끼우기 단어들) · hold(머무는 초)
+  // 아래 bg · color = ②안 「1~2 진갈색 전면, 3 「공개」에서 버터 노랑 전면으로 뒤집힘, 마지막은 크림으로 바꿔 행동」
   scenes: [
     { no: 1, role: "관심", text: "뭐가 제일 맛있어요?" },
     { no: 2, role: "문제", text: "사진만 보고 고르면 늘 실망" },
-    { no: 3, role: "공개", text: "다음 날 또 생각나는 빵" },
+    { no: 3, role: "공개", text: "다음 날 또 생각나는 빵", bg: "#f2c14e", color: "#3a2a20" },
     { no: 4, role: "증거", text: "크루아상, 아침 7시" },
-    { no: 5, role: "행동", text: "출근길에 들러 보세요" }
+    { no: 5, role: "행동", text: "출근길에 들러 보세요", bg: "#fff4e3", color: "#3a2a20" }
   ],
   recommended: "A",     // 「내가 고른 것」을 처음에 채울 추천 조합안 id. 없으면 첫 조합안
 
