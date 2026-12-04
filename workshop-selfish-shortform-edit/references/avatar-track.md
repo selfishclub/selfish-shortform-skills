@@ -210,7 +210,25 @@ bash <스킬 경로>/scripts/check_training.sh avatar/training/<파일> | tee -a
 | B 옷만 | **HeyGen 안에서 새 룩.** 길 ① Claude Code → HeyGen 커넥터 `create_avatar_looks`(채팅에 HeyGen 카드가 뜨고 Claude가 쓴 설명문이 들어가 있음) 길 ② HeyGen 웹 「내 아바타 → 새로운 룩 → AI로 생성 → 정교하게 다듬기 → 룩 저장」 | 생성 버튼 · 후보 고르기 · 저장은 **사람** | 룩 1회(후보 2장) 약 2 + 새 룩 시험 7초 약 3 | 중간 |
 | C-1 배경만 (추천 길) | **Claude Code 편집에서.** 첫 영상의 배경을 지운 판을 받아 편집기에서 내 사진 · 브랜드 색 위에 얹는다. 배경 지운 판을 얻는 법: 받은 영상에 커넥터 `create_background_removal`(앞모습 층) 또는 다시 생성할 때 투명 webm · 배경 지우기 | 배경 지우기 요청은 Claude(크레딧 먼저 알림), 배경 고르기는 **사람** | 배경 지우기: 영상 1분당 과금(숫자 확인 필요) / 다시 생성이면 생성 크레딧 | **없음** (얼굴 영상 그대로) |
 | C-2 배경만 (HeyGen 룩) | B와 같은 길, 설명문에 「옷 · 얼굴은 그대로, 배경만」 | 사람 | B와 같음 | 중간 |
-| D 둘 다 | B와 같은 길, 설명문에 옷 + 배경 | 사람 | B와 같음 | **가장 큼** |
+| D 둘 다 | B와 같은 길, 설명문에 옷 + 배경 — **한 번에 시키면 얼굴이 바뀐다 → 아래 「따로 만들어 합치기」로** | 사람 | B와 같음 | 한 번에: **가장 큼** / 따로 + 얼굴 되붙임: 작음 |
+
+### 얼굴 지키며 바꾸는 길 — 따로 만들어 합치기 (12/1 다니가 해 본 방법, B · C-2 · D는 이 길 먼저)
+
+「옷이랑 배경 이걸로 바꿔 줘」를 한 번에 시키면(새 룩 · 한 번에 그리기) **얼굴이 계속 바뀐다**(12/1 다니). 「얼굴은 바꾸지 말고 옷 따로 배경 따로 만들어 합쳐 줘」로 나누면 얼굴이 지켜진다. 순서:
+
+| # | 누가 | 하는 일 | 도구 |
+|---|---|---|---|
+| 1 | Claude Code → HeyGen | 지금 룩 사진(첫 영상 프레임이나 룩 미리보기)을 HeyGen에 올린다 | `create_asset_upload_batch` |
+| 2 | Claude Code → HeyGen | **배경 따로**: 「Keep the woman exactly as she is (face, hair, expression, outfit, pose, framing). Replace only the room behind her with …」 | `create_image` (이미지 편집 모델, 참조 이미지 = 1) |
+| 3 | Claude Code → HeyGen | **옷 따로**: 「Image 1 is the person; image 2 shows an outfit. Dress the person in image 1 in the outfit from image 2. Keep face, hair, expression, pose, framing and the whole background exactly the same.」 옷 사진은 참가자가 준 쇼핑몰 · 옷장 사진 | `create_image` (참조 = 2의 결과 + 옷 사진) |
+| 4 | Claude Code (내 컴퓨터) | 생성본은 얼굴이 조금씩 달라진다 → **원본 얼굴 안쪽(눈썹 아래~턱 위 타원)을 위치 · 크기 맞춰(템플릿 매칭) 다시 얹고 색 · 밝기 맞춤, 경계는 피부 안에서 흐리게, 고운 그레인**. 머리카락 경계 · 빛은 생성본 것이라 오려 붙인 티가 안 난다. 원본과 같은 크기로 나란히 보여 주고 「나 같아요?」 | Python(OpenCV · Pillow) |
+| 5 | Claude Code → HeyGen | 합친 사진을 올려 **내 디지털 트윈과 같은 아바타 묶음에 사진 아바타 룩으로 등록**(이름 「편 이름 · 배경 · 옷」) | `create_asset_upload_batch` → `create_photo_avatar`(`avatarGroupId` = 내 묶음) |
+| 6 | Claude Code → HeyGen | 그 룩으로 시험 7초 — `create_video_from_avatar`에 새 룩 ID + 엔진 `reference_look_id` = **처음 학습한 트윈**(손짓이 학습 영상 결로) + 손짓 지시(한 손 위주 · 손짓 사이 손 내림 · 같은 손짓 연달아 금지) | `create_video_from_avatar` |
+
+- 이렇게 만든 것은 **모두 HeyGen에 아바타(룩)로 보인다** — 배경만 바꾼 판과 옷까지 바꾼 판을 각각 등록하면 둘 다 같은 묶음의 룩으로 따로 남는다. 종류는 **사진 아바타**(사진 한 장을 움직임)이고, 처음 학습한 것만 디지털 트윈이다. 그래서 몸짓은 6번처럼 트윈을 참고로 준다.
+- 크레딧은 `create_image` · 사진 아바타 등록 · 시험 7초에 든다 — 각 도구가 알려 주는 값을 돌리기 전에 말한다.
+- 배경만이면 이 길보다 C-1(편집에서 갈기)이 더 싸고 안전하다. 옷을 바꿀 때 이 길을 쓴다.
+- `create_look_remix`는 11/30 두 번 실패했고 룩이 아니라 사진만 만든다 — 쓰지 않는다.
 
 **누가 무엇을 하나 — 한 줄씩:**
 - 옷 · 배경 그림을 **만드는 건 HeyGen**이다. Claude Code가 직접 옷을 그리지 않는다.
