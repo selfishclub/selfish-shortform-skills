@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="ko" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <!--
+      코드 효과 창고 · pastel-blur (파스텔 빛 번짐)
+      근거: 워크숍 품질 기준(여러 색·계속 움직임) + TONE.md 「우와」 층 「파스텔 번짐」.
+            HF spec의 mesh gradient · glow 기본 금지는 이 창고에서 회의 기준으로 허용한다(배경 빛이 장면의 분위기를 만드는 재료).
+      구현: canvas2D(WebGL 없음). 1/4 크기 캔버스에 살구 · 라일락 · 민트 빛 덩어리(방사형 그라디언트)를 그리고
+            한 번 더 흐리게 한 뒤 화면 크기로 키운다. 덩어리마다 시드로 정한 느린 궤도 · 크기 숨쉬기를 시간 t로만 계산한다.
+            밝은 바탕의 계단 무늬(banding)는 고운 그레인으로 가린다. 글자는 DOM + GSAP 타임라인.
+      톤(12/4): TONE.md 「우와」 표 「파스텔 번짐」 — 바탕 #f4f1ec, 세 색은 아주 옅게, 글자는 먹색 한 가지. 이 효과만 밝은 바탕.
+      참고: 21st.dev Backgrounds의 결(아주 옅은 빛 번짐 · 애플 느낌)만 따랐다. 코드는 직접 작성.
+    -->
+    <style>
+      @font-face { font-family: "Pretendard"; src: url("_lib/fonts/PretendardVariable.ttf"); font-weight: 100 900; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #f4f1ec; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #f4f1ec; font-family: "Pretendard", sans-serif; color: #161514; }
+      #fx { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; display: block; }
+      /* 모서리 작은 라벨 · 1px 선 */
+      .lbl { position: absolute; font-size: 24px; font-weight: 600; letter-spacing: 0.22em; color: #161514; opacity: 0.55; white-space: nowrap; }
+      #lbl-tl { left: 72px; top: 150px; }
+      #lbl-tr { right: 72px; top: 150px; text-align: right; }
+      #lbl-bl { left: 72px; top: 1560px; }
+      #lbl-br { right: 72px; top: 1560px; text-align: right; }
+      .rule { position: absolute; left: 72px; width: 936px; height: 1px; background: rgba(22,21,20,0.18); transform-origin: 0 50%; }
+      #rule-t { top: 206px; }
+      #rule-b { top: 1540px; }
+      /* 제목 묶음: 화면 가운데 */
+      #title-wrap { position: absolute; left: 0; top: 700px; width: 1080px; height: 520px; }
+      /* 작은 라벨: 둥근 테두리 알약 하나 */
+      #pill { position: absolute; left: 50%; top: 0; transform: translateX(-50%); height: 56px; padding: 0 28px; border: 1px solid rgba(22,21,20,0.28); border-radius: 28px;
+        font-size: 24px; font-weight: 600; letter-spacing: 0.24em; line-height: 54px; white-space: nowrap; color: #161514; }
+      #pill .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 14px; vertical-align: 3px; }
+      /* 큰 글자: 굵은 고딕 한 가지 · 자간 좁게 · 먹색 한 가지 */
+      #title { position: absolute; left: 0; top: 104px; width: 1080px; text-align: center; font-weight: 760; line-height: 1.14; letter-spacing: -0.035em; color: #161514; }
+      #title .ln { display: block; white-space: nowrap; }
+      #title .w { display: inline-block; }
+      #sub { position: absolute; left: 0; top: 462px; width: 1080px; text-align: center; font-size: 34px; font-weight: 500; color: #161514; opacity: 0.62; letter-spacing: -0.01em; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="4" data-width="1080" data-height="1920" data-fps="30">
+      <canvas id="fx" width="1080" height="1920"></canvas>
+      <div class="lbl" id="lbl-tl"></div>
+      <div class="lbl" id="lbl-tr"></div>
+      <div class="rule" id="rule-t"></div>
+      <div id="title-wrap">
+        <div id="pill"><span class="dot"></span><span id="pill-txt"></span></div>
+        <div id="title"></div>
+        <div id="sub"></div>
+      </div>
+      <div class="rule" id="rule-b"></div>
+      <div class="lbl" id="lbl-bl"></div>
+      <div class="lbl" id="lbl-br"></div>
+    </div>
+
+    <script>
+      // ───────── 참가자가 바꾸는 값 (여기만 고치면 된다) ─────────
+      window.FX = {
+        pill: "FLOWER STUDIO",                // 제목 위 작은 라벨 (대문자 영문)
+        title: ["봄을 미리", "꽂아 둘게요"],    // 줄마다 한 칸 (2줄 권장, 한 줄 6자 안팎)
+        titleSize: 138,                       // 제목 크기(px). 폭 940px을 넘으면 자동으로 줄어든다
+        sub: "꽃집 오월 · 겨울 튤립 예약",        // 제목 아래 한 줄
+        labels: ["01 / 04", "PASTEL — 2026", "CREAM · F4F1EC", "SOFT x1.0"], // 모서리 라벨
+        bg: "#f4f1ec",                        // 아주 옅은 미색 바탕
+        ink: "#161514",                       // 글자 먹색
+        // 빛 색 세 가지: 살구 · 라일락 · 민트 (아주 옅게). 색을 더 넣지 않는다
+        colors: ["#f9c4a4", "#cdb9f4", "#b4e6d2"],
+        accent: "#f2a27e",                    // 알약 라벨 점 하나(살구를 조금 짙게)
+        strength: 0.8,   // 빛 진하기 (0.4 아주 옅게 ~ 1 또렷하게)
+        size: 1.0,       // 빛 덩어리 크기 배율
+        speed: 1.0,      // 떠다니는 속도 (0.5 느림 ~ 2 빠름)
+        grain: 0.05,     // 필름 입자 (0~0.1) — 밝은 바탕의 계단 무늬를 가린다
+        seed: 512,       // 난수 씨앗 (바꾸면 빛 배치가 달라진다)
+      };
+      // ─────────────────────────────────────────────────────
+
+      const FXc = window.FX;
+      const $ = (id) => document.getElementById(id);
+      $("pill-txt").textContent = FXc.pill;
+      $("sub").textContent = FXc.sub;
+      ["lbl-tl", "lbl-tr", "lbl-bl", "lbl-br"].forEach((id, i) => ($(id).textContent = FXc.labels[i] || ""));
+      document.querySelector("#pill .dot").style.background = FXc.accent;
+      // 제목 크기: 가장 긴 줄 글자 수로 어림해 940px 안에 넣는다
+      const longest = Math.max(...FXc.title.map((l) => [...l].length));
+      $("title").style.fontSize = Math.min(FXc.titleSize, Math.floor(940 / Math.max(1, longest * 0.95))) + "px";
+      // 줄 → 낱말 단위 span (장식용 조각)
+      FXc.title.forEach((line) => {
+        const ln = document.createElement("span");
+        ln.className = "ln";
+        line.split(" ").forEach((word, i, arr) => {
+          const w = document.createElement("span");
+          w.className = "w";
+          w.textContent = word + (i < arr.length - 1 ? " " : "");
+          ln.appendChild(w);
+        });
+        $("title").appendChild(ln);
+      });
+
+      // 글자 움직임: 흐림에서 또렷하게 떠올라 딱 선다(power3.out · expo.out). 튕김 없음
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo(".lbl", { opacity: 0 }, { opacity: 0.55, duration: 0.9, ease: "power2.inOut", stagger: 0.08 }, 0.15);
+      tl.fromTo(".rule", { scaleX: 0 }, { scaleX: 1, duration: 1.4, ease: "expo.out", stagger: 0.1 }, 0.2);
+      tl.fromTo("#pill", { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.9, ease: "power3.out" }, 0.3);
+      tl.fromTo("#title .w", { y: 46, opacity: 0, filter: "blur(16px)" }, { y: 0, opacity: 1, filter: "blur(0px)", duration: 1.3, ease: "expo.out", stagger: 0.12 }, 0.45);
+      tl.fromTo("#sub", { y: 16, opacity: 0 }, { y: 0, opacity: 0.62, duration: 0.9, ease: "power3.out" }, 1.2);
+      tl.fromTo("#title-wrap", { scale: 0.99 }, { scale: 1.015, duration: 4, ease: "none" }, 0);
+      window.__timelines["main"] = tl;
+    </script>
+
+    <script>
+      // ───────── 빛 번짐 그리기 (canvas2D, 시간 t로만) ─────────
+      (function () {
+        const FX = window.FX;
+        const W = 1080, H = 1920, SW = 270, SH = 480; // 작은 캔버스(1/4)에서 그린 뒤 키운다
+        const TAU = Math.PI * 2;
+        function mulberry32(a) { return function () { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+        const clamp01 = (v) => Math.max(0, Math.min(1, v));
+        function hexToRgb(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+
+        const canvas = document.getElementById("fx");
+        const ctx = canvas.getContext("2d");
+        const a = document.createElement("canvas"); a.width = SW; a.height = SH;
+        const actx = a.getContext("2d");
+        const b = document.createElement("canvas"); b.width = SW; b.height = SH;
+        const bctx = b.getContext("2d");
+
+        // 빛 덩어리: 색마다 2개 + 아주 옅은 흰 빛 1개. 큰 덩어리가 제목 둘레를 천천히 돈다
+        const rnd = mulberry32(FX.seed);
+        const blobs = [];
+        const homes = [ // 기본 자리(작은 캔버스 좌표) — 위 · 가운데 · 아래로 고르게
+          [70, 120], [200, 330], [215, 105], [60, 360], [140, 230], [175, 440],
+        ];
+        for (let i = 0; i < 6; i++) {
+          const c = hexToRgb(FX.colors[i % 3]);
+          blobs.push({
+            c, x: homes[i][0], y: homes[i][1],
+            ax: 45 + rnd() * 45, ay: 60 + rnd() * 70,
+            fx: (0.18 + rnd() * 0.22) * (rnd() < 0.5 ? -1 : 1), fy: (0.16 + rnd() * 0.2) * (rnd() < 0.5 ? -1 : 1),
+            px: rnd() * TAU, py: rnd() * TAU,
+            r: (120 + rnd() * 70) * FX.size, rp: rnd() * TAU,
+            a: 0.75 + rnd() * 0.25,
+            delay: 0.05 * i,
+          });
+        }
+
+        // 그레인 3장(반 해상도, 위아래로 고르게 밝고 어두운 점)
+        const grains = [];
+        const grnd = mulberry32(FX.seed + 11);
+        for (let g = 0; g < 3; g++) {
+          const c = document.createElement("canvas"); c.width = W / 2; c.height = H / 2;
+          const gx = c.getContext("2d"), img = gx.createImageData(c.width, c.height);
+          for (let p = 0; p < img.data.length; p += 4) { const v = (grnd() * 255) | 0; img.data[p] = img.data[p + 1] = img.data[p + 2] = v; img.data[p + 3] = 255; }
+          gx.putImageData(img, 0, 0);
+          grains.push(c);
+        }
+
+        function renderAt(t) {
+          const tt = t * FX.speed;
+          // 1) 작은 캔버스에 빛 덩어리
+          actx.globalCompositeOperation = "source-over";
+          actx.fillStyle = FX.bg; actx.fillRect(0, 0, SW, SH);
+          for (const o of blobs) {
+            const fade = clamp01((t - o.delay) / 1.2);
+            const appear = 1 - Math.pow(1 - fade, 3);
+            const x = o.x + o.ax * Math.sin(tt * o.fx * TAU * 0.35 + o.px);
+            const y = o.y + o.ay * Math.sin(tt * o.fy * TAU * 0.35 + o.py);
+            const r = o.r * (0.9 + 0.1 * Math.sin(tt * 0.9 + o.rp)) * (0.8 + 0.2 * appear);
+            const g = actx.createRadialGradient(x, y, 0, x, y, r);
+            const al = o.a * FX.strength * appear;
+            const [R, G, B] = o.c;
+            g.addColorStop(0, `rgba(${R},${G},${B},${al})`);
+            g.addColorStop(0.45, `rgba(${R},${G},${B},${al * 0.55})`);
+            g.addColorStop(1, `rgba(${R},${G},${B},0)`);
+            actx.fillStyle = g; actx.fillRect(0, 0, SW, SH);
+          }
+          // 가운데(제목 자리)는 바탕색으로 살짝 걷어 내 글자를 또렷하게
+          const cg = actx.createRadialGradient(SW / 2, 240, 0, SW / 2, 240, 150);
+          cg.addColorStop(0, "rgba(244,241,236,0.55)"); cg.addColorStop(1, "rgba(244,241,236,0)");
+          actx.fillStyle = cg; actx.fillRect(0, 0, SW, SH);
+          // 2) 한 번 더 흐리게
+          bctx.filter = "blur(14px)";
+          bctx.drawImage(a, 0, 0);
+          bctx.filter = "none";
+          // 3) 화면 크기로 키운다
+          ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+          ctx.fillStyle = FX.bg; ctx.fillRect(0, 0, W, H);
+          ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+          // 블러 가장자리가 비치지 않게 조금 크게 그린다
+          ctx.drawImage(b, -60, -100, W + 120, H + 200);
+          // 4) 그레인(overlay, 얇게) — 계단 무늬 방지
+          ctx.globalCompositeOperation = "overlay"; ctx.globalAlpha = FX.grain;
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(grains[Math.floor(t * 30) % 3], 0, 0, W, H);
+          ctx.imageSmoothingEnabled = true;
+          ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+        }
+        window.addEventListener("hf-seek", (e) => renderAt(e.detail.time));
+        renderAt(window.__hfThreeTime || 0);
+      })();
+    </script>
+  </body>
+</html>

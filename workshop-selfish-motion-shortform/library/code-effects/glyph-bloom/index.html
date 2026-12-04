@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="ko" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <!--
+      코드 효과 창고 · glyph-bloom (글자로 된 빛나는 형체)
+      근거: 워크숍 품질 기준(입체감·여러 색·계속 움직임·역동성) + TONE.md 「우와」 층(한 색 빛이 어둠에서 퍼짐).
+            HF spec의 glow 기본 금지는 이 창고에서 회의 기준으로 허용한다(빛 번짐이 형체 안쪽 열기를 만드는 재료).
+      구현: canvas2D(WebGL 없음). 화면을 16px 칸으로 나누고, 칸마다 "형체 밀도"를 수식으로 계산한다
+            (갓 구운 빵 = 위에서 빛을 받는 둥근 돔 + 칼집 세 줄, 그 위로 김 세 줄기가 시간 t로 피어오른다).
+            밀도가 높을수록 획이 많은 글자(빵 → 0 → + → ·)를 놓고, 안쪽일수록 밝은 색(짙은 빨강 → 주황 → 연한 살구)을 준다.
+            글자 × 밝기 조합은 처음 한 번 작은 그림(아틀라스)으로 만들어 두고 drawImage로 찍는다(수천 개도 빠름).
+            처음엔 시드로 정한 순서대로 글자가 뒤섞이며 켜지고, 켜진 뒤에도 칸마다 은은히 깜빡인다. 작은 캔버스 블러로 빛 번짐.
+            모든 값은 hf-seek 시간 t와 시드(mulberry32)로만 정한다(결정적 렌더).
+      톤(12/4): TONE.md 「우와」 — 바탕 거의 검정 #070303, 빛은 빨강-주황 한 계열, 글자는 흰색 한 가지.
+      참고: ASCII 아트의 결(밀도 → 글자)만 따랐다. 코드는 직접 작성.
+    -->
+    <style>
+      @font-face { font-family: "Pretendard"; src: url("_lib/fonts/PretendardVariable.ttf"); font-weight: 100 900; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #070303; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #070303; font-family: "Pretendard", sans-serif; color: #fbf6f2; }
+      #fx { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; display: block; }
+      /* 모서리 작은 라벨 · 1px 선 */
+      .lbl { position: absolute; font-size: 24px; font-weight: 600; letter-spacing: 0.22em; color: #fbf6f2; opacity: 0.6; white-space: nowrap; }
+      #lbl-tl { left: 72px; top: 150px; }
+      #lbl-tr { right: 72px; top: 150px; text-align: right; }
+      #lbl-bl { left: 72px; top: 1700px; }
+      #lbl-br { right: 72px; top: 1700px; text-align: right; }
+      .rule { position: absolute; left: 72px; width: 936px; height: 1px; background: rgba(251,246,242,0.22); transform-origin: 0 50%; }
+      #rule-t { top: 206px; }
+      #rule-b { top: 1680px; }
+      /* 제목 묶음: 형체 아래 */
+      #title-wrap { position: absolute; left: 0; top: 1250px; width: 1080px; height: 380px; }
+      #kicker { position: absolute; left: 0; top: 0; width: 1080px; text-align: center; font-size: 26px; font-weight: 600; letter-spacing: 0.32em; color: #fbf6f2; opacity: 0.66; }
+      #kicker .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 18px; vertical-align: 3px; }
+      /* 큰 글자: 굵은 고딕 한 가지 · 자간 좁게 · 흰색 한 가지 */
+      #title { position: absolute; left: 0; top: 62px; width: 1080px; text-align: center; white-space: nowrap; font-weight: 800; line-height: 1.2; letter-spacing: -0.025em; color: #fbf6f2; overflow: hidden; padding: 0 0 12px; }
+      #title .ch { display: inline-block; }
+      #sub { position: absolute; left: 0; top: 254px; width: 1080px; text-align: center; font-size: 36px; font-weight: 500; color: #fbf6f2; opacity: 0.74; letter-spacing: -0.01em; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="4" data-width="1080" data-height="1920" data-fps="30">
+      <canvas id="fx" width="1080" height="1920"></canvas>
+      <div class="lbl" id="lbl-tl"></div>
+      <div class="lbl" id="lbl-tr"></div>
+      <div class="rule" id="rule-t"></div>
+      <div id="title-wrap">
+        <div id="kicker"><span class="dot"></span><span id="kicker-txt"></span></div>
+        <div id="title"></div>
+        <div id="sub"></div>
+      </div>
+      <div class="rule" id="rule-b"></div>
+      <div class="lbl" id="lbl-bl"></div>
+      <div class="lbl" id="lbl-br"></div>
+    </div>
+
+    <script>
+      // ───────── 참가자가 바꾸는 값 (여기만 고치면 된다) ─────────
+      window.FX = {
+        kicker: "NEIGHBORHOOD BAKERY",          // 제목 위 작은 라벨 (대문자 영문)
+        title: "김 날 때 오세요",                // 한 줄 제목 (7자 안팎 권장)
+        titleSize: 124,                          // 제목 크기(px). 폭 940px을 넘으면 자동으로 줄어든다
+        sub: "오전 11시, 동네 빵집 첫 판",         // 제목 아래 한 줄
+        labels: ["01 / 04", "GLYPH — 2026", "EMBER · 070303", "2,840 GLYPHS"], // 모서리 라벨 (오른아래는 실제 글자 수로 바뀜)
+        // 형체를 이루는 글자: 진한 → 옅은 순서 4개 (한글 · 숫자 · 기호 아무거나)
+        glyphs: ["빵", "0", "+", "·"],
+        bg: "#070303",                           // 바탕(거의 검정)
+        // 빛 색표: 어두운 → 밝은 한 계열(짙은 빨강 → 주황 → 연한 살구). 다른 색상을 섞지 않는다
+        ramp: ["#2a0604", "#5e0e07", "#a51b0d", "#e2381a", "#ff6a2a", "#ffa066", "#ffd6b5"],
+        accent: "#ff6a2a",                       // 강조 한 색(라벨 점)
+        cell: 13,        // 칸 크기(px). 작을수록 글자가 많고 촘촘하다 (12~20)
+        glow: 0.7,       // 빛 번짐 세기 (0~1)
+        flicker: 1.0,    // 깜빡임 세기 (0 없음 ~ 1.5 강하게)
+        steam: 1.0,      // 김 세기 (0이면 김 없음)
+        speed: 1.0,      // 김 · 깜빡임 속도
+        buildAt: 0.0,    // 글자가 켜지기 시작하는 시각(초)
+        buildDur: 1.3,   // 다 켜질 때까지 걸리는 시간(초)
+        grain: 0.08,     // 필름 입자 (0~0.2)
+        seed: 2026,      // 난수 씨앗
+      };
+      // ─────────────────────────────────────────────────────
+
+      const FXc = window.FX;
+      const $ = (id) => document.getElementById(id);
+      $("kicker-txt").textContent = FXc.kicker;
+      $("sub").textContent = FXc.sub;
+      ["lbl-tl", "lbl-tr", "lbl-bl", "lbl-br"].forEach((id, i) => ($(id).textContent = FXc.labels[i] || ""));
+      document.querySelector("#kicker .dot").style.background = FXc.accent;
+      const tSize = Math.min(FXc.titleSize, Math.floor(940 / Math.max(1, [...FXc.title].length * 0.96)));
+      $("title").style.fontSize = tSize + "px";
+      [...FXc.title].forEach((c) => {
+        const s = document.createElement("span");
+        s.className = "ch";
+        s.textContent = c === " " ? " " : c;
+        $("title").appendChild(s);
+      });
+
+      // 글자 움직임: 아래에서 올라와 딱 선다(expo.out). 튕김 없음
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo(".lbl", { opacity: 0 }, { opacity: 0.6, duration: 0.9, ease: "power2.inOut", stagger: 0.08 }, 0.15);
+      tl.fromTo(".rule", { scaleX: 0 }, { scaleX: 1, duration: 1.4, ease: "expo.out", stagger: 0.1 }, 0.2);
+      tl.fromTo("#kicker", { y: 18, opacity: 0 }, { y: 0, opacity: 0.66, duration: 0.8, ease: "power3.out" }, 0.9);
+      tl.fromTo("#title .ch", { yPercent: 110 }, { yPercent: 0, duration: 1.15, ease: "expo.out", stagger: 0.05 }, 1.0);
+      tl.fromTo("#sub", { y: 16, opacity: 0 }, { y: 0, opacity: 0.74, duration: 0.8, ease: "power3.out" }, 1.55);
+      tl.fromTo("#title-wrap", { scale: 0.985 }, { scale: 1.015, duration: 4, ease: "none" }, 0);
+      window.__timelines["main"] = tl;
+    </script>
+
+    <script>
+      // ───────── 글자 형체 그리기 (canvas2D, 시간 t로만) ─────────
+      (function () {
+        const FX = window.FX;
+        const W = 1080, H = 1920, C = FX.cell;
+        const COLS = Math.floor(W / C), ROWS = Math.floor(H / C);
+        const OX = (W - COLS * C) / 2, OY = (H - ROWS * C) / 2;
+        const TAU = Math.PI * 2;
+        const LV = 14; // 밝기 단계 수
+        function mulberry32(a) { return function () { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+        const clamp01 = (v) => Math.max(0, Math.min(1, v));
+        const smooth = (a, b, x) => { const k = clamp01((x - a) / (b - a)); return k * k * (3 - 2 * k); };
+        // 정수 해시 → 0~1 (칸 번호 · 시간 칸으로 결정적 난수)
+        const hash = (a, b) => { let h = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + 0x632be5ab, 0xc2b2ae35); h ^= h >>> 13; h = Math.imul(h, 0x27d4eb2d); h ^= h >>> 15; return (h >>> 0) / 4294967296; };
+
+        const canvas = document.getElementById("fx");
+        const ctx = canvas.getContext("2d");
+        const bloomCv = document.createElement("canvas"); bloomCv.width = W / 4; bloomCv.height = H / 4;
+        const bctx = bloomCv.getContext("2d");
+
+        // 칸마다 시드 값(켜지는 순서 · 깜빡임 위상)
+        const N = COLS * ROWS;
+        const rnd = mulberry32(FX.seed);
+        const ORD = new Float32Array(N), PH = new Float32Array(N), FQ = new Float32Array(N);
+        for (let i = 0; i < N; i++) { ORD[i] = rnd(); PH[i] = rnd() * TAU; FQ[i] = 1.5 + rnd() * 3.5; }
+
+        // 형체 밀도 d(0~1)와 열기 h(0~1) — 빵 돔 · 칼집 · 김 · 놓인 자리 선
+        const BX = 540, BY = 900, RX = 440, RY = 300, FLOOR = 1045;
+        const L = [-0.45, -0.65, 0.62]; const LN = Math.hypot(...L); L[0] /= LN; L[1] /= LN; L[2] /= LN;
+        const cuts = [[-180, -115], [0, -180], [180, -115]]; // 칼집 세 줄의 중심(돔 중심 기준)
+        function field(x, y, tt, out) {
+          let d = 0, h = 0;
+          // 빵 돔: 위에서 빛 받는 반구 → 밝은 쪽일수록 촘촘한 글자
+          const nx = (x - BX) / RX, ny = (y - BY) / RY;
+          const q = nx * nx + ny * ny;
+          if (q < 1 && y < FLOOR) {
+            const nz = Math.sqrt(1 - q);
+            const lit = clamp01(nx * L[0] + ny * L[1] + nz * L[2]);
+            d = 0.22 + 0.78 * lit;
+            h = 0.25 + 0.55 * nz + 0.25 * lit;
+            // 칼집: 비스듬한 짧은 홈. 홈 안은 옅게, 홈 위 가장자리는 더 뜨겁게(갈라진 속살)
+            for (const [cx, cy] of cuts) {
+              const ux = x - (BX + cx), uy = y - (BY + cy);
+              const a = 0.85; // 기울기(라디안)
+              const along = ux * Math.cos(a) + uy * Math.sin(a), across = -ux * Math.sin(a) + uy * Math.cos(a);
+              if (Math.abs(along) < 115) {
+                const k = 1 - smooth(10, 22, Math.abs(across)) ;
+                d *= 1 - 0.75 * k;
+                if (across < 0 && across > -30) h += 0.35 * (1 - Math.abs(along) / 115);
+              }
+            }
+            d *= smooth(FLOOR + 2, FLOOR - 20, y); // 바닥은 납작하게
+          }
+          // 놓인 자리 선(가는 점선)
+          if (Math.abs(y - (FLOOR + 26)) < C * 0.6 && Math.abs(x - BX) < 520) {
+            const e = 1 - Math.abs(x - BX) / 520;
+            if (0.16 * e > d) { d = 0.16 * e + 0.02; h = 0.2 * e; }
+          }
+          // 김: 세 줄기가 흔들리며 위로 피어오른다(시간 t)
+          if (FX.steam > 0 && y < BY - RY + 40 && y > 230) {
+            for (let k = 0; k < 3; k++) {
+              const x0 = BX + (k - 1) * 175 + (k === 1 ? 0 : 10);
+              const s = (BY - RY + 40 - y) / 520; // 0 아래 → 1 위
+              if (s > 1.05) continue;
+              const cx = x0 + Math.sin(s * 5.2 - tt * 1.6 + k * 2.1) * (14 + 70 * s) + Math.sin(s * 11 - tt * 2.3 + k) * 10 * s;
+              const wdt = 44 + 34 * s;
+              const r = (x - cx) / wdt;
+              const band = Math.exp(-r * r);
+              const puff = 0.65 + 0.35 * Math.sin(y * 0.035 + tt * 4.2 + k * 1.7); // 위로 흐르는 결
+              const sd = band * puff * Math.pow(1 - Math.min(1, s), 1.1) * smooth(0, 0.08, s) * 0.78 * FX.steam;
+              if (sd > d) { d = sd; h = 0.16 + 0.45 * sd; }
+            }
+          }
+          out[0] = d; out[1] = clamp01(h);
+        }
+
+        // 아틀라스: 글자 4개 × 밝기 LV단계 (폰트를 기다린 뒤 한 번 그린다)
+        function hexToRgb(hx) { const n = parseInt(hx.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+        const stops = FX.ramp.map(hexToRgb);
+        function rampAt(v) { const p = clamp01(v) * (stops.length - 1), k = Math.min(stops.length - 2, Math.floor(p)), f = p - k; return stops[k].map((c, j) => Math.round(c + (stops[k + 1][j] - c) * f)); }
+        const atlas = document.createElement("canvas"); atlas.width = C * LV; atlas.height = C * FX.glyphs.length;
+        const actx = atlas.getContext("2d");
+        let ready = false;
+        let count = 0;
+        async function build() {
+          await document.fonts.load(`700 ${Math.round(C * 0.9)}px "Pretendard"`);
+          actx.textAlign = "center"; actx.textBaseline = "middle";
+          FX.glyphs.forEach((g, gi) => {
+            // 획이 많은 한글은 살짝 작게, 기호는 굵게
+            const isHan = /[ㄱ-힝]/.test(g);
+            actx.font = `${isHan ? 700 : 800} ${Math.round(C * (isHan ? 0.86 : 0.95))}px "Pretendard"`;
+            for (let l = 0; l < LV; l++) {
+              const c = rampAt(l / (LV - 1));
+              actx.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`;
+              actx.fillText(g, l * C + C / 2, gi * C + C / 2 + 1);
+            }
+          });
+          // 형체 칸 수(밀도가 있는 칸)를 세어 오른아래 라벨에 적는다
+          const o = [0, 0];
+          for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { field(OX + c * C + C / 2, OY + r * C + C / 2, 1.5, o); if (o[0] > 0.1) count++; }
+          if (/GLYPHS/.test(FX.labels[3] || "")) document.getElementById("lbl-br").textContent = count.toLocaleString("en-US") + " GLYPHS";
+          ready = true;
+          renderAt(window.__hfThreeTime || 0);
+        }
+        window.__hf = window.__hf || {};
+        window.__hf.buildReady = window.__hf.buildReady || {};
+        window.__hf.buildReady["glyph-bloom"] = build();
+
+        // 그레인 3장
+        const grains = [];
+        const grnd = mulberry32(FX.seed + 5);
+        for (let g = 0; g < 3; g++) {
+          const c = document.createElement("canvas"); c.width = W / 2; c.height = H / 2;
+          const gx = c.getContext("2d"), img = gx.createImageData(c.width, c.height);
+          for (let p = 0; p < img.data.length; p += 4) { const v = (grnd() * 255) | 0; img.data[p] = img.data[p + 1] = img.data[p + 2] = v; img.data[p + 3] = 255; }
+          gx.putImageData(img, 0, 0);
+          grains.push(c);
+        }
+
+        const TH = [0.74, 0.5, 0.3, 0.1]; // 밀도 → 글자 문턱(빵 · 0 · + · ·)
+        const o = [0, 0];
+        function renderAt(t) {
+          ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+          ctx.fillStyle = FX.bg; ctx.fillRect(0, 0, W, H);
+          if (!ready) return;
+          const tt = t * FX.speed;
+          // 형체 뒤 아주 옅은 붉은 빛(어둠에서 나오는 빛)
+          const bp = smooth(FX.buildAt, FX.buildAt + FX.buildDur, t);
+          const g = ctx.createRadialGradient(BX, BY, 0, BX, BY, 720);
+          g.addColorStop(0, `rgba(${stops[2].join(",")},${0.22 * bp})`); g.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+          const breathe = 0.9 + 0.1 * Math.sin(tt * 1.7);
+          const scrambleTick = Math.floor(t * 15);
+          for (let r = 0; r < ROWS; r++) {
+            const y = OY + r * C + C / 2;
+            if (y < 200 || y > 1200) continue;
+            for (let c = 0; c < COLS; c++) {
+              const x = OX + c * C + C / 2;
+              field(x, y, tt, o);
+              const d = o[0];
+              if (d < TH[3]) continue;
+              const i = r * COLS + c;
+              // 켜지는 순서: 아래에서 위로 쓸리며 + 시드로 흩어짐
+              const on = FX.buildAt + (1 - y / 1200) * 0.45 * FX.buildDur + ORD[i] * 0.55 * FX.buildDur;
+              const age = t - on;
+              if (age < 0) continue;
+              let gi = d > TH[0] ? 0 : d > TH[1] ? 1 : d > TH[2] ? 2 : 3;
+              let lv = o[1];
+              if (age < 0.35) {
+                // 켜지는 순간: 글자가 몇 번 뒤섞이다 자리 잡는다(밝게 번쩍이지 않게 살짝만)
+                gi = Math.floor(hash(i, scrambleTick) * FX.glyphs.length);
+                lv = Math.min(1, lv + 0.15);
+              } else {
+                // 켜진 뒤: 칸마다 은은한 깜빡임 + 가끔 한 단계 진한 글자로 바뀜
+                const fl = Math.sin(tt * FQ[i] + PH[i]);
+                lv *= breathe * (1 - 0.18 * FX.flicker * (0.5 + 0.5 * fl));
+                if (FX.flicker > 0 && fl > 0.96 && gi > 0) { gi -= 1; lv = Math.min(1, lv + 0.12); }
+              }
+              const li = Math.max(0, Math.min(LV - 1, Math.round(lv * (LV - 1))));
+              ctx.globalAlpha = Math.min(1, age / 0.2);
+              ctx.drawImage(atlas, li * C, gi * C, C, C, x - C / 2, y - C / 2, C, C);
+            }
+          }
+          ctx.globalAlpha = 1;
+          // 빛 번짐: 작게 줄여 흐리게 → 키워서 더한다
+          bctx.clearRect(0, 0, bloomCv.width, bloomCv.height);
+          bctx.filter = "blur(8px)";
+          bctx.drawImage(canvas, 0, 0, bloomCv.width, bloomCv.height);
+          bctx.filter = "none";
+          ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = FX.glow;
+          ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+          ctx.drawImage(bloomCv, 0, 0, W, H);
+          // 그레인(overlay, 얇게)
+          ctx.globalCompositeOperation = "overlay"; ctx.globalAlpha = FX.grain;
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(grains[Math.floor(t * 30) % 3], 0, 0, W, H);
+          ctx.imageSmoothingEnabled = true;
+          ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+        }
+        window.addEventListener("hf-seek", (e) => renderAt(e.detail.time));
+        renderAt(window.__hfThreeTime || 0);
+      })();
+    </script>
+  </body>
+</html>

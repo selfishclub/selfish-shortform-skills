@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ko" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <title>editorial-mask · 에디토리얼 줄 리빌</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <script>
+      /* ==== 바꿀 수 있는 값 (참가자용) ==========================================
+         효과: 에디토리얼 줄 리빌 — 매거진 표지처럼 큰 제목이 줄마다 마스크 안에서 올라오고,
+               가는 선이 그어지고, 쪽 번호 · 작은 캡션 · 날짜 라벨이 차례로 들어온다.
+         근거: 워크숍 품질 기준(계속 움직임·역동성). 색 대신 크기 대비 · 여백 · 1px 선으로 정돈한다.
+         구현: CSS + GSAP. 줄마다 overflow:hidden 마스크 안에서 yPercent 110→0 (expo.out).
+               선은 scaleX 0→1, 작은 글자도 같은 마스크 방식. WebGL 없음.
+         출처: 직접 작성. 외부 코드 복사 없음.
+         톤: TONE.md 「종이」 — 미색 종이 바탕 · 먹색 글자 · 주홍은 제목 끝 마침표 점 하나.
+      ============================================================================ */
+      window.FX = {
+        TITLE: ["작은", "꽃집의", "겨울"],  // 큰 제목 줄(한 줄 2~4자). 마지막 줄 끝에 주홍 점이 붙는다
+        TITLE_SIZE: 260,          // 제목 글자 크기(px)
+        TITLE_WEIGHT: 800,        // 제목 굵기(100~900)
+        TITLE_TOP: 420,           // 제목 첫 줄 위치(px)
+        MASTHEAD: ["LOCAL JOURNAL", "VOL. 12"],         // 맨 위 작은 머리글(왼쪽 · 오른쪽)
+        PAGE_NO: "024",           // 쪽 번호
+        CAPTION: ["골목 끝에서 혼자 꾸리는", "작은 꽃 가게의 하루"],  // 작은 캡션(2줄)
+        DATE: "2026. 12. 04",     // 날짜 라벨
+        SIDE: "FLOWER SHOP — WINTER ISSUE", // 오른쪽 세로 라벨
+        LINE_STAGGER: 0.14,       // 제목 줄 사이 시차(초)
+        TITLE_AT: 0.2,            // 제목이 올라오기 시작하는 때(초)
+        RULE_AT: 1.05,            // 가는 선이 그어지는 때(초)
+        DETAIL_AT: 1.55,          // 쪽 번호 → 캡션 → 날짜가 들어오기 시작하는 때(초)
+        DETAIL_STAGGER: 0.28,     // 작은 글자들 사이 시차(초)
+        DOT_AT: 2.75,             // 주홍 점이 찍히는 때(초)
+      };
+    </script>
+    <style>
+      /* ==== 팔레트 「종이」 (TONE.md) — 바탕 1 + 글자 1 + 강조 1 ==== */
+      :root {
+        --bg: #efebe3;      /* 바탕 · 미색 종이 */
+        --ink: #141414;     /* 글자 · 선 · 먹색 */
+        --accent: #ff4a1c;  /* 강조 · 주홍 — 마침표 점 하나 */
+      }
+      @font-face { font-family: "Pretendard"; src: url("_lib/fonts/PretendardVariable.ttf"); font-weight: 45 930; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Pretendard", sans-serif; background: var(--bg); color: var(--ink); }
+      #page { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+      /* 마스크: 이 안에서만 글자가 보인다 */
+      .mask { position: absolute; overflow: hidden; white-space: nowrap; }
+      .mask > span { display: inline-block; }
+      /* 큰 제목 */
+      .title { left: 72px; width: 960px; letter-spacing: -0.045em; }
+      #dot { display: inline-block; border-radius: 50%; background: var(--accent); }
+      /* 작은 글자들 */
+      .label { font-size: 24px; font-weight: 600; letter-spacing: 0.22em; line-height: 34px; }
+      .rule { position: absolute; height: 1px; background: var(--ink); transform-origin: 0 50%; }
+      #page-no { font-size: 132px; font-weight: 200; letter-spacing: -0.02em; line-height: 150px; }
+      .cap { font-size: 34px; font-weight: 500; letter-spacing: -0.01em; line-height: 50px; }
+      #side { position: absolute; left: 1032px; top: 640px; white-space: nowrap; transform-origin: 0 0; }
+      /* 고운 필름 입자(종이 결) */
+      #grain { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; opacity: 0.05; pointer-events: none; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-width="1080" data-height="1920" data-duration="4" data-fps="30">
+      <div id="page" data-layout-allow-overflow></div>
+      <canvas id="grain" width="540" height="960" data-layout-ignore></canvas>
+    </div>
+    <script>
+      (function () {
+        const FX = window.FX;
+        const page = document.getElementById("page");
+        // 마스크 하나 만들기: 바깥(잘라 내는 틀) + 안(움직이는 글자)
+        function mask(id, cls, css, html) {
+          const m = document.createElement("div");
+          m.className = "mask " + (cls || ""); m.id = id;
+          Object.assign(m.style, css);
+          const inner = document.createElement("span");
+          inner.innerHTML = html;
+          m.appendChild(inner);
+          page.appendChild(m);
+          return inner;
+        }
+        function rule(id, css) {
+          const r = document.createElement("div");
+          r.className = "rule"; r.id = id; Object.assign(r.style, css);
+          page.appendChild(r); return r;
+        }
+
+        // 1) 머리글 + 맨 위 선
+        const mh = [
+          mask("mh-l", "label", { left: "72px", top: "92px" }, FX.MASTHEAD[0]),
+          mask("mh-r", "label", { right: "72px", top: "92px" }, FX.MASTHEAD[1]),
+        ];
+        const ruleTop = rule("rule-top", { left: "72px", top: "146px", width: "936px", opacity: 0.85 });
+
+        // 2) 큰 제목: 줄마다 마스크
+        const S = FX.TITLE_SIZE, LH = Math.round(S * 1.04);
+        const lines = FX.TITLE.map((t, i) => {
+          const last = i === FX.TITLE.length - 1;
+          const dot = last ? `<span id="dot" style="width:${S * 0.15}px;height:${S * 0.15}px;margin-left:${S * 0.05}px"></span>` : "";
+          return mask("title-" + i, "title", {
+            top: FX.TITLE_TOP + i * LH + "px", height: LH + "px", lineHeight: LH + "px",
+            fontSize: S + "px", fontWeight: FX.TITLE_WEIGHT,
+          }, t + dot);
+        });
+        const titleBottom = FX.TITLE_TOP + FX.TITLE.length * LH;
+
+        // 3) 제목 아래 가는 선
+        const ruleMid = rule("rule-mid", { left: "72px", top: titleBottom + 70 + "px", width: "936px" });
+        const detailTop = titleBottom + 110;
+
+        // 4) 쪽 번호 · 캡션 · 날짜
+        const pageNo = mask("page-no", "", { left: "64px", top: detailTop + "px", height: "150px" }, `<span id="page-no">${FX.PAGE_NO}</span>`);
+        const caps = FX.CAPTION.map((c, i) => mask("cap-" + i, "cap", { left: "470px", top: detailTop + 20 + i * 50 + "px", height: "50px" }, c));
+        const date = mask("date", "label", { left: "470px", top: detailTop + 150 + "px" }, FX.DATE);
+        const ruleBot = rule("rule-bot", { left: "72px", top: "1774px", width: "936px", opacity: 0.85 });
+        const foot = [
+          mask("ft-l", "label", { left: "72px", top: "1796px" }, "P. " + FX.PAGE_NO),
+          mask("ft-r", "label", { right: "72px", top: "1796px" }, "SELFISH PRESS"),
+        ];
+        // 오른쪽 세로 라벨
+        const side = document.createElement("div");
+        side.id = "side"; side.className = "label"; side.textContent = FX.SIDE;
+        side.style.opacity = 0.55;
+        page.appendChild(side);
+        gsap.set(side, { rotation: 90 });   // 위에서 아래로 읽히는 세로 라벨
+
+        // 고운 필름 입자: 시드 고정 난수로 한 번만 그린다(결정적)
+        (function () {
+          let seed = 83;
+          const G = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+          const g = document.getElementById("grain").getContext("2d");
+          const img = g.createImageData(540, 960);
+          for (let k = 0; k < img.data.length; k += 4) { const n = (G() * 255) | 0; img.data[k] = img.data[k + 1] = img.data[k + 2] = n; img.data[k + 3] = 255; }
+          g.putImageData(img, 0, 0);
+        })();
+
+        const T = 4;
+        const tl = gsap.timeline({ paused: true });
+        const up = (els, at, dur, stagger) => tl.fromTo(els, { yPercent: 110 }, { yPercent: 0, duration: dur, ease: "expo.out", stagger: stagger || 0 }, at);
+
+        // 머리글 · 맨 위 선
+        tl.fromTo(ruleTop, { scaleX: 0 }, { scaleX: 1, duration: 0.9, ease: "power3.inOut" }, 0);
+        up(mh, 0.1, 0.8, 0.08);
+        // 큰 제목: 줄마다 아래에서 올라온다
+        up(lines, FX.TITLE_AT, 1.1, FX.LINE_STAGGER);
+        // 가는 선이 왼쪽에서 그어진다
+        tl.fromTo(ruleMid, { scaleX: 0 }, { scaleX: 1, duration: 1.0, ease: "power3.inOut" }, FX.RULE_AT);
+        // 쪽 번호 → 캡션 → 날짜 차례로
+        up(pageNo, FX.DETAIL_AT, 0.9);
+        up(caps, FX.DETAIL_AT + FX.DETAIL_STAGGER, 0.8, 0.1);
+        up(date, FX.DETAIL_AT + FX.DETAIL_STAGGER * 2 + 0.1, 0.8);
+        tl.fromTo(ruleBot, { scaleX: 0 }, { scaleX: 1, duration: 1.0, ease: "power3.inOut" }, FX.DETAIL_AT + 0.2);
+        up(foot, FX.DETAIL_AT + 0.45, 0.8, 0.08);
+        tl.fromTo(side, { opacity: 0 }, { opacity: 0.55, duration: 0.8, ease: "power2.out" }, FX.DETAIL_AT + 0.6);
+        // 주홍 점: 마지막에 마침표처럼 찍힌다(튕김 없이)
+        tl.fromTo("#dot", { scale: 0 }, { scale: 1, duration: 0.5, ease: "power3.out" }, FX.DOT_AT);
+        // 페이지 전체가 아주 느리게 다가온다 — 멈춘 장면이 없게
+        tl.fromTo(page, { scale: 1.0 }, { scale: 1.025, duration: T, ease: "none", transformOrigin: "50% 40%" }, 0);
+
+        window.__timelines["main"] = tl;
+      })();
+    </script>
+  </body>
+</html>

@@ -15,25 +15,39 @@
       규칙(HF shader-compatible CSS): 장면 div마다 background-color 명시, 캡처되는 요소에 var()·transparent 금지,
             나가는 장면의 퇴장 애니메이션 금지(전환이 곧 퇴장). 장면 보이기/숨기기는 HyperShader가 관리한다.
       변형 B(gl-transitions InkBleed 이식)는 하위 폴더 inkbleed/index.html.
+      톤(12/4): TONE.md 앞 장면 「잉크」(검정 · 미색 · 노랑 점) → 뒤 장면 「종이」(미색 · 검정 · 주홍 점). 원색 바탕 · 색 빛 번짐 없음.
     -->
     <style>
       @font-face { font-family: "Pretendard"; src: url("_lib/fonts/PretendardVariable.ttf"); font-weight: 100 900; }
       * { margin: 0; padding: 0; box-sizing: border-box; }
-      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #14112b; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0b0b0c; }
       #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Pretendard", sans-serif; }
       .scene { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: hidden; }
-      /* 장면 A: 산호빛 분홍 */
-      #s1 { background-color: #ff4f6d; }
-      #s1 .glow { position: absolute; left: -200px; top: 300px; width: 1480px; height: 1480px; border-radius: 50%; background: radial-gradient(circle, rgba(255,190,120,0.75) 0%, rgba(255,190,120,0) 65%); }
-      #s1 .kick { position: absolute; left: 0; top: 700px; width: 1080px; text-align: center; font-size: 40px; font-weight: 800; letter-spacing: 0.3em; color: #3a0d1c; }
-      #s1 .ttl { position: absolute; left: 0; top: 780px; width: 1080px; text-align: center; font-size: 132px; line-height: 1.15; font-weight: 900; letter-spacing: -0.04em; color: #ffffff; white-space: nowrap; }
-      #s1 .ttl2 { top: 940px; color: #3a0d1c; }
-      /* 장면 B: 짙은 파랑 + 노랑 글자 */
-      #s2 { background-color: #2330ff; }
-      #s2 .glow { position: absolute; left: -300px; top: 900px; width: 1680px; height: 1680px; border-radius: 50%; background: radial-gradient(circle, rgba(0,224,200,0.6) 0%, rgba(0,224,200,0) 62%); }
-      #s2 .kick { position: absolute; left: 0; top: 700px; width: 1080px; text-align: center; font-size: 40px; font-weight: 800; letter-spacing: 0.3em; color: #9ff3ff; }
-      #s2 .ttl { position: absolute; left: 0; top: 780px; width: 1080px; text-align: center; font-size: 132px; line-height: 1.15; font-weight: 900; letter-spacing: -0.04em; color: #ffe14d; white-space: nowrap; }
-      #s2 .ttl2 { top: 940px; color: #ffffff; }
+      /* 공통: 모서리 작은 라벨 · 1px 선 (장면마다 글자색으로) */
+      .lbl { position: absolute; top: 150px; font-size: 24px; font-weight: 600; letter-spacing: 0.22em; white-space: nowrap; }
+      .lbl-l { left: 72px; }
+      .lbl-r { right: 72px; text-align: right; }
+      .lbl-b { top: 1560px; }
+      .rule { position: absolute; left: 72px; top: 206px; width: 936px; height: 1px; transform-origin: 0 50%; }
+      .kick { position: absolute; left: 0; top: 700px; width: 1080px; text-align: center; font-size: 26px; font-weight: 600; letter-spacing: 0.32em; }
+      .kick .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 18px; vertical-align: 2px; }
+      /* 큰 글자: 굵은 고딕 한 가지 · 자간 -0.02em · 한 색. 줄 안에서 아래에서 올라온다(가림) */
+      .ttl { position: absolute; left: 0; top: 770px; width: 1080px; text-align: center; font-size: 124px; line-height: 1.2; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; padding: 0 0 10px; }
+      .ttl2 { top: 925px; }
+      /* 장면 A 「잉크」: 검정 바탕 · 미색 글자 · 노랑 점 하나 */
+      #s1 { background-color: #0b0b0c; }
+      #s1 .glow { position: absolute; left: -200px; top: 300px; width: 1480px; height: 1480px; border-radius: 50%; background: radial-gradient(circle, rgba(242,239,232,0.15) 0%, rgba(242,239,232,0) 62%); }
+      #s1 .lbl, #s1 .kick, #s1 .ttl { color: #f2efe8; }
+      #s1 .lbl, #s1 .kick { opacity: 0.6; }
+      #s1 .rule { background-color: rgba(242,239,232,0.22); }
+      #s1 .kick .dot { background-color: #e9ed12; }
+      /* 장면 B 「종이」: 미색 바탕 · 검정 글자 · 주홍 점 하나 */
+      #s2 { background-color: #efebe3; }
+      #s2 .glow { position: absolute; left: -300px; top: 600px; width: 1680px; height: 1680px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,0.6) 0%, rgba(255,255,255,0) 62%); }
+      #s2 .lbl, #s2 .kick, #s2 .ttl { color: #141414; }
+      #s2 .lbl, #s2 .kick { opacity: 0.62; }
+      #s2 .rule { background-color: rgba(20,20,20,0.25); }
+      #s2 .kick .dot { background-color: #ff4a1c; }
       .ch { display: inline-block; }
     </style>
   </head>
@@ -41,15 +55,23 @@
     <div id="root" data-composition-id="main" data-start="0" data-duration="4" data-width="1080" data-height="1920" data-fps="30">
       <div id="s1" class="scene">
         <div class="glow"></div>
-        <div class="kick" id="a-kick">BEFORE</div>
+        <div class="lbl lbl-l">01 / 02</div>
+        <div class="lbl lbl-r">BEFORE — 2026</div>
+        <div class="rule"></div>
+        <div class="kick"><span class="dot"></span><span id="a-kick">BEFORE</span></div>
         <div class="ttl" id="a-t1">어제까지는</div>
         <div class="ttl ttl2" id="a-t2">평범한 피드</div>
+        <div class="lbl lbl-l lbl-b">INK · 0B0B0C</div>
       </div>
       <div id="s2" class="scene">
         <div class="glow"></div>
-        <div class="kick" id="b-kick">AFTER</div>
+        <div class="lbl lbl-l">02 / 02</div>
+        <div class="lbl lbl-r">AFTER — 2026</div>
+        <div class="rule"></div>
+        <div class="kick"><span class="dot"></span><span id="b-kick">AFTER</span></div>
         <div class="ttl" id="b-t1">오늘부터는</div>
         <div class="ttl ttl2" id="b-t2">셀피쉬하게</div>
+        <div class="lbl lbl-l lbl-b">PAPER · EFEBE3</div>
       </div>
     </div>
 
@@ -63,7 +85,7 @@
                                // thermal-distortion, flash-through-white, cross-warp-morph, light-leak
         at: 1.5,          // 전환 시작(초)
         dur: 0.9,         // 전환 길이(초) — 차분 0.7~1.0 / 빠름 0.3~0.5
-        accent: "#ffe14d", // 전환 가장자리 빛 색
+        accent: "#efebe3", // 전환 가장자리 빛 색 — 뒤 장면 바탕색과 같은 한 색으로(노랑 · 파랑 빛 금지)
       };
       // ───────────────────────────────
       const setText = (id, s) => { const el = document.getElementById(id); el.innerHTML = ""; [...s].forEach((c) => { const sp = document.createElement("span"); sp.className = "ch"; sp.textContent = c === " " ? " " : c; el.appendChild(sp); }); };
@@ -72,22 +94,25 @@
 
       // HyperShader가 타임라인을 만들고 장면 보이기를 관리한다. 장면 안 움직임은 돌려받은 tl에 더한다.
       const tl = HyperShader.init({
-        bgColor: "#14112b",
+        bgColor: "#0b0b0c",
         accentColor: FX.accent,
         scenes: ["s1", "s2"],
         transitions: [{ time: FX.at, shader: FX.shader, duration: FX.dur }],
       });
       // 장면 A 들어오기 (퇴장 애니메이션 없음: 전환이 퇴장)
-      tl.fromTo("#a-kick", { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "power3.out" }, 0.05);
-      tl.fromTo("#a-t1 .ch", { y: 80, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: "back.out(1.7)", stagger: 0.04 }, 0.12);
-      tl.fromTo("#a-t2 .ch", { y: 80, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: "back.out(1.7)", stagger: 0.04 }, 0.3);
-      tl.fromTo("#s1 .glow", { x: -60, scale: 0.9 }, { x: 80, scale: 1.1, duration: FX.at + FX.dur, ease: "none" }, 0);
+      // 움직임은 부드럽게 들어와 딱 선다(expo.out). 튕김 · 회전 없음
+      tl.fromTo("#s1 .rule", { scaleX: 0 }, { scaleX: 1, duration: 1.2, ease: "expo.out" }, 0.0);
+      tl.fromTo("#s1 .kick", { y: 18, opacity: 0 }, { y: 0, opacity: 0.6, duration: 0.6, ease: "power3.out" }, 0.05);
+      tl.fromTo("#a-t1 .ch", { yPercent: 110 }, { yPercent: 0, duration: 0.9, ease: "expo.out", stagger: 0.04 }, 0.12);
+      tl.fromTo("#a-t2 .ch", { yPercent: 110 }, { yPercent: 0, duration: 0.9, ease: "expo.out", stagger: 0.04 }, 0.28);
+      tl.fromTo("#s1 .glow", { x: -60, scale: 0.95 }, { x: 60, scale: 1.05, duration: FX.at + FX.dur, ease: "none" }, 0);
       // 장면 B: 전환이 시작될 때 이미 움직이고 있게(같은 시각에 들어옴)
-      tl.fromTo("#b-kick", { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "power3.out" }, FX.at + 0.2);
-      tl.fromTo("#b-t1 .ch", { y: -70, opacity: 0, rotation: -8 }, { y: 0, opacity: 1, rotation: 0, duration: 0.6, ease: "back.out(1.8)", stagger: 0.045 }, FX.at + 0.25);
-      tl.fromTo("#b-t2 .ch", { y: 90, opacity: 0, scale: 0.6 }, { y: 0, opacity: 1, scale: 1, duration: 0.6, ease: "back.out(2)", stagger: 0.05 }, FX.at + 0.45);
-      tl.fromTo("#s2 .glow", { y: 120, scale: 0.9 }, { y: -160, scale: 1.15, duration: 4 - FX.at, ease: "none" }, FX.at);
-      tl.fromTo("#b-t2", { scale: 1 }, { scale: 1.05, duration: 4 - FX.at - 1.1, ease: "sine.inOut" }, FX.at + 1.1);
+      tl.fromTo("#s2 .rule", { scaleX: 0 }, { scaleX: 1, duration: 1.2, ease: "expo.out" }, FX.at + 0.1);
+      tl.fromTo("#s2 .kick", { y: 18, opacity: 0 }, { y: 0, opacity: 0.62, duration: 0.6, ease: "power3.out" }, FX.at + 0.2);
+      tl.fromTo("#b-t1 .ch", { yPercent: 110 }, { yPercent: 0, duration: 0.9, ease: "expo.out", stagger: 0.04 }, FX.at + 0.25);
+      tl.fromTo("#b-t2 .ch", { yPercent: 110 }, { yPercent: 0, duration: 0.9, ease: "expo.out", stagger: 0.04 }, FX.at + 0.42);
+      tl.fromTo("#s2 .glow", { y: 80 }, { y: -80, duration: 4 - FX.at, ease: "none" }, FX.at);
+      tl.fromTo("#s2 .ttl", { scale: 1 }, { scale: 1.02, duration: 4 - FX.at - 1.1, ease: "power2.inOut" }, FX.at + 1.1);
       window.__timelines["main"] = tl;
     </script>
   </body>

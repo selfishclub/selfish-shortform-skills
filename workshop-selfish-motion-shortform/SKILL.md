@@ -50,7 +50,7 @@ PART 1(코어 · 기획 스킬)에서 참가자가 정한 **기획안 한 장**�
 
 ## 시뮬레이션 모드
 
-「시뮬레이션」, 「테스트로 돌려 보자」, 「수업 검증」이라고 하면 `SIM_LOG.md`에 단계마다 한 줄: 걸린 시간, 질문 수, 수정 요청 수, 막힌 곳과 원인, 쓴 대안, 렌더 시간, 한글 · 렌더 오류, 수업에 반영할 점. 매끄럽게 지나간 단계도 「막힘 없음」으로 남긴다.
+「시뮬레이션」, 「테스트로 돌려 보자」, 「수업 검증」이라고 하면 `SIM_LOG.md`에 단계마다 한 줄: 걸린 시간, 질문 수, 수정 요청 수, 막힌 곳과 원인, 쓴 대안, 렌더 시간, 한글 · 렌더 오류, 수업에 반영할 점. 매끄럽게 지나간 단계도 「막힘 없음」으로 남긴다. 질문마다 참가자가 본 질문 카드(질문 · 보기 · ★추천 · 기타)와 고른 답 · 걸린 시간 · 바뀐 파일을 `시뮬레이션/질문과-답.md`에 이어 적는다(양식 [sim-qna.md](references/sim-qna.md)). 「카드로 직접」이라고 하면 질문마다 실제 질문 카드를 띄워 강사가 참가자 역할로 고르게 한다.
 
 ## 첫 응답
 
@@ -168,4 +168,5 @@ PART 1(코어 · 기획 스킬)에서 참가자가 정한 **기획안 한 장**�
 | [library/style-words.md](library/style-words.md) | 참가자가 느낌을 말로 할 때 (→ 효과 번호) |
 | [tools-by-step.md](references/tools-by-step.md) · [setup.md](references/setup.md) | 도구 확인 · 설치 |
 | [templates.md](references/templates.md) | 단계별 파일 만들 때 |
+| [sim-qna.md](references/sim-qna.md) | 시뮬레이션 때 질문 · 답 기록 양식 |
 | [engine-interop.md](references/engine-interop.md) | Remotion 연계가 필요할 때 |

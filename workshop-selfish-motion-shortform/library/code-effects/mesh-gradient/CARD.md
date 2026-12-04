@@ -1,9 +1,9 @@
 # 흐르는 메시 그라디언트 · Flowing mesh gradient (카드 08/09)
 
-- **보이는 것**: 브랜드 색 5개가 물감처럼 섞이며 쉬지 않고 흐르는 배경(필름 입자 포함) 위에 한글 제목 한 줄이 한 자씩 서며 들어온다.
+- **보이는 것**: 남색 한 계열의 밝기 차이만으로 빛이 천처럼 접히며 천천히 흐르는 배경(얇은 그레인, 가장자리는 어둡게) 위에, 미색 한글 제목이 줄 안에서 한 자씩 올라와 딱 선다. 모서리에 작은 영문 라벨 · 1px 선 · 십자, 강조 파랑은 라벨 점과 제목 밑 짧은 선에만.
 - **장면 역할**: 배경(전 구간), 관심(첫 장면 제목 카드), 행동(마지막 CTA 배경)
 - **채우는 기준**: 여러 색 · 계속 움직임 (+ 제목 그림자로 약간의 입체감)
-- **바꿀 수 있는 값** (`index.html` 맨 위 `window.FX`): `colors`(4~5개, 최대 10), `title`/`kicker`/`sub`, `speed`(흐름 속도), `distortion`(휘어짐), `swirl`(소용돌이), `grain`(입자), `zoom`(무늬 크기)
+- **바꿀 수 있는 값** (`index.html` 맨 위 `window.FX`): `colors`(한 계열 어두운→밝은 남색 5개, 기본 `#05060f · #0a0d1c · #151c4e · #2c3a9a · #0a0d1c` — 다른 색상을 섞지 않는다), `accent`(강조 한 색, 기본 `#7c8cff`), `title`/`kicker`/`sub`, `speed`(흐름 속도, 기본 0.6), `distortion`(휘어짐, 0.7), `swirl`(소용돌이, 0.35), `grain`(입자, 0.1 얇게), `zoom`(무늬 크기, 1.5). 바탕 `#0a0d1c` · 글자 `#e8ecff`는 CSS
 - **구현 경로**: Paper Shaders `meshGradientFragmentShader` + `vertexShaderSource` 문자열만 `_lib/paper-shaders`에서 import → 직접 쓴 작은 WebGL2 마운트(1080×1920 고정, `preserveDrawingBuffer`)로 `hf-seek` 시간 t마다 `u_time = 2 + t·speed`를 넣고 그린다. 제목은 GSAP 타임라인. Paper의 `ShaderMount`는 ResizeObserver·rAF 의존이라 쓰지 않았다.
 - **렌더 시간 실측** (4초 · 120프레임, Apple M2, HF 0.9.41, `--quality looks`)
   - GPU(하드웨어): HF 표시 84.4초 (캡처 29.2초 · 인코딩 44.0초), 명령 전체 132초
@@ -16,3 +16,5 @@
   - 흰 제목은 밝은 노랑·분홍 위에서 대비가 약할 수 있다. 색을 바꾸면 제목 자리 색을 확인하고, 필요하면 `colors` 마지막에 어두운 색을 둔다.
   - 9:16 전체 화면 셰이더라 소프트웨어 렌더(도커·리눅스)에서는 느리다. 이때는 CSS radial-gradient 판(HF `mesh-gradient-bg`)으로 대체.
   - 효과 폴더의 `_lib`는 `../_lib` 바로가기다. 다른 곳으로 복사하면 `_lib` 폴더를 함께 복사한다.
+
+12/4 톤 다시 입힘 — TONE.md 「밤/잉크/종이」

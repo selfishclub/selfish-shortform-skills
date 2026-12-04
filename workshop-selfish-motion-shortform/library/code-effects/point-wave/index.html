@@ -10,6 +10,7 @@
       구현: three.js 0.181.2(MIT) Points + ShaderMaterial. 정점 셰이더에서 높이 = sin 파도 3겹(시간 t).
             카메라 위치도 t의 함수. hf-seek의 시간으로만 그린다(rAF·Clock 없음). 점 배치의 흔들림은 mulberry32 시드.
       참고: three.js 공식 예제 webgl_points_waves(MIT)의 아이디어. 코드는 직접 작성.
+      톤(12/4): TONE.md 「밤」. 점은 미색(마루) → 강조 파랑(골) 한 계열, 멀수록 하늘색에 녹으며 흐려진다. 제목 · 라벨 단정하게.
     -->
     <script type="importmap">
       { "imports": { "three": "./_lib/three/three.module.min.js" } }
@@ -17,26 +18,42 @@
     <style>
       @font-face { font-family: "Pretendard"; src: url("_lib/fonts/PretendardVariable.ttf"); font-weight: 100 900; }
       * { margin: 0; padding: 0; box-sizing: border-box; }
-      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #070616; }
-      /* 하늘: 위는 짙은 남색, 지평선 쪽은 보라빛 (안개 색과 맞춤) */
-      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Pretendard", sans-serif;
-        background: linear-gradient(180deg, #070616 0%, #120d33 34%, #2a1747 52%, #0b0820 100%); }
+      /* 톤: TONE.md 팔레트 「밤」 — 바탕 #0a0d1c · 글자 #e8ecff · 강조 #7c8cff */
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0a0d1c; }
+      /* 하늘: 같은 남색의 밝기 차이만. 지평선 쪽이 조금 밝다 (안개 색과 맞춤) */
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Pretendard", sans-serif; color: #e8ecff;
+        background: linear-gradient(180deg, #07091a 0%, #0a0d1c 34%, #141a3a 52%, #0a0d1c 100%); }
       #gl { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; display: block; }
-      #title-wrap { position: absolute; left: 0; top: 330px; width: 1080px; height: 420px; }
-      #kicker { position: absolute; left: 0; top: 0; width: 1080px; text-align: center; font-size: 36px; font-weight: 700; letter-spacing: 0.22em; color: #8fe9ff; }
-      #title { position: absolute; left: 0; top: 70px; width: 1080px; text-align: center; white-space: nowrap; font-size: 112px; line-height: 1.12; font-weight: 900; letter-spacing: -0.04em; color: #ffffff; }
+      /* 모서리 작은 라벨 · 1px 선 */
+      .lbl { position: absolute; font-size: 24px; font-weight: 600; letter-spacing: 0.22em; color: #e8ecff; opacity: 0.6; white-space: nowrap; }
+      #lbl-tl { left: 72px; top: 150px; }
+      #lbl-tr { right: 72px; top: 150px; text-align: right; }
+      #lbl-bl { left: 72px; top: 1560px; }
+      #lbl-br { right: 72px; top: 1560px; text-align: right; }
+      .rule { position: absolute; left: 72px; width: 936px; height: 1px; background: rgba(232,236,255,0.22); transform-origin: 0 50%; }
+      #rule-t { top: 206px; }
+      #title-wrap { position: absolute; left: 0; top: 380px; width: 1080px; height: 420px; }
+      #kicker { position: absolute; left: 0; top: 0; width: 1080px; text-align: center; font-size: 26px; font-weight: 600; letter-spacing: 0.32em; color: #e8ecff; opacity: 0.62; }
+      #kicker .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 18px; vertical-align: 3px; }
+      /* 큰 글자: 굵은 고딕 한 가지 · 자간 -0.02em · 한 색. 줄 안에서 아래에서 올라온다(가림) */
+      #title { position: absolute; left: 0; top: 66px; width: 1080px; text-align: center; white-space: nowrap; font-size: 108px; line-height: 1.2; font-weight: 800; letter-spacing: -0.02em; color: #e8ecff; overflow: hidden; padding: 0 0 10px; }
       #title .ch { display: inline-block; }
-      #sub { position: absolute; left: 0; top: 230px; width: 1080px; text-align: center; font-size: 44px; font-weight: 600; color: rgba(255,255,255,0.88); }
+      #sub { position: absolute; left: 0; top: 230px; width: 1080px; text-align: center; font-size: 36px; font-weight: 500; color: #e8ecff; opacity: 0.72; }
     </style>
   </head>
   <body>
     <div id="root" data-composition-id="main" data-start="0" data-duration="4" data-width="1080" data-height="1920" data-fps="30">
       <canvas id="gl" width="1080" height="1920"></canvas>
+      <div class="lbl" id="lbl-tl">01 / 05</div>
+      <div class="lbl" id="lbl-tr">POINT FIELD — 2026</div>
+      <div class="rule" id="rule-t"></div>
       <div id="title-wrap">
-        <div id="kicker">THREE.JS · POINT WAVE</div>
+        <div id="kicker"><span class="dot"></span><span id="kicker-txt">THREE.JS · POINT WAVE</span></div>
         <div id="title"></div>
         <div id="sub">점 3만 개가 파도처럼 오르내려요</div>
       </div>
+      <div class="lbl" id="lbl-bl">32,000 PTS</div>
+      <div class="lbl" id="lbl-br">NIGHT · 0A0D1C</div>
     </div>
 
     <script>
@@ -45,28 +62,32 @@
         title: "흐름이 보이는 바닥",
         kicker: "THREE.JS · POINT WAVE",
         sub: "점 3만 개가 파도처럼 오르내려요",
-        // 점 색: 골(낮은 곳) → 마루(높은 곳) 순서 4개
-        colors: ["#5b3cff", "#ff4fa3", "#ffb547", "#5ef0ff"],
-        fogColor: "#2a1747",  // 멀리 사라지는 색 (하늘 지평선 색과 맞추기)
+        // 점 색: 골(낮은 곳) → 마루(높은 곳) 순서 4개. 강조 파랑 → 미색, 한 계열 밝기 차이로만
+        colors: ["#3b4694", "#7c8cff", "#b9c2ff", "#e8ecff"],
+        accent: "#7c8cff",     // 강조 한 색 (라벨 점 하나에만)
+        fogColor: "#141a3a",  // 멀리 사라지는 색 (하늘 지평선 색 #141a3a와 맞추기)
         cols: 160, rows: 200,  // 점 개수 = cols × rows (160×200 = 3만 2천)
         waveHeight: 1.35,      // 파도 높이 (0.5 잔잔 ~ 1.8 거침)
         waveSpeed: 1.0,        // 파도 속도
-        dotSize: 2.6,          // 점 크기
+        dotSize: 2.3,          // 점 크기
         camTravel: 14,         // 4초 동안 카메라가 앞으로 가는 거리
         seed: 1121,
       };
       // ───────────────────────────────
 
-      document.getElementById("kicker").textContent = FX.kicker;
+      document.getElementById("kicker-txt").textContent = FX.kicker;
+      document.querySelector("#kicker .dot").style.background = FX.accent;
       document.getElementById("sub").textContent = FX.sub;
       const titleEl = document.getElementById("title");
       [...FX.title].forEach((c) => { const s = document.createElement("span"); s.className = "ch"; s.textContent = c === " " ? " " : c; titleEl.appendChild(s); });
 
-      // 글자 움직임 (GSAP): 한 자씩 아래에서 올라오며 흐림→선명
+      // 글자 움직임 (GSAP): 부드럽게 들어와 딱 선다(expo.out · power3.out). 튕김 없음
       const tl = gsap.timeline({ paused: true });
-      tl.fromTo("#kicker", { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: "power3.out" }, 0.3);
-      tl.fromTo("#title .ch", { y: 70, opacity: 0, filter: "blur(10px)" }, { y: 0, opacity: 1, filter: "blur(0px)", duration: 0.7, ease: "power3.out", stagger: 0.05 }, 0.45);
-      tl.fromTo("#sub", { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: "power2.out" }, 1.25);
+      tl.fromTo(".lbl", { opacity: 0 }, { opacity: 0.6, duration: 0.9, ease: "power2.inOut", stagger: 0.08 }, 0.1);
+      tl.fromTo(".rule", { scaleX: 0 }, { scaleX: 1, duration: 1.4, ease: "expo.out" }, 0.15);
+      tl.fromTo("#kicker", { y: 18, opacity: 0 }, { y: 0, opacity: 0.62, duration: 0.8, ease: "power3.out" }, 0.3);
+      tl.fromTo("#title .ch", { yPercent: 110 }, { yPercent: 0, duration: 1.1, ease: "expo.out", stagger: 0.045 }, 0.45);
+      tl.fromTo("#sub", { y: 16, opacity: 0 }, { y: 0, opacity: 0.72, duration: 0.8, ease: "power3.out" }, 1.2);
       tl.fromTo("#title-wrap", { y: 10 }, { y: -26, duration: 4, ease: "none" }, 0); // 카메라 전진과 함께 살짝 떠오름
       window.__timelines["main"] = tl;
     </script>
@@ -123,12 +144,13 @@
             vec4 mv = modelViewMatrix * vec4(p, 1.0);
             gl_Position = projectionMatrix * mv;
             float dist = -mv.z;
-            gl_PointSize = min(30.0, uSize * (260.0 / max(dist, 0.5))); // 가까우면 크게, 멀면 작게(깊이감)
+            gl_PointSize = min(24.0, uSize * (260.0 / max(dist, 0.5))); // 가까우면 크게, 멀면 작게(깊이감)
             // 높이에 따라 4색 그라디언트 (골→마루)
             float t = clamp(h / 6.0 + 0.5, 0.0, 1.0) * 3.0;
             vec3 col = t < 1.0 ? mix(uC0, uC1, t) : (t < 2.0 ? mix(uC1, uC2, t - 1.0) : mix(uC2, uC3, t - 2.0));
-            vColor = col;
-            vFog = smoothstep(18.0, 150.0, dist); // 멀수록 안개 색으로
+            // 가까운 점일수록 미색(마루색)으로, 멀어질수록 강조 파랑 → 안개로 (한 계열 밝기 차이)
+            vColor = mix(col, uC3, (1.0 - smoothstep(8.0, 34.0, dist)) * 0.7);
+            vFog = smoothstep(14.0, 120.0, dist); // 멀수록 안개 색으로
           }`,
         fragmentShader: /* glsl */ `
           uniform vec3 uFog;
@@ -139,7 +161,8 @@
             float r = length(d);
             if (r > 0.5) discard;
             float a = smoothstep(0.5, 0.28, r);
-            gl_FragColor = vec4(mix(vColor, uFog, vFog), a * (1.0 - vFog * 0.75));
+            // 멀수록 하늘색에 녹고 흐려진다(투명도도 함께 낮춤)
+          gl_FragColor = vec4(mix(vColor, uFog, vFog * 0.85), a * (1.0 - vFog * 0.92));
           }`,
       });
       const points = new THREE.Points(geo, mat);

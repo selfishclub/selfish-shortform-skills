@@ -10,67 +10,104 @@
       구현: Paper Shaders(@paper-design/shaders 0.0.82, Apache-2.0)의 meshGradient 프래그먼트 셰이더 + 정점 셰이더 문자열만 가져와
             아래 "작은 마운트"로 직접 그린다. Paper의 ShaderMount는 ResizeObserver·requestAnimationFrame에 기대므로 쓰지 않는다.
             캔버스 크기를 1080×1920으로 고정하고, hf-seek 시간 t로만 u_time을 정한다(결정적 렌더).
+      톤(12/4): TONE.md 「밤」. 여러 색 대신 남색 한 계열의 밝기 차이로만 빛이 접히며 흐른다(21st.dev Glass Fold 결). 얇은 그레인.
     -->
     <style>
       @font-face { font-family: "Pretendard"; src: url("_lib/fonts/PretendardVariable.ttf"); font-weight: 100 900; }
       * { margin: 0; padding: 0; box-sizing: border-box; }
-      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #1b1036; }
-      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #1b1036; font-family: "Pretendard", sans-serif; }
+      /* 톤: TONE.md 팔레트 「밤」 — 바탕 #0a0d1c · 글자 #e8ecff · 강조 #7c8cff(점 하나 · 가는 선만) */
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0a0d1c; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #0a0d1c; font-family: "Pretendard", sans-serif; color: #e8ecff; }
       #bg { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; display: block; }
+      /* 가장자리를 같은 남색으로 살짝 눌러 빛이 가운데 접힌 것처럼 */
+      #vignette { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; background: radial-gradient(900px 1300px at 50% 46%, rgba(10,13,28,0) 0%, rgba(10,13,28,0) 55%, rgba(10,13,28,0.72) 100%); }
+      /* 모서리 작은 라벨 · 1px 선 · 십자 */
+      .lbl { position: absolute; font-size: 24px; font-weight: 600; letter-spacing: 0.22em; color: #e8ecff; opacity: 0.6; white-space: nowrap; }
+      #lbl-tl { left: 72px; top: 150px; }
+      #lbl-tr { right: 72px; top: 150px; text-align: right; }
+      #lbl-bl { left: 72px; top: 1560px; }
+      #lbl-br { right: 72px; top: 1560px; text-align: right; }
+      .rule { position: absolute; left: 72px; width: 936px; height: 1px; background: rgba(232,236,255,0.22); transform-origin: 0 50%; }
+      #rule-t { top: 206px; }
+      #rule-b { top: 1540px; }
+      .cross { position: absolute; width: 28px; height: 28px; opacity: 0.55; }
+      .cross::before, .cross::after { content: ""; position: absolute; background: #e8ecff; }
+      .cross::before { left: 13px; top: 0; width: 1px; height: 28px; }
+      .cross::after { left: 0; top: 13px; width: 28px; height: 1px; }
+      #cross-l { left: 58px; top: 878px; }
+      #cross-r { right: 58px; top: 878px; }
       /* 제목 묶음: 화면 가운데보다 살짝 위(쇼츠 UI 안전영역 안) */
-      #title-wrap { position: absolute; left: 0; top: 760px; width: 1080px; height: 400px; perspective: 1200px; }
-      #kicker { position: absolute; left: 0; top: 0; width: 1080px; text-align: center; font-size: 40px; font-weight: 700; letter-spacing: 0.24em; color: rgba(255,255,255,0.92); }
-      #title { position: absolute; left: 0; top: 80px; width: 1080px; text-align: center; white-space: nowrap; font-size: 116px; line-height: 1.1; font-weight: 900; letter-spacing: -0.04em; color: #ffffff; transform-style: preserve-3d; }
-      /* 글자 한 자씩 들어오는 단위. 그림자 여러 겹으로 살짝 떠 있는 느낌(입체감) */
-      #title .ch { display: inline-block; text-shadow: 0 6px 0 rgba(40,10,80,0.35), 0 18px 40px rgba(20,0,60,0.45); }
-      #sub { position: absolute; left: 0; top: 270px; width: 1080px; text-align: center; font-size: 46px; font-weight: 600; color: rgba(255,255,255,0.95); letter-spacing: -0.01em; }
+      #title-wrap { position: absolute; left: 0; top: 760px; width: 1080px; height: 400px; }
+      #kicker { position: absolute; left: 0; top: 0; width: 1080px; text-align: center; font-size: 26px; font-weight: 600; letter-spacing: 0.32em; color: #e8ecff; opacity: 0.62; }
+      #kicker .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 18px; vertical-align: 3px; }
+      /* 큰 글자: 굵은 고딕 한 가지 · 자간 살짝 좁게 · 한 색. 줄 안에서 아래에서 올라오게(가림) */
+      #title { position: absolute; left: 0; top: 72px; width: 1080px; text-align: center; white-space: nowrap; font-size: 112px; line-height: 1.2; font-weight: 800; letter-spacing: -0.02em; color: #e8ecff; overflow: hidden; padding: 0 0 10px; }
+      #title .ch { display: inline-block; }
+      #line { position: absolute; left: 470px; top: 236px; width: 140px; height: 2px; transform-origin: 50% 50%; }
+      #sub { position: absolute; left: 0; top: 272px; width: 1080px; text-align: center; font-size: 36px; font-weight: 500; color: #e8ecff; opacity: 0.72; letter-spacing: -0.01em; }
     </style>
   </head>
   <body>
     <div id="root" data-composition-id="main" data-start="0" data-duration="4" data-width="1080" data-height="1920" data-fps="30">
       <canvas id="bg" width="1080" height="1920"></canvas>
+      <div id="vignette"></div>
+      <div class="lbl" id="lbl-tl">01 / 05</div>
+      <div class="lbl" id="lbl-tr">MESH — 2026</div>
+      <div class="rule" id="rule-t"></div>
+      <div class="cross" id="cross-l"></div>
+      <div class="cross" id="cross-r"></div>
       <div id="title-wrap">
-        <div id="kicker">SELFISH MOTION</div>
+        <div id="kicker"><span class="dot"></span><span id="kicker-txt">SELFISH MOTION</span></div>
         <div id="title"></div>
-        <div id="sub">색이 쉬지 않고 흐르는 배경</div>
+        <div id="line"></div>
+        <div id="sub">한 색의 빛이 접히며 흐르는 배경</div>
       </div>
+      <div class="rule" id="rule-b"></div>
+      <div class="lbl" id="lbl-bl">NIGHT · 0A0D1C</div>
+      <div class="lbl" id="lbl-br">SPEED x0.6</div>
     </div>
 
     <script>
       // ───────── 참가자가 바꾸는 값 (여기만 고치면 된다) ─────────
       window.FX = {
-        // 브랜드 색 4~5개 (위에서부터 섞이는 순서)
-        colors: ["#ff5fa2", "#ffb347", "#7c5cff", "#2ad4c9", "#1b1036"],
-        title: "색이 흐르는 첫 장면", // 한 줄 제목 (9자 안팎 권장)
-        kicker: "SELFISH MOTION",       // 제목 위 작은 글자
-        sub: "색이 쉬지 않고 흐르는 배경", // 제목 아래 한 줄
-        speed: 0.9,      // 흐르는 속도 (0.3 느림 ~ 2 빠름)
-        distortion: 0.85, // 물감이 휘는 정도 (0~1)
-        swirl: 0.55,     // 소용돌이 정도 (0~1)
-        grain: 0.22,     // 필름 입자 (0~0.5) — H.264 띠(banding)를 가려 준다
-        zoom: 1.25,      // 무늬 크기 (클수록 덩어리가 큼)
+        // 한 계열 색 4~5개 (어두운 → 밝은 남색). 밝기 차이로만 빛이 접히게 — 다른 색상을 섞지 않는다
+        colors: ["#05060f", "#0a0d1c", "#151c4e", "#2c3a9a", "#0a0d1c"],
+        accent: "#7c8cff",            // 강조 한 색 (라벨 점 · 제목 밑 가는 선에만)
+        title: "한 색으로 흐르는 밤", // 한 줄 제목 (9자 안팎 권장)
+        kicker: "SELFISH MOTION",       // 제목 위 작은 라벨 (대문자 영문)
+        sub: "한 색의 빛이 접히며 흐르는 배경", // 제목 아래 한 줄
+        speed: 0.6,      // 흐르는 속도 (0.3 느림 ~ 2 빠름)
+        distortion: 0.7, // 빛이 휘는 정도 (0~1)
+        swirl: 0.35,     // 소용돌이 정도 (0~1) — 낮을수록 천처럼 접힌다
+        grain: 0.1,      // 필름 입자 (0~0.5) — 얇게. H.264 띠(banding)를 가려 준다
+        zoom: 1.5,       // 무늬 크기 (클수록 덩어리가 큼)
       };
       // ─────────────────────────────────────────────────────
 
-      document.getElementById("kicker").textContent = FX.kicker;
+      document.getElementById("kicker-txt").textContent = FX.kicker;
       document.getElementById("sub").textContent = FX.sub;
+      document.querySelector("#kicker .dot").style.background = FX.accent;
+      document.getElementById("line").style.background = FX.accent;
+      document.getElementById("lbl-br").textContent = "SPEED x" + FX.speed;
       // 제목을 글자 단위 span으로 나눈다 (스크립트로 만든 건 타이밍 요소가 아니라 장식용 글자 조각)
       const titleEl = document.getElementById("title");
       [...FX.title].forEach((c) => {
         const s = document.createElement("span");
         s.className = "ch";
-        s.textContent = c === " " ? " " : c;
+        s.textContent = c === " " ? "\u00a0" : c;
         titleEl.appendChild(s);
       });
 
-      // 글자 움직임: 한 자씩 뒤에서 앞으로 서며 들어오고, 끝까지 아주 천천히 다가온다(계속 움직임)
+      // 글자 움직임: 부드럽게 들어와 딱 선다(expo.out). 튕김 없음. 끝까지 아주 천천히 다가온다(계속 움직임)
       const tl = gsap.timeline({ paused: true });
-      tl.fromTo("#kicker", { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: "power3.out" }, 0.25);
-      tl.fromTo("#title .ch",
-        { y: 90, rotationX: -75, opacity: 0, transformOrigin: "50% 100%" },
-        { y: 0, rotationX: 0, opacity: 1, duration: 0.8, ease: "back.out(1.6)", stagger: 0.06 }, 0.4);
-      tl.fromTo("#sub", { y: 26, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: "power2.out" }, 1.2);
-      tl.fromTo("#title-wrap", { scale: 0.97 }, { scale: 1.04, duration: 4, ease: "none" }, 0);
+      tl.fromTo(".lbl", { opacity: 0 }, { opacity: 0.6, duration: 0.9, ease: "power2.inOut", stagger: 0.08 }, 0.1);
+      tl.fromTo(".rule", { scaleX: 0 }, { scaleX: 1, duration: 1.4, ease: "expo.out", stagger: 0.1 }, 0.15);
+      tl.fromTo(".cross", { opacity: 0, rotation: -45 }, { opacity: 0.55, rotation: 0, duration: 1.0, ease: "power3.out" }, 0.3);
+      tl.fromTo("#kicker", { y: 18, opacity: 0 }, { y: 0, opacity: 0.62, duration: 0.8, ease: "power3.out" }, 0.3);
+      tl.fromTo("#title .ch", { yPercent: 110 }, { yPercent: 0, duration: 1.1, ease: "expo.out", stagger: 0.045 }, 0.45);
+      tl.fromTo("#line", { scaleX: 0 }, { scaleX: 1, duration: 1.0, ease: "expo.out" }, 1.05);
+      tl.fromTo("#sub", { y: 16, opacity: 0 }, { y: 0, opacity: 0.72, duration: 0.8, ease: "power3.out" }, 1.15);
+      tl.fromTo("#title-wrap", { scale: 0.985 }, { scale: 1.02, duration: 4, ease: "none" }, 0);
       window.__timelines["main"] = tl;
     </script>
 

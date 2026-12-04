@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="ko" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <!--
+      코드 효과 창고 · glass-fold (한 색 유리 접힘)
+      근거: 워크숍 품질 기준(입체감·여러 색·계속 움직임) + TONE.md 「우와」 층 「한 색 유리」.
+            HF spec의 glow 기본 금지는 이 창고에서 회의 기준으로 허용한다(빛 번짐이 유리 질감을 만드는 재료).
+      구현: canvas2D(WebGL 없음). 유리판 한 장 = 화면을 비스듬히 가로지르는 띠. 띠 중심선은 물결, 띠는 길이 방향으로
+            비틀려(twist) 폭이 cos(θ)만큼 줄었다 뒤집히며 비단처럼 접힌다. 마디마다 비틀린 각도로 밝기를 정해
+            (정면=은은, 빛 각도=반사 띠, 옆면=가장자리 반사선) 파랑 한 계열 색표에서 색을 고른다.
+            판마다 따로 그린 뒤 screen으로 겹쳐 유리처럼 비치게 하고, 작은 캔버스 블러로 빛 번짐 + 그레인.
+            모든 값은 hf-seek 시간 t와 시드(mulberry32)로만 정한다(결정적 렌더).
+      톤(12/4): TONE.md 「우와」 표 「한 색 유리」 — 바탕 #04081a, 빛 #1d3fd1 → #9fb6ff, 글자 흰색 한 가지.
+      참고: 21st.dev 「Glass Fold」의 결(한 색 · 접힌 유리)만 따랐다. 코드는 직접 작성.
+    -->
+    <style>
+      @font-face { font-family: "Pretendard"; src: url("_lib/fonts/PretendardVariable.ttf"); font-weight: 100 900; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #04081a; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #04081a; font-family: "Pretendard", sans-serif; color: #f4f6ff; }
+      #fx { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; display: block; }
+      /* 제목 뒤를 바탕색으로 살짝 눌러 대비를 지킨다(흰 글자 대비 4.5 이상) */
+      #scrim { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px;
+        background: radial-gradient(640px 330px at 50% 960px, rgba(4,8,26,0.78) 0%, rgba(4,8,26,0.55) 45%, rgba(4,8,26,0) 100%); }
+      /* 모서리 작은 라벨 · 1px 선 · 십자 */
+      .lbl { position: absolute; font-size: 24px; font-weight: 600; letter-spacing: 0.22em; color: #f4f6ff; opacity: 0.6; white-space: nowrap; }
+      #lbl-tl { left: 72px; top: 150px; }
+      #lbl-tr { right: 72px; top: 150px; text-align: right; }
+      #lbl-bl { left: 72px; top: 1560px; }
+      #lbl-br { right: 72px; top: 1560px; text-align: right; }
+      .rule { position: absolute; left: 72px; width: 936px; height: 1px; background: rgba(244,246,255,0.24); transform-origin: 0 50%; }
+      #rule-t { top: 206px; }
+      #rule-b { top: 1540px; }
+      /* 제목 묶음: 화면 가운데(쇼츠 UI 안전영역 안) */
+      #title-wrap { position: absolute; left: 0; top: 800px; width: 1080px; height: 360px; }
+      #kicker { position: absolute; left: 0; top: 0; width: 1080px; text-align: center; font-size: 26px; font-weight: 600; letter-spacing: 0.32em; color: #f4f6ff; opacity: 0.66; }
+      #kicker .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 18px; vertical-align: 3px; }
+      /* 큰 글자: 굵은 고딕 한 가지 · 자간 살짝 좁게 · 흰색 한 가지 */
+      #title { position: absolute; left: 0; top: 64px; width: 1080px; text-align: center; white-space: nowrap; font-weight: 800; line-height: 1.2; letter-spacing: -0.02em; color: #f4f6ff; overflow: hidden; padding: 0 0 12px; }
+      #title .ch { display: inline-block; }
+      #line { position: absolute; left: 480px; top: 228px; width: 120px; height: 2px; transform-origin: 50% 50%; }
+      #sub { position: absolute; left: 0; top: 262px; width: 1080px; text-align: center; font-size: 36px; font-weight: 500; color: #f4f6ff; opacity: 0.78; letter-spacing: -0.01em; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="4" data-width="1080" data-height="1920" data-fps="30">
+      <canvas id="fx" width="1080" height="1920"></canvas>
+      <div id="scrim"></div>
+      <div class="lbl" id="lbl-tl"></div>
+      <div class="lbl" id="lbl-tr"></div>
+      <div class="rule" id="rule-t"></div>
+      <div id="title-wrap">
+        <div id="kicker"><span class="dot"></span><span id="kicker-txt"></span></div>
+        <div id="title"></div>
+        <div id="line"></div>
+        <div id="sub"></div>
+      </div>
+      <div class="rule" id="rule-b"></div>
+      <div class="lbl" id="lbl-bl"></div>
+      <div class="lbl" id="lbl-br"></div>
+    </div>
+
+    <script>
+      // ───────── 참가자가 바꾸는 값 (여기만 고치면 된다) ─────────
+      window.FX = {
+        kicker: "PERFUME ATELIER",          // 제목 위 작은 라벨 (대문자 영문)
+        title: "겨울밤, 푸른 향",            // 한 줄 제목 (8자 안팎 권장)
+        titleSize: 112,                      // 제목 크기(px). 폭 940px을 넘으면 자동으로 줄어든다
+        sub: "1인 향수 공방 · 12월 신작",    // 제목 아래 한 줄
+        labels: ["01 / 04", "GLASS — 2026", "NAVY · 04081A", "FOLD x1.0"], // 모서리 라벨(왼위 · 오른위 · 왼아래 · 오른아래)
+        bg: "#04081a",                       // 바탕(거의 검정 남색)
+        // 유리 색표: 어두운 → 밝은 파랑 한 계열. 다른 색상을 섞지 않는다
+        ramp: ["#04081a", "#0a1650", "#1d3fd1", "#4d6cf0", "#9fb6ff", "#eef2ff"],
+        accent: "#9fb6ff",                   // 강조 한 색(라벨 점 · 제목 밑 짧은 선)
+        sheets: 7,        // 유리판 수 (4~9)
+        sheetWidth: 1.0,  // 판 너비 배율 (0.6 가늘게 ~ 1.5 넓게)
+        twist: 1.0,       // 접히는 횟수 배율 (0.5 완만 ~ 1.6 자주)
+        speed: 1.0,       // 움직임 속도 (0.5 느림 ~ 2 빠름)
+        glow: 0.5,        // 빛 번짐 세기 (0~1)
+        edge: 1.0,        // 가장자리 반사선 세기 (0~1.5)
+        grain: 0.1,       // 필름 입자 (0~0.2) — 계단 무늬를 가린다
+        seed: 4081,       // 난수 씨앗 (바꾸면 판 배치가 달라진다)
+      };
+      // ─────────────────────────────────────────────────────
+
+      const FXc = window.FX;
+      const $ = (id) => document.getElementById(id);
+      $("kicker-txt").textContent = FXc.kicker;
+      $("sub").textContent = FXc.sub;
+      ["lbl-tl", "lbl-tr", "lbl-bl", "lbl-br"].forEach((id, i) => ($(id).textContent = FXc.labels[i] || ""));
+      document.querySelector("#kicker .dot").style.background = FXc.accent;
+      $("line").style.background = FXc.accent;
+      // 제목 크기: 글자 수로 대략 폭을 어림해 940px 안에 넣는다
+      const tSize = Math.min(FXc.titleSize, Math.floor(940 / Math.max(1, [...FXc.title].length * 0.96)));
+      $("title").style.fontSize = tSize + "px";
+      // 제목을 글자 단위 span으로 나눈다 (장식용 글자 조각)
+      [...FXc.title].forEach((c) => {
+        const s = document.createElement("span");
+        s.className = "ch";
+        s.textContent = c === " " ? " " : c;
+        $("title").appendChild(s);
+      });
+
+      // 글자 움직임: 흐림에서 또렷하게 올라와 딱 선다(expo.out). 튕김 없음
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo(".lbl", { opacity: 0 }, { opacity: 0.6, duration: 0.9, ease: "power2.inOut", stagger: 0.08 }, 0.15);
+      tl.fromTo(".rule", { scaleX: 0 }, { scaleX: 1, duration: 1.4, ease: "expo.out", stagger: 0.1 }, 0.2);
+      tl.fromTo("#scrim", { opacity: 0 }, { opacity: 1, duration: 1.2, ease: "power2.inOut" }, 0.3);
+      tl.fromTo("#kicker", { y: 18, opacity: 0 }, { y: 0, opacity: 0.66, duration: 0.8, ease: "power3.out" }, 0.55);
+      tl.fromTo("#title .ch", { yPercent: 110, filter: "blur(10px)" }, { yPercent: 0, filter: "blur(0px)", duration: 1.2, ease: "expo.out", stagger: 0.05 }, 0.7);
+      tl.fromTo("#line", { scaleX: 0 }, { scaleX: 1, duration: 1.0, ease: "expo.out" }, 1.3);
+      tl.fromTo("#sub", { y: 16, opacity: 0 }, { y: 0, opacity: 0.78, duration: 0.8, ease: "power3.out" }, 1.4);
+      tl.fromTo("#title-wrap", { scale: 0.985 }, { scale: 1.02, duration: 4, ease: "none" }, 0);
+      window.__timelines["main"] = tl;
+    </script>
+
+    <script>
+      // ───────── 유리판 그리기 (canvas2D, 시간 t로만) ─────────
+      (function () {
+        const FX = window.FX;
+        const W = 1080, H = 1920, SEG = 420;
+        const TAU = Math.PI * 2;
+        // 시드 난수 (mulberry32)
+        function mulberry32(a) { return function () { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+        const clamp01 = (v) => Math.max(0, Math.min(1, v));
+        const easeOutCubic = (x) => 1 - Math.pow(1 - x, 3);
+
+        const canvas = document.getElementById("fx");
+        const ctx = canvas.getContext("2d");
+        // 판 하나를 따로 그릴 캔버스(겹침을 screen으로 섞기 위해)
+        const sheetCv = document.createElement("canvas"); sheetCv.width = W; sheetCv.height = H;
+        const sctx = sheetCv.getContext("2d");
+        // 빛 번짐용 작은 캔버스(1/4 크기에서 흐리게 → 키워서 더함)
+        const bloomCv = document.createElement("canvas"); bloomCv.width = W / 4; bloomCv.height = H / 4;
+        const bctx = bloomCv.getContext("2d");
+
+        // 색표 256단계 미리 만들기 (한 계열 색 사이를 부드럽게)
+        function hexToRgb(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+        const stops = FX.ramp.map(hexToRgb);
+        const LUT = [];
+        for (let i = 0; i < 256; i++) {
+          const p = (i / 255) * (stops.length - 1), k = Math.min(stops.length - 2, Math.floor(p)), f = p - k;
+          const c = stops[k].map((v, j) => Math.round(v + (stops[k + 1][j] - v) * f));
+          LUT.push(`rgb(${c[0]},${c[1]},${c[2]})`);
+        }
+        const col = (v) => LUT[Math.round(clamp01(v) * 255)];
+
+        // 판 배치 (시드로 한 번만)
+        const rnd = mulberry32(FX.seed);
+        const sheets = [];
+        const n = Math.max(1, FX.sheets);
+        for (let i = 0; i < n; i++) {
+          const k = n === 1 ? 0.5 : i / (n - 1);
+          const ang = -0.6 + (rnd() - 0.5) * 0.4;          // 왼아래 → 오른위로 비스듬히
+          sheets.push({
+            cx: 540 + (rnd() - 0.5) * 260,
+            cy: 120 + ((k * 0.83 + 0.37 * ((i * 3) % n) / n) % 1) * 1680, // 세로로 고르게 섞어 둔다
+            dx: Math.cos(ang), dy: Math.sin(ang),
+            len: 2800,
+            amp: 60 + rnd() * 150, freq: 0.5 + rnd() * 0.7, ph: rnd() * TAU, wsp: 0.2 + rnd() * 0.25,
+            w: (190 + rnd() * 230) * FX.sheetWidth,
+            tw: (0.55 + rnd() * 0.9) * FX.twist * TAU, th0: rnd() * TAU, tsp: (0.22 + rnd() * 0.3) * (rnd() < 0.5 ? -1 : 1),
+            alpha: 0.6 + rnd() * 0.3,
+            delay: i * 0.035 + rnd() * 0.08,
+          });
+        }
+        // 빛이 생겨 퍼지는 한 곳(오른쪽 위)
+        const LX = 760, LY = 560;
+        // 제목 자리(가운데)는 빛을 눌러 흰 글자 대비를 지킨다
+        const posLight = (x, y) => (0.45 + 0.7 * Math.exp(-((x - LX) * (x - LX) + (y - LY) * (y - LY)) / (2 * 720 * 720)))
+          * (1 - 0.6 * Math.exp(-((x - 540) * (x - 540)) / (2 * 460 * 460) - ((y - 960) * (y - 960)) / (2 * 230 * 230)));
+
+        // 그레인: 시드 노이즈 3장(반 해상도) — 프레임 번호로 고른다
+        const grains = [];
+        const grnd = mulberry32(FX.seed + 7);
+        for (let g = 0; g < 3; g++) {
+          const c = document.createElement("canvas"); c.width = W / 2; c.height = H / 2;
+          const gx = c.getContext("2d"), img = gx.createImageData(c.width, c.height);
+          for (let p = 0; p < img.data.length; p += 4) { const v = (grnd() * 255) | 0; img.data[p] = img.data[p + 1] = img.data[p + 2] = v; img.data[p + 3] = 255; }
+          gx.putImageData(img, 0, 0);
+          grains.push(c);
+        }
+
+        // 마디 계산용 버퍼
+        const PX = new Float32Array(SEG + 1), PY = new Float32Array(SEG + 1);
+        const E1x = new Float32Array(SEG + 1), E1y = new Float32Array(SEG + 1), E2x = new Float32Array(SEG + 1), E2y = new Float32Array(SEG + 1);
+        const SH = new Float32Array(SEG + 1), ED = new Float32Array(SEG + 1);
+
+        function drawSheet(s, t) {
+          const reveal = easeOutCubic(clamp01((t - s.delay) / 1.4)); // 왼아래에서 펼쳐지며 들어온다
+          if (reveal <= 0) return;
+          const last = Math.max(2, Math.floor(SEG * reveal));
+          const nx = -s.dy, ny = s.dx;
+          const tt = t * FX.speed;
+          for (let j = 0; j <= SEG; j++) {
+            const u = j / SEG - 0.5;
+            const off = s.amp * Math.sin(s.freq * TAU * u + s.ph + tt * s.wsp * TAU * 0.25);
+            PX[j] = s.cx + s.dx * u * s.len + nx * off;
+            PY[j] = s.cy + s.dy * u * s.len + ny * off;
+          }
+          for (let j = 0; j <= SEG; j++) {
+            // 중심선의 접선 → 수직 방향
+            const a = Math.max(0, j - 1), b = Math.min(SEG, j + 1);
+            let tx = PX[b] - PX[a], ty = PY[b] - PY[a];
+            const L = Math.hypot(tx, ty) || 1; tx /= L; ty /= L;
+            const th = s.th0 + s.tw * (j / SEG) + tt * s.tsp;
+            const c = Math.cos(th);
+            const h = (s.w / 2) * c;
+            E1x[j] = PX[j] - ty * h; E1y[j] = PY[j] + tx * h;
+            E2x[j] = PX[j] + ty * h; E2y[j] = PY[j] - tx * h;
+            // 밝기: 정면은 은은하게, 비틀린 각이 빛 각도에 오면 반사 띠
+            let m = ((th % Math.PI) + Math.PI) % Math.PI;           // 앞뒤 같은 각
+            let d = m - 0.95; if (d > Math.PI / 2) d -= Math.PI; if (d < -Math.PI / 2) d += Math.PI;
+            const spec = Math.exp(-(d * d) / (2 * 0.26 * 0.26));
+            const sheen = Math.exp(-(d * d) / (2 * 0.55 * 0.55));
+            const facing = Math.abs(c);
+            const pl = posLight(PX[j], PY[j]);
+            SH[j] = Math.min(0.82, (0.16 + 0.2 * facing * (c >= 0 ? 1 : 0.7) + 0.2 * sheen + 0.46 * spec) * pl);
+            // 가장자리: 반사 띠 + 옆으로 설 때(접힌 선) 밝게
+            ED[j] = clamp01((0.22 + 0.85 * spec + 0.7 * Math.pow(1 - facing, 4)) * pl) * FX.edge;
+          }
+          // 판 몸통: 마디마다 사각형 한 장(이음새는 같은 색 선으로 덮는다)
+          sctx.clearRect(0, 0, W, H);
+          sctx.lineWidth = 1.2; sctx.lineJoin = "round";
+          for (let j = 0; j < last; j++) {
+            const c = col(0.5 * (SH[j] + SH[j + 1]));
+            // 펼쳐지는 끝은 부드럽게 사라진다(잘린 조각처럼 보이지 않게)
+            const ta = reveal >= 1 ? 1 : clamp01((last - j) / 40);
+            sctx.globalAlpha = ta;
+            sctx.fillStyle = c; sctx.strokeStyle = c;
+            sctx.beginPath();
+            sctx.moveTo(E1x[j], E1y[j]); sctx.lineTo(E1x[j + 1], E1y[j + 1]);
+            sctx.lineTo(E2x[j + 1], E2y[j + 1]); sctx.lineTo(E2x[j], E2y[j]);
+            sctx.closePath(); sctx.fill();
+            if (ta >= 1) sctx.stroke(); // 반투명 끝에서는 선을 겹치지 않는다(줄무늬 방지)
+          }
+          sctx.globalAlpha = 1;
+          // 판을 유리처럼 겹친다(screen: 겹친 곳이 더 밝아진다)
+          const fade = clamp01((t - s.delay) / 0.5);
+          ctx.globalCompositeOperation = "screen";
+          ctx.globalAlpha = s.alpha * fade;
+          ctx.drawImage(sheetCv, 0, 0);
+          // 가장자리 반사선(더하기 빛)
+          ctx.globalCompositeOperation = "lighter";
+          ctx.lineWidth = 1.8; ctx.lineCap = "round";
+          for (const [ex, ey] of [[E1x, E1y], [E2x, E2y]]) {
+            for (let j = 0; j < last; j++) {
+              const e = 0.5 * (ED[j] + ED[j + 1]);
+              if (e < 0.05) continue;
+              ctx.globalAlpha = Math.min(1, e) * fade * (reveal >= 1 ? 1 : clamp01((last - j) / 40));
+              ctx.strokeStyle = col(0.55 + 0.45 * e);
+              ctx.beginPath(); ctx.moveTo(ex[j], ey[j]); ctx.lineTo(ex[j + 1], ey[j + 1]); ctx.stroke();
+            }
+          }
+          ctx.globalCompositeOperation = "source-over";
+          ctx.globalAlpha = 1;
+        }
+
+        function renderAt(t) {
+          ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+          ctx.fillStyle = FX.bg; ctx.fillRect(0, 0, W, H);
+          // 어둠 속 한 곳의 은은한 빛
+          const g = ctx.createRadialGradient(LX, LY, 0, LX, LY, 1100);
+          g.addColorStop(0, FX.ramp[1]); g.addColorStop(1, FX.bg);
+          ctx.globalAlpha = 0.55; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
+          for (const s of sheets) drawSheet(s, t);
+          // 빛 번짐: 작게 줄여 흐리게(어두운 곳은 눌러서 밝은 곳만) → 키워서 더한다
+          bctx.clearRect(0, 0, bloomCv.width, bloomCv.height);
+          bctx.filter = "blur(9px) contrast(1.4) brightness(0.85)";
+          bctx.drawImage(canvas, 0, 0, bloomCv.width, bloomCv.height);
+          bctx.filter = "none";
+          ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = FX.glow;
+          ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+          ctx.drawImage(bloomCv, 0, 0, W, H);
+          // 가장자리를 바탕색으로 눌러 빛이 가운데서 퍼지게
+          ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+          const v = ctx.createRadialGradient(540, 900, 500, 540, 900, 1250);
+          v.addColorStop(0, "rgba(4,8,26,0)"); v.addColorStop(1, "rgba(4,8,26,0.7)");
+          ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+          // 그레인(overlay, 얇게)
+          ctx.globalCompositeOperation = "overlay"; ctx.globalAlpha = FX.grain;
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(grains[Math.floor(t * 30) % 3], 0, 0, W, H);
+          ctx.imageSmoothingEnabled = true;
+          ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+        }
+        window.addEventListener("hf-seek", (e) => renderAt(e.detail.time));
+        renderAt(window.__hfThreeTime || 0);
+      })();
+    </script>
+  </body>
+</html>

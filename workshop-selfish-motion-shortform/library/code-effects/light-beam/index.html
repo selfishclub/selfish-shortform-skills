@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="ko" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <!--
+      코드 효과 창고 · light-beam (청록 빛줄기)
+      근거: 워크숍 품질 기준(입체감·여러 색·계속 움직임). HF spec 기본 금지(glow)를 이 창고에서는 회의 기준으로 허용한다.
+      톤(12/4): TONE.md 「우와」 층 「청록 빛줄기」 — 검정에서 짙은 청록으로 밝아지는 바탕, 위에서 비스듬히 들어오는
+            부드러운 빛줄기 여러 개(볼륨 라이트), 아래는 청록 수면처럼 밝다. 검정 → 짙은 청록 → 청록 → 미색 한 계열.
+      구현: canvas2D. 빛줄기 한 개 그림(가로 단면 그라디언트 + 세로로 옅어짐 + 시드 고정 결 무늬)을 처음 한 번 만들어 두고(처음 한 번
+            준비), hf-seek 시간 t마다 줄기마다 위치 · 폭 · 밝기만 바꿔 'lighter'로 겹쳐 그린다. 수면 반짝임도 시드 고정 + t 함수.
+            제목 · 라벨은 GSAP 타임라인. 그레인은 프레임 번호로 위치를 정한다(결정적).
+      코드는 직접 작성. 결만 참고: 21st.dev Backgrounds의 빛줄기.
+    -->
+    <style>
+      @font-face { font-family: "Pretendard"; src: url("_lib/fonts/PretendardVariable.ttf"); font-weight: 100 900; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #02090b; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #02090b; font-family: "Pretendard", sans-serif; color: #eefaf7; }
+      #fx { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; display: block; }
+      #grain { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; mix-blend-mode: overlay; opacity: 0.15; pointer-events: none; }
+      .lbl { position: absolute; font-size: 24px; font-weight: 600; letter-spacing: 0.22em; color: #eefaf7; opacity: 0.6; white-space: nowrap; }
+      #lbl-tl { left: 72px; top: 150px; }
+      #lbl-tr { right: 72px; top: 150px; text-align: right; }
+      #lbl-bl { left: 72px; top: 1700px; }
+      #lbl-br { right: 72px; top: 1700px; text-align: right; }
+      .rule { position: absolute; left: 72px; width: 936px; height: 1px; background: rgba(238,250,247,0.2); transform-origin: 0 50%; }
+      #rule-t { top: 206px; }
+      .cross { position: absolute; width: 28px; height: 28px; opacity: 0.5; }
+      .cross::before, .cross::after { content: ""; position: absolute; background: #eefaf7; }
+      .cross::before { left: 13px; top: 0; width: 1px; height: 28px; }
+      .cross::after { left: 0; top: 13px; width: 28px; height: 1px; }
+      #cross-l { left: 58px; top: 916px; }
+      #cross-r { right: 58px; top: 916px; }
+      #title-wrap { position: absolute; left: 0; top: 760px; width: 1080px; height: 420px; }
+      #kicker { position: absolute; left: 0; top: 0; width: 1080px; text-align: center; font-size: 26px; font-weight: 600; letter-spacing: 0.34em; color: #eefaf7; opacity: 0.66; }
+      #kicker .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 18px; vertical-align: 4px; }
+      /* 큰 글자: 단정하게 한 줄, 미색 한 가지. 빛줄기 위에서도 읽히게 아주 옅은 그림자 한 겹 */
+      #title { position: absolute; left: 0; top: 66px; width: 1080px; text-align: center; white-space: nowrap; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2;
+        color: #eefaf7; text-shadow: 0 2px 40px rgba(2,9,11,0.45); }
+      #title .ch { display: inline-block; }
+      #line { position: absolute; left: 490px; top: 258px; width: 100px; height: 2px; transform-origin: 50% 50%; }
+      #sub { position: absolute; left: 0; top: 296px; width: 1080px; text-align: center; font-size: 36px; font-weight: 500; color: #eefaf7; opacity: 0.74; letter-spacing: -0.01em; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="4" data-width="1080" data-height="1920" data-fps="30">
+      <canvas id="fx" width="1080" height="1920"></canvas>
+      <div class="lbl" id="lbl-tl">03 / 05</div>
+      <div class="lbl" id="lbl-tr">VOLUME LIGHT — 2026</div>
+      <div class="rule" id="rule-t"></div>
+      <div class="cross" id="cross-l"></div>
+      <div class="cross" id="cross-r"></div>
+      <div id="title-wrap">
+        <div id="kicker"><span class="dot"></span><span id="kicker-txt"></span></div>
+        <div id="title"></div>
+        <div id="line"></div>
+        <div id="sub"></div>
+      </div>
+      <div class="lbl" id="lbl-bl">TEAL · 0F4C5C</div>
+      <div class="lbl" id="lbl-br">ANGLE 18°</div>
+      <div id="grain"></div>
+    </div>
+
+    <script>
+      // ───────── 참가자가 바꾸는 값 (여기만 고치면 된다) ─────────
+      window.FX = {
+        kicker: "FLOWER STUDIO — SEONGSU",       // 제목 위 작은 라벨 (대문자 영문)
+        title: "빛이 드는 꽃집",                   // 가운데 단정한 제목 한 줄 (7자 안팎)
+        titleSize: 132,                           // 제목 크기(px). 길면 자동으로 줄어든다
+        sub: "오전 열 시, 창가 자리부터 채워요",     // 제목 아래 한 줄
+        // 한 계열: [시작 바탕(거의 검정), 다 밝아진 바탕(짙은 청록), 빛줄기 청록, 밝은 청록, 미색 심]
+        colors: ["#02090b", "#05262c", "#0f4c5c", "#2ec4d6", "#d9f6f2"],
+        textColor: "#eefaf7",  // 글자 · 라벨 색
+        beams: 6,              // 빛줄기 개수 (4~9)
+        angle: 18,             // 빛줄기 기울기(도). 0이면 수직, 클수록 비스듬
+        sway: 1.0,             // 빛줄기가 옆으로 흔들리는 양 배수 (0이면 고정)
+        speed: 1.0,            // 움직임 속도 배수
+        intensity: 1.0,        // 빛 세기 (0.6 은은 ~ 1.3 강하게)
+        water: 1.0,            // 아래 수면 밝기 (0이면 없음)
+        grain: 0.15,           // 필름 입자 (0~0.25). 짙은 청록 그라디언트의 계단 무늬를 가린다
+        seed: 3104,            // 빛줄기 배치 · 수면 반짝임 · 그레인 시드
+      };
+      // ─────────────────────────────────────────────────────
+
+      const FX = window.FX;
+      document.getElementById("kicker-txt").textContent = FX.kicker;
+      document.getElementById("sub").textContent = FX.sub;
+      document.getElementById("grain").style.opacity = FX.grain;
+      document.getElementById("lbl-br").textContent = "ANGLE " + FX.angle + "°";
+      document.getElementById("lbl-bl").textContent = "TEAL · " + FX.colors[2].slice(1).toUpperCase();
+      document.querySelector("#kicker .dot").style.background = FX.colors[3];
+      document.getElementById("line").style.background = FX.colors[3];
+      document.querySelectorAll(".lbl, #kicker, #sub, #title").forEach((el) => (el.style.color = FX.textColor));
+      const titleEl = document.getElementById("title");
+      const n = [...FX.title].length || 1;
+      titleEl.style.fontSize = Math.min(FX.titleSize, Math.floor(920 / (n * 0.95))) + "px";
+      [...FX.title].forEach((c) => {
+        const s = document.createElement("span");
+        s.className = "ch";
+        s.textContent = c === " " ? " " : c;
+        titleEl.appendChild(s);
+      });
+
+      // 글자 움직임: 빛이 들어온 뒤 한 자씩 초점이 맞으며 떠올라 딱 선다(expo.out). 튕김 없음
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo(".lbl", { opacity: 0 }, { opacity: 0.6, duration: 0.9, ease: "power2.inOut", stagger: 0.08 }, 0.15);
+      tl.fromTo(".rule", { scaleX: 0 }, { scaleX: 1, duration: 1.4, ease: "expo.out" }, 0.2);
+      tl.fromTo(".cross", { opacity: 0, rotation: -45 }, { opacity: 0.5, rotation: 0, duration: 1.0, ease: "power3.out" }, 0.4);
+      tl.fromTo("#kicker", { y: 16, opacity: 0 }, { y: 0, opacity: 0.66, duration: 0.9, ease: "power3.out" }, 0.55);
+      tl.fromTo("#title .ch", { y: 36, opacity: 0, filter: "blur(12px)" }, { y: 0, opacity: 1, filter: "blur(0px)", duration: 1.3, ease: "expo.out", stagger: 0.07 }, 0.7);
+      // 자간이 좁혀지는 느낌: 글자마다 가운데에서 먼 만큼 바깥에서 출발해 제자리로 (letterSpacing 대신 x)
+      tl.fromTo("#title .ch", { x: (i) => (i - (n - 1) / 2) * 10 }, { x: 0, duration: 2.2, ease: "power3.out" }, 0.7);
+      tl.fromTo("#line", { scaleX: 0 }, { scaleX: 1, duration: 1.0, ease: "expo.out" }, 1.5);
+      tl.fromTo("#sub", { y: 16, opacity: 0 }, { y: 0, opacity: 0.74, duration: 0.9, ease: "power3.out" }, 1.6);
+      tl.fromTo("#title-wrap", { scale: 0.985 }, { scale: 1.02, duration: 4, ease: "none" }, 0);
+      window.__timelines["main"] = tl;
+    </script>
+
+    <script>
+      (function () {
+        const FX = window.FX;
+        const W = 1080, H = 1920, CX = W / 2;
+        const C = FX.colors;
+        function mulberry32(a) { return function () { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+        const clamp01 = (v) => Math.max(0, Math.min(1, v));
+        const easeInOut = (x) => x * x * (3 - 2 * x);
+        function hex(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+        function rgba(h, a) { const [r, g, b] = hex(h); return `rgba(${r},${g},${b},${a})`; }
+        function mix(h1, h2, k) { const a = hex(h1), b = hex(h2); return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(",")})`; }
+        const rnd = mulberry32(FX.seed);
+        const canvas = document.getElementById("fx");
+        const ctx = canvas.getContext("2d");
+
+        // 1) 빛줄기 한 개 그림: 가로 단면은 부드러운 종 모양, 세로로 갈수록 옅어진다. 안에 아주 옅은 결(볼륨 느낌)
+        const BW = 256, BH = 2048;
+        const beam = document.createElement("canvas"); beam.width = BW; beam.height = BH;
+        const b = beam.getContext("2d");
+        const cross = b.createLinearGradient(0, 0, BW, 0);
+        [[0, 0], [0.18, 0.06], [0.35, 0.35], [0.5, 0.8], [0.65, 0.35], [0.82, 0.06], [1, 0]].forEach(([o, a]) => cross.addColorStop(o, rgba(C[3], a)));
+        b.fillStyle = cross; b.fillRect(0, 0, BW, BH);
+        // 결 무늬: 세로로 긴 가는 줄 몇 개 (시드 고정)
+        b.filter = "blur(5px)";
+        for (let i = 0; i < 14; i++) {
+          const x = BW * (0.25 + rnd() * 0.5), w = 4 + rnd() * 14;
+          b.fillStyle = rgba(C[4], 0.015 + rnd() * 0.035);
+          b.fillRect(x, 0, w, BH);
+        }
+        b.filter = "none";
+        // 가운데 밝은 심 (미색, 아주 가늘게)
+        const core = b.createLinearGradient(0, 0, BW, 0);
+        core.addColorStop(0.42, rgba(C[4], 0)); core.addColorStop(0.5, rgba(C[4], 0.28)); core.addColorStop(0.58, rgba(C[4], 0));
+        b.fillStyle = core; b.fillRect(0, 0, BW, BH);
+        // 세로로 옅어짐: 위(빛이 들어오는 곳)가 가장 밝고 아래로 갈수록 흐려진다
+        b.globalCompositeOperation = "destination-in";
+        const along = b.createLinearGradient(0, 0, 0, BH);
+        along.addColorStop(0, "rgba(0,0,0,1)"); along.addColorStop(0.45, "rgba(0,0,0,0.55)"); along.addColorStop(1, "rgba(0,0,0,0.06)");
+        b.fillStyle = along; b.fillRect(0, 0, BW, BH);
+        b.globalCompositeOperation = "source-over";
+
+        // 줄기 배치 (시드 고정): 위쪽 가로 위치 · 폭 · 밝기 · 흔들림
+        const beams = [];
+        for (let i = 0; i < FX.beams; i++) {
+          const u = (i + 0.5) / FX.beams;
+          beams.push({ x: -260 + u * 1250 + (rnd() - 0.5) * 120, w: 170 + rnd() * 330, a: 0.22 + rnd() * 0.7, amp: 30 + rnd() * 60, ph: rnd() * Math.PI * 2, f: 0.35 + rnd() * 0.5, on: rnd() * 0.8 });
+        }
+        // 수면 반짝임: 원근 줄(가까울수록 간격 넓음)마다 짧은 선 몇 개
+        const ripples = [];
+        for (let r = 0; r < 22; r++) {
+          const z = r / 21; // 0 = 먼 쪽(수면 위 경계), 1 = 가까운 쪽(화면 아래)
+          const y = 1500 + Math.pow(z, 1.7) * 430;
+          const cnt = 3 + ((rnd() * 4) | 0);
+          for (let j = 0; j < cnt; j++) ripples.push({ y, z, x: rnd() * W, len: (16 + rnd() * 70) * (0.5 + z * 1.4), sp: (rnd() - 0.5) * 40 * (0.4 + z), ph: rnd() * Math.PI * 2, a: 0.1 + rnd() * 0.35 });
+        }
+
+        // 그레인
+        const GN = 360;
+        const gc = document.createElement("canvas"); gc.width = GN; gc.height = GN;
+        const gx = gc.getContext("2d"); const gi = gx.createImageData(GN, GN);
+        for (let i = 0; i < GN * GN; i++) { const v = (rnd() * 255) | 0; gi.data[i * 4] = v; gi.data[i * 4 + 1] = v; gi.data[i * 4 + 2] = v; gi.data[i * 4 + 3] = 255; }
+        gx.putImageData(gi, 0, 0);
+        const grainEl = document.getElementById("grain");
+        grainEl.style.backgroundImage = `url(${gc.toDataURL()})`;
+
+        const ANG = (FX.angle * Math.PI) / 180;
+
+        function renderAt(t) {
+          const sp = FX.speed, k = FX.intensity;
+          // 바탕: 검정 → 짙은 청록 (위는 어둡고 아래로 갈수록 청록)
+          const up = easeInOut(clamp01(t / 1.6));
+          ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+          const bg = ctx.createLinearGradient(0, 0, 0, H);
+          bg.addColorStop(0, C[0]);
+          bg.addColorStop(0.55, mix(C[0], C[1], up * 0.75));
+          bg.addColorStop(1, mix(C[0], C[1], up));
+          ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+          // 빛이 들어오는 곳(왼쪽 위 화면 밖)의 넓은 번짐
+          ctx.globalCompositeOperation = "lighter";
+          const src = ctx.createRadialGradient(140, -260, 0, 140, -260, 1300);
+          src.addColorStop(0, rgba(C[3], 0.28 * up * k)); src.addColorStop(0.5, rgba(C[2], 0.12 * up * k)); src.addColorStop(1, rgba(C[2], 0));
+          ctx.fillStyle = src; ctx.fillRect(0, 0, W, H);
+
+          // 빛줄기: 위에서 비스듬히. 줄기마다 켜지는 시각이 다르고, 천천히 옆으로 흔들리며 숨 쉰다
+          beams.forEach((bm) => {
+            const on = easeInOut(clamp01((t - bm.on * 0.6) / 1.0));
+            if (on <= 0) return;
+            const breathe = 0.75 + 0.25 * Math.sin(t * sp * bm.f * 2.1 + bm.ph);
+            const dx = Math.sin(t * sp * bm.f + bm.ph) * bm.amp * FX.sway + t * 14 * sp;
+            ctx.save();
+            ctx.globalAlpha = Math.min(1, bm.a * on * breathe * k);
+            ctx.translate(bm.x + dx, -120);
+            ctx.rotate(-ANG);
+            ctx.drawImage(beam, -bm.w / 2, 0, bm.w, 2300);
+            ctx.restore();
+          });
+          ctx.globalAlpha = 1;
+
+          // 아래 수면: 넓은 청록 빛 + 짧은 반짝임 선 (빛줄기가 닿는 곳)
+          if (FX.water > 0) {
+            const wk = FX.water * k * (0.25 + 0.75 * up);
+            ctx.save(); ctx.translate(CX, 1980); ctx.scale(1, 0.5);
+            const wg = ctx.createRadialGradient(0, 0, 0, 0, 0, 1000);
+            wg.addColorStop(0, rgba(C[3], 0.55 * wk)); wg.addColorStop(0.35, rgba(C[3], 0.3 * wk)); wg.addColorStop(0.7, rgba(C[2], 0.18 * wk)); wg.addColorStop(1, rgba(C[2], 0));
+            ctx.fillStyle = wg; ctx.fillRect(-1100, -1100, 2200, 2200); ctx.restore();
+            // 수면: 경계(1460)부터 아래로 갈수록 밝아지는 청록 면
+            const sea = ctx.createLinearGradient(0, 1430, 0, H);
+            sea.addColorStop(0, rgba(C[3], 0)); sea.addColorStop(0.12, rgba(C[3], 0.1 * wk)); sea.addColorStop(0.6, rgba(C[3], 0.2 * wk)); sea.addColorStop(1, rgba(C[3], 0.34 * wk));
+            ctx.fillStyle = sea; ctx.fillRect(0, 1430, W, H - 1430);
+            // 반짝임: 짧은 가로 빛을 살짝 흐리게 (물결 위 빛 조각)
+            ctx.filter = "blur(1.6px)";
+            ripples.forEach((rp) => {
+              const x = ((rp.x + rp.sp * t * sp) % (W + 200) + W + 200) % (W + 200) - 100;
+              const tw = 0.5 + 0.5 * Math.sin(t * sp * (1.4 + rp.z * 1.6) + rp.ph);
+              ctx.globalAlpha = Math.min(1, rp.a * 0.8 * tw * wk * (0.4 + rp.z));
+              ctx.fillStyle = C[4];
+              ctx.fillRect(x - rp.len / 2, rp.y, rp.len, 1.5 + rp.z * 3);
+            });
+            ctx.filter = "none";
+            ctx.globalAlpha = 1;
+          }
+          ctx.globalCompositeOperation = "source-over";
+
+          // 가장자리를 같은 어둠으로 살짝 눌러 가운데로 시선을 모은다
+          const vg = ctx.createRadialGradient(CX, 900, 520, CX, 900, 1300);
+          vg.addColorStop(0, rgba(C[0], 0)); vg.addColorStop(1, rgba(C[0], 0.6));
+          ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+
+          const f = Math.round(t * 30);
+          const pr = mulberry32(FX.seed + f * 7919);
+          grainEl.style.backgroundPosition = `${(pr() * GN) | 0}px ${(pr() * GN) | 0}px`;
+        }
+        window.addEventListener("hf-seek", (e) => renderAt(e.detail.time));
+        renderAt(window.__hfThreeTime || 0);
+      })();
+    </script>
+  </body>
+</html>

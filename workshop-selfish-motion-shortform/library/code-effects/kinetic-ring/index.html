@@ -15,6 +15,7 @@
                핵심 단어는 따로 층을 쌓은 입체 글자로 링 가운데에서 앞으로 튀어나온다. WebGL 없음.
          출처: 아이디어 참고 HyperFrames registry perspective-marquee / carousel-text-circle (Apache-2.0).
                코드는 복사하지 않고 직접 작성.
+         톤: TONE.md 「잉크」 바탕 + 빛바랜 금 강조 — 거의 검정 바탕 · 미색 글자 한 색 · 빛바랜 금은 가운데 단어의 1px 테두리와 두께에만.
       ============================================================================ */
       window.FX = {
         RINGS: [                                   // 링 3개의 문구. 한 바퀴 = 문구 한 번(15~22자가 보기 좋음)
@@ -35,41 +36,63 @@
       };
     </script>
     <style>
-      /* ==== 팔레트 (5색) ==== */
+      /* ==== 팔레트 「잉크 · 금」 (TONE.md) — 바탕 1 + 글자 1 + 강조 1 ====
+         링 세 줄은 같은 미색의 밝기 차이로만 나눈다(무지개 금지). */
       :root {
-        --bg: #ffe14d;      /* 바탕 */
-        --r1: #ff3d6e;      /* 링 1 · 두께 앞 */
-        --r2: #3a4bff;      /* 링 2 · 두께 뒤 */
-        --r3: #00a884;      /* 링 3 */
-        --ink: #1b1033;     /* 강조 판 · 뒷면 */
+        --bg: #0b0b0c;      /* 바탕 · 거의 검정 */
+        --r1: #f1e9d6;      /* 링 1 · 핵심 단어 앞면 (미색) */
+        --r2: #c9c2ae;      /* 링 2 · 한 단계 흐린 미색 */
+        --r3: #f1e9d6;      /* 링 3 (미색) */
+        --ink: #f1e9d6;     /* 뒷면 글자(흐리게 보임) */
+        --gold: #c9a56b;    /* 강조 · 빛바랜 금 — 핵심 단어 1px 테두리 · 두께에만 */
       }
       @font-face { font-family: "Pretendard"; src: url("_lib/fonts/PretendardVariable.ttf"); font-weight: 100 900; }
       * { margin: 0; padding: 0; box-sizing: border-box; }
       html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); }
-      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); font-family: "Pretendard", sans-serif; }
-      #halo { position: absolute; left: -460px; top: -40px; width: 2000px; height: 2000px; border-radius: 50%;
-        background: repeating-radial-gradient(circle, rgba(255,255,255,0.32) 0 50px, rgba(255,255,255,0) 50px 130px); }
+      /* 바탕은 같은 검정의 밝기 차이로만 은은하게 */
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Pretendard", sans-serif;
+        background: radial-gradient(900px 1300px at 50% 48%, #1c1b19 0%, var(--bg) 60%, #050505 100%); }
+      /* 바탕 장식: 아주 옅은 동심원 1px 선 두 개 */
+      #halo { position: absolute; left: 540px; top: 960px; width: 0; height: 0; }
+      .hl { position: absolute; border-radius: 50%; border: 1px solid rgba(241,233,214,0.10); }
+      #hl-1 { left: -520px; top: -520px; width: 1040px; height: 1040px; }
+      #hl-2 { left: -820px; top: -820px; width: 1640px; height: 1640px; border-color: rgba(241,233,214,0.06); }
       #stage { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; perspective: 2200px; perspective-origin: 540px 960px; }
       .p3 { position: absolute; left: 540px; top: 960px; width: 0; height: 0; transform-style: preserve-3d; }
       #world .ring { left: 0; top: 0; }
       .ch { position: absolute; left: -70px; top: -80px; width: 140px; height: 160px; transform-style: preserve-3d; }
-      .f, .b { position: absolute; left: 0; top: 0; width: 140px; height: 160px; text-align: center; line-height: 160px; font-weight: 900;
-        letter-spacing: -0.04em; backface-visibility: hidden; white-space: nowrap; }
-      .b { transform: rotateY(180deg); opacity: 0.35; }
+      .f, .b { position: absolute; left: 0; top: 0; width: 140px; height: 160px; text-align: center; line-height: 160px; font-weight: 800;
+        letter-spacing: -0.02em; backface-visibility: hidden; white-space: nowrap; }
+      .b { transform: rotateY(180deg); opacity: 0.18; }
       /* 핵심 단어 */
       #key { left: 540px; top: 960px; }
       .kl { position: absolute; left: -540px; top: -150px; width: 1080px; height: 300px; text-align: center; line-height: 300px;
-        font-weight: 900; letter-spacing: -0.05em; white-space: nowrap; }
-      #key-plate { position: absolute; left: -430px; top: -170px; width: 860px; height: 340px; border-radius: 170px; background: var(--ink); }
+        font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; }
+      /* 알약 대신: 바탕색 판 + 빛바랜 금 1px 테두리(뒤 링 글자를 가려 단어만 또렷하게) */
+      #key-plate { position: absolute; left: -400px; top: -165px; width: 800px; height: 330px; border-radius: 6px;
+        background: var(--bg); border: 1px solid var(--gold); }
+      /* 화면 모서리 작은 라벨 */
+      .corner { position: absolute; font-size: 24px; font-weight: 600; letter-spacing: 0.2em; color: var(--r1); opacity: 0.55; line-height: 30px; white-space: nowrap; }
+      #c-tl { left: 64px; top: 72px; }
+      #c-tr { right: 64px; top: 72px; }
+      #c-bl { left: 64px; bottom: 80px; }
+      #c-br { right: 64px; bottom: 80px; }
+      /* 고운 필름 입자 */
+      #grain { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; opacity: 0.06; mix-blend-mode: screen; pointer-events: none; }
     </style>
   </head>
   <body>
     <div id="root" data-composition-id="main" data-start="0" data-width="1080" data-height="1920" data-duration="4" data-fps="30">
-      <div id="halo" data-layout-ignore></div>
+      <div id="halo" data-layout-ignore><div id="hl-1" class="hl"></div><div id="hl-2" class="hl"></div></div>
       <div id="stage" data-layout-allow-overlap data-layout-allow-overflow>
         <div id="world" class="p3"></div>
         <div id="key" class="p3"><div id="key-plate"></div></div>
       </div>
+      <div id="c-tl" class="corner">BAKERY NO.7</div>
+      <div id="c-tr" class="corner">01 / 03</div>
+      <div id="c-bl" class="corner">FRESH DAILY</div>
+      <div id="c-br" class="corner">07:00 — 21:00</div>
+      <canvas id="grain" width="540" height="960" data-layout-ignore></canvas>
     </div>
     <script>
       (function () {
@@ -122,12 +145,23 @@
           const l = document.createElement("div");
           l.className = "kl"; l.id = "kl-" + i; l.textContent = FX.KEYWORD;
           l.style.fontSize = "250px";
-          l.style.color = i === 0 ? "#ffffff" : mix(v("--r1"), v("--r2"), i / FX.KEY_LAYERS, 0.1 * (i / FX.KEY_LAYERS));
+          // 앞면은 미색, 두께는 빛바랜 금에서 바탕 검정으로 어두워지는 한 계열(무지개 · 그림자 여러 색 금지)
+          l.style.color = i === 0 ? v("--r1") : mix(v("--gold"), v("--bg"), 0.35 + 0.6 * (i / FX.KEY_LAYERS), 0);
           key.appendChild(l);
           keyLayers[i] = l;
-          gsap.set(l, { z: -i * 4 });
+          gsap.set(l, { z: -i * 3 });
         }
-        gsap.set("#key-plate", { z: -FX.KEY_LAYERS * 4 - 40 });
+        gsap.set("#key-plate", { z: -FX.KEY_LAYERS * 3 - 40 });
+
+        // 고운 필름 입자: 시드 고정 난수로 한 번만 그린다(결정적)
+        (function () {
+          let seed = 31;
+          const G = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+          const g = document.getElementById("grain").getContext("2d");
+          const img = g.createImageData(540, 960);
+          for (let k = 0; k < img.data.length; k += 4) { const n = (G() * 255) | 0; img.data[k] = img.data[k + 1] = img.data[k + 2] = n; img.data[k + 3] = 255; }
+          g.putImageData(img, 0, 0);
+        })();
 
         const T = 4, K = FX.KEY_AT;
         const tl = gsap.timeline({ paused: true });
@@ -135,18 +169,20 @@
         tl.fromTo(world, { rotation: -FX.WORLD_ROLL }, { rotation: FX.WORLD_ROLL * 0.4, duration: T, ease: "sine.inOut" }, 0);
         // 2) 링 등장(아래에서 위로 차례로 펼쳐짐) + 계속 회전
         rings.forEach((ring, r) => {
-          tl.fromTo(ring, { scale: 0.55 }, { scale: 1, duration: 0.8, ease: "back.out(1.4)" }, r * 0.12);
+          tl.fromTo(ring, { scale: 0.7 }, { scale: 1, duration: 1.1, ease: "expo.out" }, r * 0.1);
           const start = r * 37;
           tl.fromTo(ring, { rotationY: start - FX.SPIN_DEG[r] * 0.8 }, { rotationY: start + FX.SPIN_DEG[r], duration: T, ease: "power1.out" }, 0);
         });
         // 3) 핵심 단어가 링 가운데에서 앞으로 튀어나옴
-        tl.fromTo(key, { z: -900, scale: 0.4, rotationY: -70, opacity: 0 }, { z: 120, scale: 1, rotationY: -18, opacity: 1, duration: 0.75, ease: "back.out(1.5)" }, K);
-        tl.to(key, { rotationY: 18, z: 160, duration: T - K - 0.75, ease: "sine.inOut" }, K + 0.75);
-        tl.fromTo("#key-plate", { scaleX: 0.2 }, { scaleX: 1, duration: 0.5, ease: "power3.out" }, K + 0.15);
-        // 가운데 링은 핵심 단어 뒤에서 살짝 흐려짐
-        tl.to(fronts[1], { opacity: 0.35, duration: 0.4 }, K);
-        // 4) 바탕 원 무늬가 퍼진다
-        tl.fromTo("#halo", { scale: 0.9 }, { scale: 1.15, duration: T, ease: "none" }, 0);
+        tl.fromTo(key, { z: -900, scale: 0.5, rotationY: -40, opacity: 0 }, { z: 120, scale: 1, rotationY: -12, opacity: 1, duration: 0.9, ease: "expo.out" }, K);
+        tl.to(key, { rotationY: 12, z: 150, duration: T - K - 0.9, ease: "power2.inOut" }, K + 0.9);
+        tl.fromTo("#key-plate", { scaleX: 0.3, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 0.7, ease: "power3.out" }, K + 0.1);
+        // 가운데 링은 핵심 단어 뒤에서 흐려짐
+        tl.to(fronts[1], { opacity: 0.25, duration: 0.5, ease: "power2.out" }, K);
+        // 4) 바탕 동심원 선은 아주 천천히 퍼진다
+        tl.fromTo("#halo", { scale: 0.94 }, { scale: 1.06, duration: T, ease: "none" }, 0);
+        // 5) 모서리 라벨은 조용히 들어온다
+        tl.fromTo(".corner", { opacity: 0 }, { opacity: 0.55, duration: 0.8, ease: "power2.out", stagger: 0.08 }, 0.3);
 
         window.__timelines["main"] = tl;
       })();

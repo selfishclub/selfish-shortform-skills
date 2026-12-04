@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ko" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <title>outline-echo · 외곽선 잔상</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <script>
+      /* ==== 바꿀 수 있는 값 (참가자용) ==========================================
+         효과: 외곽선 잔상 — 꽉 찬 글자 뒤로 외곽선만 있는 복제 몇 장이 시차를 두고 따라오다
+               글자 밑으로 겹쳐 사라진다. 움직임의 궤적이 외곽선 계단으로 남는다.
+         근거: 워크숍 품질 기준(계속 움직임·역동성). 잔상은 장식이 아니라 움직임의 자취다.
+         구현: CSS. 같은 글자 요소를 여러 장 겹치고(-webkit-text-stroke, 채움 없음),
+               같은 이동 트윈을 장마다 LAG초씩 늦게 건다. 움직임은 transform(x · y)과 opacity만. WebGL 없음.
+         출처: 직접 작성. 외부 코드 복사 없음.
+         톤: TONE.md 「잉크」 — 거의 검정 바탕 · 미색 글자 · 셀피쉬 노랑은 잔상 한 줄에만.
+      ============================================================================ */
+      window.FX = {
+        WORD: "단 하루",          // 꽉 찬 큰 글자(한 줄, 2~4자)
+        SUB: "12.06 토요일 · 성수 팝업", // 마지막에 아래로 들어오는 작은 문구
+        LABELS: ["POP-UP — 2026", "02 / 04", "ONE DAY ONLY", "11:00 — 19:00"], // 모서리 라벨
+        FONT: 400,              // 큰 글자 크기(px). 화면 폭 960px를 넘으면 자동으로 줄어든다
+        CENTER_Y: 860,          // 글자가 멈추는 높이(px)
+        ECHOES: 5,              // 외곽선 잔상 수(4~6)
+        ACCENT_ECHO: 1,         // 노랑 외곽선이 될 잔상 번호(0 = 글자 바로 뒤)
+        STROKE: 2,              // 외곽선 두께(px, 바깥으로 보이는 두께)
+        LAG: 0.075,             // 잔상끼리 늦는 시간(초). 클수록 계단이 넓어진다
+        FROM_Y: 760,            // 처음 아래에서 올라오는 거리(px)
+        FROM_X: 140,            // 처음 오른쪽에서 비스듬히 들어오는 거리(px)
+        RISE: 200,              // 두 번째로 위로 올라서는 거리(px)
+        SHRINK: 0.86,           // 두 번째 움직임에서 줄어드는 배율(잔상이 겹겹 테두리처럼 남는다)
+      };
+    </script>
+    <style>
+      /* ==== 팔레트 「잉크」 (TONE.md) — 바탕 1 + 글자 1 + 강조 1 ==== */
+      :root {
+        --bg: #0b0b0c;      /* 바탕 · 거의 검정 */
+        --ink: #f2efe8;     /* 글자 · 미색 */
+        --accent: #e9ed12;  /* 강조 · 셀피쉬 노랑 — 외곽선 한 줄에만 */
+      }
+      @font-face { font-family: "Pretendard"; src: url("_lib/fonts/PretendardVariable.ttf"); font-weight: 100 900; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Pretendard", sans-serif; color: var(--ink);
+        background: radial-gradient(1100px 1300px at 50% 46%, #151516 0%, var(--bg) 60%, #070708 100%); }
+      #stage { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+      .w { position: absolute; left: 0; width: 1080px; text-align: center; white-space: nowrap; font-weight: 800;
+        letter-spacing: -0.02em; will-change: transform, opacity; }
+      /* 잔상: 외곽선을 먼저 그리고 바탕색으로 속을 채운다(paint-order).
+         가변 글꼴의 획 겹침선이 속에 묻혀 바깥 윤곽만 남고, 앞 잔상이 뒤 잔상을 가려 깔끔한 계단이 된다 */
+      .echo { color: #131314; paint-order: stroke fill; }
+      .rule { position: absolute; left: 72px; width: 936px; height: 1px; background: var(--ink); opacity: 0.18; transform-origin: 0 50%; }
+      #rule-t { top: 214px; }
+      #rule-b { top: 1700px; transform-origin: 100% 50%; }
+      .corner { position: absolute; font-size: 24px; font-weight: 600; letter-spacing: 0.2em; opacity: 0.55; line-height: 30px; white-space: nowrap; }
+      #c-tl { left: 72px; top: 164px; }
+      #c-tr { right: 72px; top: 164px; }
+      #c-bl { left: 72px; top: 1728px; }
+      #c-br { right: 72px; top: 1728px; }
+      #sub { position: absolute; left: 0; width: 1080px; text-align: center; font-size: 40px; font-weight: 600; letter-spacing: 0.04em; opacity: 0.8; }
+      /* 글자 양옆 십자 표시 */
+      .cross { position: absolute; width: 28px; height: 28px; opacity: 0.45; }
+      .cross::before { content: ""; position: absolute; left: 0; top: 13.5px; width: 28px; height: 1px; background: var(--ink); }
+      .cross::after { content: ""; position: absolute; left: 13.5px; top: 0; width: 1px; height: 28px; background: var(--ink); }
+      #x-l { left: 58px; }
+      #x-r { left: 994px; }
+      #grain { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; opacity: 0.06; mix-blend-mode: screen; pointer-events: none; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-width="1080" data-height="1920" data-duration="4" data-fps="30">
+      <div id="stage" data-layout-allow-overlap data-layout-allow-overflow></div>
+      <div id="rule-t" class="rule"></div>
+      <div id="rule-b" class="rule"></div>
+      <div id="x-l" class="cross"></div>
+      <div id="x-r" class="cross"></div>
+      <div id="c-tl" class="corner"></div>
+      <div id="c-tr" class="corner"></div>
+      <div id="c-bl" class="corner"></div>
+      <div id="c-br" class="corner"></div>
+      <div id="sub"></div>
+      <canvas id="grain" width="540" height="960" data-layout-ignore></canvas>
+    </div>
+    <script>
+      // 글꼴을 다 읽은 뒤 폭을 재고 타임라인을 만든다(만든 뒤에 등록 — HF 규칙)
+      document.fonts.load('800 200px "Pretendard"').then(function () {
+        const FX = window.FX;
+        const css = getComputedStyle(document.documentElement);
+        const v = (n) => css.getPropertyValue(n).trim();
+
+        // 글자 크기: 폭 960px 안에 들어오게
+        const meas = document.createElement("canvas").getContext("2d");
+        meas.font = '800 100px "Pretendard"';
+        const wEm = meas.measureText(FX.WORD).width / 100 - 0.02 * (Array.from(FX.WORD).length - 1);
+        const F = Math.min(FX.FONT, Math.floor(960 / wEm));
+        const H = Math.round(F * 1.1);
+        const top = FX.CENTER_Y - H / 2;
+
+        ["c-tl", "c-tr", "c-bl", "c-br"].forEach((id, i) => (document.getElementById(id).textContent = FX.LABELS[i] || ""));
+        document.getElementById("sub").textContent = FX.SUB;
+
+        // 뒤(마지막 잔상)부터 앞(꽉 찬 글자) 순서로 쌓는다
+        const stage = document.getElementById("stage");
+        const make = (id, cls) => {
+          const d = document.createElement("div");
+          d.className = "w " + cls; d.id = id; d.textContent = FX.WORD;
+          d.style.fontSize = F + "px"; d.style.height = H + "px"; d.style.lineHeight = H + "px"; d.style.top = top + "px";
+          stage.appendChild(d);
+          return d;
+        };
+        const echoes = [];
+        for (let i = FX.ECHOES - 1; i >= 0; i--) {
+          const e = make("echo-" + i, "echo");
+          const isAccent = i === FX.ACCENT_ECHO;
+          e.style.webkitTextStroke = `${FX.STROKE * 2}px ${isAccent ? v("--accent") : v("--ink")}`;
+          echoes[i] = { el: e, peak: isAccent ? 1 : 0.9 - (i / FX.ECHOES) * 0.55 };
+        }
+        const word = make("word", "solid");
+
+        // 고운 필름 입자(시드 고정)
+        (function () {
+          let seed = 59;
+          const G = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+          const g = document.getElementById("grain").getContext("2d");
+          const img = g.createImageData(540, 960);
+          for (let k = 0; k < img.data.length; k += 4) { const n = (G() * 255) | 0; img.data[k] = img.data[k + 1] = img.data[k + 2] = n; img.data[k + 3] = 255; }
+          g.putImageData(img, 0, 0);
+        })();
+
+        const tl = gsap.timeline({ paused: true });
+        // 같은 움직임을 글자(0초 늦음)와 잔상(i+1)×LAG초 늦음에 똑같이 건다
+        const all = [{ el: word, lag: 0, peak: 1 }].concat(echoes.map((e, i) => ({ el: e.el, lag: (i + 1) * FX.LAG, peak: e.peak })));
+        all.forEach(({ el, lag, peak }, n) => {
+          gsap.set(el, { x: FX.FROM_X, y: FX.FROM_Y, opacity: 0 });
+          // 1) 오른쪽 아래에서 비스듬히 올라와 선다
+          tl.to(el, { opacity: peak, duration: 0.25, ease: "power2.out" }, 0.05 + lag);
+          tl.to(el, { x: 0, y: 0, duration: 1.25, ease: "expo.out" }, 0.05 + lag);
+          // 2) 한 번 더 위로 올라서며 잔상이 다시 계단을 만든다
+          tl.to(el, { y: -FX.RISE, scale: FX.SHRINK, duration: 0.85, ease: "power3.inOut" }, 1.45 + n * FX.LAG * 1.5);
+        });
+        // 3) 잔상은 글자 밑으로 겹치며 뒤에서부터 사라진다
+        echoes.forEach((e, i) => {
+          tl.to(e.el, { opacity: 0, duration: 0.45, ease: "power2.in" }, 2.75 + (FX.ECHOES - 1 - i) * 0.07);
+        });
+        // 4) 작은 문구 · 십자 · 선 · 라벨
+        const wordBottom = FX.CENTER_Y - FX.RISE + (H / 2) * FX.SHRINK;
+        gsap.set("#sub", { top: wordBottom + 40 });
+        gsap.set(".cross", { top: FX.CENTER_Y - FX.RISE - 14 });
+        tl.fromTo("#sub", { opacity: 0, y: 24 }, { opacity: 0.8, y: 0, duration: 0.8, ease: "power3.out" }, 2.85);
+        tl.fromTo(".cross", { opacity: 0 }, { opacity: 0.45, duration: 0.6, ease: "power2.out" }, 2.6);
+        tl.fromTo(".rule", { scaleX: 0 }, { scaleX: 1, duration: 1.4, ease: "expo.out" }, 0.1);
+        tl.fromTo(".corner", { opacity: 0 }, { opacity: 0.55, duration: 0.8, ease: "power2.out", stagger: 0.08 }, 0.25);
+
+        window.__timelines["main"] = tl;
+      });
+    </script>
+  </body>
+</html>

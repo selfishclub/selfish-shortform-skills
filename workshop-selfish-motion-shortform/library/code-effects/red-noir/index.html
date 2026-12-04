@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="ko" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <!--
+      코드 효과 창고 · red-noir (레드 누아르)
+      근거: 워크숍 품질 기준(입체감·여러 색·계속 움직임·역동성). HF spec 기본 금지(glow)를 이 창고에서는 회의 기준으로 허용한다.
+      톤(12/4): TONE.md 「우와」 층 「레드 누아르」 — 검정 바탕, 빨강 한 색 빛줄기가 대각선으로 스치고, 아주 옅은 원근 격자 ·
+            별빛 같은 작은 점. 제목은 흰색 → 은회색 그라디언트 한 가지, 핵심 단어 하나만 빨강 + 손글씨 같은 밑줄.
+      구현: canvas2D(격자 · 빛줄기 · 점) + GSAP(글자 · 밑줄). 빛줄기가 지나가는 박자에 맞춰 제목이 대각선으로 드러난다(CSS mask).
+            격자 선 색은 빛줄기 위치를 따라가는 그라디언트라, 빛이 지나가는 자리의 격자만 빨갛게 데워진다.
+            점 위치 · 반짝임은 시드 고정, 그레인은 프레임 번호로 위치를 정한다(결정적).
+      코드는 직접 작성. 결만 참고: Superdesign 「Red Noir」.
+    -->
+    <style>
+      @font-face { font-family: "Pretendard"; src: url("_lib/fonts/PretendardVariable.ttf"); font-weight: 100 900; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0a0607; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #0a0607; font-family: "Pretendard", sans-serif; color: #f2f2f4; }
+      #fx { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; display: block; }
+      #grain { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; mix-blend-mode: overlay; opacity: 0.16; pointer-events: none; }
+      .lbl { position: absolute; font-size: 24px; font-weight: 600; letter-spacing: 0.22em; color: #f2f2f4; opacity: 0.58; white-space: nowrap; }
+      #lbl-tl { left: 72px; top: 150px; }
+      #lbl-tr { right: 72px; top: 150px; text-align: right; }
+      #lbl-bl { left: 72px; top: 1700px; }
+      #lbl-br { right: 72px; top: 1700px; text-align: right; }
+      #lbl-br .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 16px; vertical-align: 4px; }
+      .rule { position: absolute; left: 72px; width: 936px; height: 1px; background: rgba(242,242,244,0.18); transform-origin: 0 50%; }
+      #rule-t { top: 206px; }
+      #title-wrap { position: absolute; left: 0; top: 640px; width: 1080px; height: 560px; }
+      #kicker { position: absolute; left: 0; top: 0; width: 1080px; text-align: center; font-size: 26px; font-weight: 600; letter-spacing: 0.34em; color: #f2f2f4; opacity: 0.62; }
+      /* 빛줄기가 지나가며 대각선으로 드러난다: --w 값이 커지며 가림막이 걷힌다 */
+      #titles { position: absolute; left: 0; top: 70px; width: 1080px; height: 400px; --w: 0%;
+        -webkit-mask-image: linear-gradient(115deg, #000 calc(var(--w) - 18%), rgba(0,0,0,0) var(--w));
+        mask-image: linear-gradient(115deg, #000 calc(var(--w) - 18%), rgba(0,0,0,0) var(--w)); }
+      /* 큰 글자: 흰색 → 은회색 그라디언트 한 가지 */
+      .title { position: absolute; left: 0; width: 1080px; text-align: center; white-space: nowrap; font-weight: 800; letter-spacing: -0.03em; line-height: 1.12;
+        color: transparent; background: linear-gradient(180deg, #ffffff 0%, #ececef 40%, #a3a3aa 100%); -webkit-background-clip: text; background-clip: text; }
+      #t1 { top: 0; }
+      #t2 { top: 190px; }
+      /* 핵심 단어 하나만 빨강 (같은 빨강의 밝기 차이) */
+      .key { position: relative; display: inline-block; color: transparent; background: linear-gradient(180deg, #ff4a5e 0%, #e5243b 55%, #b3142a 100%); -webkit-background-clip: text; background-clip: text; }
+      .key svg { position: absolute; left: -4%; bottom: -26px; width: 108%; height: 54px; overflow: visible; }
+      .key path { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+      #sub { position: absolute; left: 0; top: 510px; width: 1080px; text-align: center; font-size: 36px; font-weight: 500; color: #f2f2f4; opacity: 0.7; letter-spacing: -0.01em; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="4" data-width="1080" data-height="1920" data-fps="30">
+      <canvas id="fx" width="1080" height="1920"></canvas>
+      <div class="lbl" id="lbl-tl">02 / 05</div>
+      <div class="lbl" id="lbl-tr">NOIR — 2026</div>
+      <div class="rule" id="rule-t"></div>
+      <div id="title-wrap">
+        <div id="kicker"></div>
+        <div id="titles">
+          <div class="title" id="t1"></div>
+          <div class="title" id="t2"></div>
+        </div>
+        <div id="sub"></div>
+      </div>
+      <div class="lbl" id="lbl-bl">RED · E5243B</div>
+      <div class="lbl" id="lbl-br"><span class="dot"></span><span id="lbl-br-txt">ONE LIGHT</span></div>
+      <div id="grain"></div>
+    </div>
+
+    <script>
+      // ───────── 참가자가 바꾸는 값 (여기만 고치면 된다) ─────────
+      window.FX = {
+        kicker: "LATE NIGHT BAR — SINCE 2019", // 제목 위 작은 라벨 (대문자 영문)
+        line1: "오늘 밤은",                     // 큰 제목 첫 줄
+        line2: ["딱 ", "한 잔", "만"],          // 둘째 줄 = [앞, 빨강 핵심 단어, 뒤]. 핵심 단어는 하나만
+        titleSize: 160,                         // 큰 제목 크기(px). 줄이 길면 자동으로 줄어든다
+        sub: "골목 끝, 여섯 자리짜리 바",        // 제목 아래 한 줄
+        red: "#e5243b",          // 빛 · 핵심 단어 · 밑줄 한 색
+        bg: "#0a0607",           // 바탕 (거의 검정, 아주 살짝 붉은 기)
+        beamWidth: 440,          // 빛줄기 폭(px)
+        beamAngle: 115,          // 빛줄기가 지나가는 방향(도). 115 = 왼쪽 위 → 오른쪽 아래로 쓸고 지나감
+        sweep: 1.0,              // 빛줄기 속도 배수 (0.7 느리게 ~ 1.4 빠르게)
+        intensity: 1.0,          // 빛 세기 (0.6 은은 ~ 1.3 강하게)
+        grid: 0.07,              // 격자 진하기 (0~0.15). 아주 옅게
+        stars: 150,              // 작은 점 개수 (0이면 없음)
+        grain: 0.16,             // 필름 입자 (0~0.25)
+        seed: 7051,              // 점 · 그레인 시드
+      };
+      // ─────────────────────────────────────────────────────
+
+      const FX = window.FX;
+      document.getElementById("kicker").textContent = FX.kicker;
+      document.getElementById("sub").textContent = FX.sub;
+      document.getElementById("grain").style.opacity = FX.grain;
+      document.getElementById("lbl-bl").textContent = "RED · " + FX.red.slice(1).toUpperCase();
+      document.querySelector("#lbl-br .dot").style.background = FX.red;
+      document.getElementById("titles").style.setProperty("--ang", FX.beamAngle + "deg");
+      const t1 = document.getElementById("t1"), t2 = document.getElementById("t2");
+      t1.textContent = FX.line1;
+      // 둘째 줄: 앞 + <빨강 핵심 단어 + 손글씨 밑줄> + 뒤
+      t2.append(document.createTextNode(FX.line2[0] || ""));
+      const key = document.createElement("span"); key.className = "key"; key.textContent = FX.line2[1] || "";
+      key.insertAdjacentHTML("beforeend",
+        '<svg viewBox="0 0 400 54" preserveAspectRatio="none"><path pathLength="1" stroke-width="9" d="M8 34 C 70 27, 150 20, 236 22 S 360 30, 392 18" /><path pathLength="1" stroke-width="6" d="M46 46 C 140 39, 250 36, 352 40" /></svg>');
+      key.querySelectorAll("path").forEach((p) => (p.style.stroke = FX.red));
+      t2.append(key);
+      t2.append(document.createTextNode(FX.line2[2] || ""));
+      key.style.background = `linear-gradient(180deg, ${FX.red}cc 0%, ${FX.red} 55%, ${FX.red} 100%)`;
+      key.style.webkitBackgroundClip = "text"; key.style.backgroundClip = "text";
+      // 한 줄이 900px을 넘지 않게 (한글 한 자 ≈ 0.95em)
+      [[t1, FX.line1], [t2, FX.line2.join("")]].forEach(([el, s]) => {
+        const n = [...s].length || 1;
+        el.style.fontSize = Math.min(FX.titleSize, Math.floor(900 / (n * 0.95))) + "px";
+      });
+      // 마스크 방향을 빛줄기 방향과 맞춘다
+      const titles = document.getElementById("titles");
+      const mk = `linear-gradient(${FX.beamAngle}deg, #000 calc(var(--w) - 18%), rgba(0,0,0,0) var(--w))`;
+      titles.style.webkitMaskImage = mk; titles.style.maskImage = mk;
+
+      // 글자 움직임: 빛줄기가 지나가는 박자에 드러나 딱 선다. 밑줄은 손으로 긋듯 두 번
+      const S = FX.sweep;
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo(".lbl", { opacity: 0 }, { opacity: 0.58, duration: 0.9, ease: "power2.inOut", stagger: 0.08 }, 0.1);
+      tl.fromTo(".rule", { scaleX: 0 }, { scaleX: 1, duration: 1.4, ease: "expo.out" }, 0.15);
+      tl.fromTo("#kicker", { y: 16, opacity: 0 }, { y: 0, opacity: 0.62, duration: 0.8, ease: "power3.out" }, 0.35 / S);
+      tl.fromTo("#titles", { "--w": "0%" }, { "--w": "125%", duration: 1.35 / S, ease: "power2.inOut" }, 0.4 / S);
+      tl.fromTo(".title", { x: -24 }, { x: 0, duration: 1.6 / S, ease: "expo.out", stagger: 0.1 }, 0.45 / S);
+      tl.fromTo(".key path:nth-child(1)", { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.55, ease: "power2.inOut" }, 1.75 / S);
+      tl.fromTo(".key path:nth-child(2)", { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.45, ease: "power2.inOut" }, 2.22 / S);
+      tl.fromTo("#sub", { y: 16, opacity: 0 }, { y: 0, opacity: 0.7, duration: 0.8, ease: "power3.out" }, 1.9 / S);
+      tl.fromTo("#title-wrap", { scale: 0.985 }, { scale: 1.02, duration: 4, ease: "none" }, 0);
+      window.__timelines["main"] = tl;
+    </script>
+
+    <script>
+      (function () {
+        const FX = window.FX;
+        const W = 1080, H = 1920, CX = W / 2;
+        function mulberry32(a) { return function () { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+        const clamp01 = (v) => Math.max(0, Math.min(1, v));
+        const easeInOut = (x) => x * x * (3 - 2 * x);
+        const easeOutExpo = (x) => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * x));
+        function rgba(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; }
+        const canvas = document.getElementById("fx");
+        const ctx = canvas.getContext("2d");
+        const RED = FX.red;
+
+        // 빛줄기 방향: CSS 각도(0=위, 90=오른쪽)를 화면 벡터로. n = 쓸고 가는 방향, d = 줄기 방향
+        const A = (FX.beamAngle * Math.PI) / 180;
+        const n = [Math.sin(A), -Math.cos(A)];
+        const d = [-n[1], n[0]];
+
+        // 작은 점(별빛): 위쪽 공간에만, 시드 고정
+        const rnd = mulberry32(FX.seed);
+        const stars = [];
+        for (let i = 0; i < FX.stars; i++) {
+          const sx0 = rnd() * W, sy0 = 230 + Math.pow(rnd(), 1.3) * 1050;
+          // 제목 자리에는 점을 두지 않는다(마침표처럼 보이지 않게)
+          if (sx0 > 180 && sx0 < 900 && sy0 > 600 && sy0 < 1230) { rnd(); rnd(); rnd(); rnd(); rnd(); continue; }
+          stars.push({ x: sx0, y: sy0, r: 0.6 + Math.pow(rnd(), 3) * 1.9, a: 0.18 + rnd() * 0.55, ph: rnd() * Math.PI * 2, w: 0.8 + rnd() * 2.2, red: rnd() < 0.1 });
+        }
+
+        // 그레인 노이즈 한 장
+        const GN = 360;
+        const gc = document.createElement("canvas"); gc.width = GN; gc.height = GN;
+        const gx = gc.getContext("2d"); const gi = gx.createImageData(GN, GN);
+        for (let i = 0; i < GN * GN; i++) { const v = (rnd() * 255) | 0; gi.data[i * 4] = v; gi.data[i * 4 + 1] = v; gi.data[i * 4 + 2] = v; gi.data[i * 4 + 3] = 255; }
+        gx.putImageData(gi, 0, 0);
+        const grainEl = document.getElementById("grain");
+        grainEl.style.backgroundImage = `url(${gc.toDataURL()})`;
+
+        // 원근 격자: 바닥(지평선 아래)만. 소실점 (CX, HZ)
+        const HZ = 1250;
+        function drawGrid(t, style) {
+          ctx.save();
+          ctx.lineWidth = 1.2;
+          ctx.strokeStyle = style;
+          ctx.beginPath();
+          // 소실점에서 퍼지는 세로선
+          for (let i = -14; i <= 14; i++) {
+            const bx = CX + i * 150;
+            ctx.moveTo(CX + (bx - CX) * 0.02, HZ + 2); ctx.lineTo(CX + (bx - CX) * 1.0 * 2.2, H + 40);
+          }
+          // 앞으로 다가오는 가로선 (z를 t로 흘린다 → 계속 움직임)
+          const scroll = (t * 0.55) % 1;
+          for (let k = 0; k < 16; k++) {
+            const z = k + 1 - scroll; // 1..16, 작을수록 가깝다
+            const y = HZ + 620 / z;
+            if (y > H + 2 || y < HZ + 4) continue;
+            ctx.moveTo(0, y); ctx.lineTo(W, y);
+          }
+          ctx.stroke();
+          ctx.restore();
+          // 지평선 가까이는 어둡게 묻는다
+          const fade = ctx.createLinearGradient(0, HZ, 0, HZ + 260);
+          fade.addColorStop(0, FX.bg); fade.addColorStop(1, rgba(FX.bg, 0));
+          ctx.fillStyle = fade; ctx.fillRect(0, HZ, W, 260);
+        }
+
+        // 빛줄기 위치 s(t): 화면 밖(왼쪽 위) → 오른쪽 아래로 쓸고 가다 느려져 오른쪽 구석에 머문다
+        function beamPos(t) {
+          const p = clamp01((t * FX.sweep - 0.25) / 2.6);
+          return -1250 + (1250 + 430) * easeOutExpo(p * 0.92 + 0.08 * p * p) + 24 * Math.sin(t * 0.9);
+        }
+
+        function renderAt(t) {
+          const k = FX.intensity;
+          ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+          ctx.fillStyle = FX.bg; ctx.fillRect(0, 0, W, H);
+          // 가운데 아주 옅은 붉은 바닥빛 (같은 빨강의 어두운 단계)
+          const amb = ctx.createRadialGradient(CX, 980, 0, CX, 980, 1100);
+          amb.addColorStop(0, rgba(RED, 0.04 * k)); amb.addColorStop(1, rgba(RED, 0));
+          ctx.fillStyle = amb; ctx.fillRect(0, 0, W, H);
+
+          const s = beamPos(t);
+          const bx = CX + n[0] * s, by = 960 + n[1] * s; // 빛줄기 중심선 위의 한 점
+          // 격자: 빛줄기 근처만 빨갛게 데워지는 그라디언트 선
+          const L = 900;
+          const gg = ctx.createLinearGradient(bx - n[0] * L, by - n[1] * L, bx + n[0] * L, by + n[1] * L);
+          const base = `rgba(255,255,255,${FX.grid})`;
+          gg.addColorStop(0, base); gg.addColorStop(0.36, base);
+          gg.addColorStop(0.5, rgba(RED, Math.min(1, FX.grid * 6 * k)));
+          gg.addColorStop(0.64, base); gg.addColorStop(1, base);
+          drawGrid(t, gg);
+
+          // 별빛 같은 작은 점: 천천히 숨 쉬듯 (튀지 않게)
+          stars.forEach((st) => {
+            const tw = 0.6 + 0.4 * Math.sin(t * st.w + st.ph);
+            // 빛줄기 가까운 점은 조금 더 밝아진다
+            const dist = Math.abs((st.x - bx) * n[0] + (st.y - by) * n[1]);
+            const lit = 1 + 1.2 * Math.max(0, 1 - dist / 320) * k;
+            ctx.globalAlpha = Math.min(1, st.a * tw * lit);
+            ctx.fillStyle = st.red ? RED : "#f4f0f0";
+            ctx.beginPath(); ctx.arc(st.x, st.y - t * 6 * st.r, st.r, 0, Math.PI * 2); ctx.fill();
+          });
+          ctx.globalAlpha = 1;
+
+          // 빛줄기: 단면 그라디언트(바깥 짙은 빨강 → 빨강 → 가운데 밝은 심) 한 개, 'lighter'로 더한다
+          ctx.globalCompositeOperation = "lighter";
+          const bw = FX.beamWidth;
+          ctx.save();
+          ctx.translate(bx, by);
+          ctx.rotate(Math.atan2(n[1], n[0]));
+          const bg = ctx.createLinearGradient(-bw, 0, bw, 0);
+          bg.addColorStop(0, rgba(RED, 0));
+          bg.addColorStop(0.25, rgba(RED, 0.08 * k));
+          bg.addColorStop(0.42, rgba(RED, 0.32 * k));
+          bg.addColorStop(0.49, rgba(RED, 0.75 * k));
+          bg.addColorStop(0.5, `rgba(255,214,218,${0.85 * k})`);
+          bg.addColorStop(0.51, rgba(RED, 0.75 * k));
+          bg.addColorStop(0.58, rgba(RED, 0.32 * k));
+          bg.addColorStop(0.75, rgba(RED, 0.08 * k));
+          bg.addColorStop(1, rgba(RED, 0));
+          ctx.fillStyle = bg;
+          ctx.fillRect(-bw, -2400, bw * 2, 4800);
+          // 넓은 번짐 (아주 옅게)
+          const wide = ctx.createLinearGradient(-bw * 3, 0, bw * 3, 0);
+          wide.addColorStop(0, rgba(RED, 0)); wide.addColorStop(0.5, rgba(RED, 0.06 * k)); wide.addColorStop(1, rgba(RED, 0));
+          ctx.fillStyle = wide; ctx.fillRect(-bw * 3, -2400, bw * 6, 4800);
+          ctx.restore();
+          // 줄기 끝(위쪽)이 살짝 더 밝다: 빛이 한 곳에서 들어오는 느낌
+          const sx = bx - d[0] * 1100, sy = by - d[1] * 1100;
+          const src = ctx.createRadialGradient(sx, sy, 0, sx, sy, 900);
+          src.addColorStop(0, rgba(RED, 0.2 * k)); src.addColorStop(1, rgba(RED, 0));
+          ctx.fillStyle = src; ctx.fillRect(0, 0, W, H);
+          ctx.globalCompositeOperation = "source-over";
+
+          // 가장자리를 눌러 화면 가운데로 시선을 모은다
+          const vg = ctx.createRadialGradient(CX, 960, 500, CX, 960, 1250);
+          vg.addColorStop(0, rgba(FX.bg, 0)); vg.addColorStop(1, rgba(FX.bg, 0.85));
+          ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+
+          const f = Math.round(t * 30);
+          const pr = mulberry32(FX.seed + f * 7919);
+          grainEl.style.backgroundPosition = `${(pr() * GN) | 0}px ${(pr() * GN) | 0}px`;
+        }
+        window.addEventListener("hf-seek", (e) => renderAt(e.detail.time));
+        renderAt(window.__hfThreeTime || 0);
+      })();
+    </script>
+  </body>
+</html>

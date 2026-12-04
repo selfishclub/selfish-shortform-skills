@@ -11,6 +11,8 @@
          근거: 워크숍 품질 기준(입체감·여러 색·계속 움직임). HF spec의 "BANNED by default"
                (보케 빛망울 = 떠다니는 장식 입자)는 이 창고에서 워크숍 품질 기준 근거로 허용한다.
                보케는 '렌즈 초점 밖' 깊이를 알려 주는 역할로만 쓴다.
+         톤(12/4): TONE.md 「에스프레소」 — 짙은 에스프레소 바탕 + 카라멜 한 색 보케, 도넛은 미색 글레이즈 ·
+               구운 갈색 반죽(스프링클은 카라멜 한 색), 작은 글은 얇은 선 라벨. 주황 바탕 · 무지개는 뺐다.
          구현: CSS filter: blur() + scale + opacity를 GSAP 타임라인으로. 층(글자/물체/보케)마다 따로 흐림을
                걸어 전체 화면 blur보다 가볍게. 물체(도넛)는 CSS 그라디언트로 그림(사진으로 바꿔도 됨).
          출처: 아이디어 참고 HyperFrames registry focus-blur-resolve / focus-rack (Apache-2.0).
@@ -22,56 +24,71 @@
         BLUR_START: 30,     // 처음 전체가 흐린 정도(px)
         BLUR_BACK: 18,      // 글자에 초점일 때 뒤 물체 흐림(px)
         BLUR_FRONT: 20,     // 물체로 초점이 넘어간 뒤 글자 흐림(px)
-        RESOLVE_SEC: 0.9,   // 처음 흐림 → 선명 걸리는 시간
+        RESOLVE_SEC: 1.1,   // 처음 흐림 → 선명 걸리는 시간
         RACK_AT: 1.9,       // 초점이 뒤로 넘어가기 시작하는 때(초)
-        RACK_SEC: 0.7,      // 초점 이동 시간
-        SPIN_DEG: 50,       // 도넛이 4초 동안 도는 각도
-        BOKEH: 14,          // 보케 빛망울 수
+        RACK_SEC: 0.8,      // 초점 이동 시간
+        SPIN_DEG: 30,       // 도넛이 4초 동안 도는 각도
+        BOKEH: 12,          // 보케 빛망울 수
+        SPRINKLES: 18,      // 스프링클 수 (카라멜 한 색, 0이면 없음)
       };
     </script>
     <style>
-      /* ==== 팔레트 (5색) ==== */
+      /* ==== 팔레트 (에스프레소) ==== */
       :root {
-        --warm: #ff8a3c;    /* 바탕 위 */
-        --sun: #ffd23f;     /* 바탕 아래 · 조각 */
-        --pink: #ff4f81;    /* 아이싱 */
-        --mint: #3fd8b5;    /* 보케 · 조각 */
-        --cream: #fff4e0;   /* 글자 · 하이라이트 */
-        --dough: #d9873f;   /* 도넛 반죽(재질색) */
-        --ink: #3a1d12;     /* 그림자·작은 글 */
+        --warm: #241912;    /* 바탕 가운데 (조금 밝은 에스프레소) */
+        --sun: #17110d;     /* 바탕 가장자리 (에스프레소) */
+        --pink: #efe1cf;    /* 글레이즈 (미색) */
+        --mint: #d79a5b;    /* 강조 카라멜 — 보케 · 스프링클 · 라벨 점 */
+        --cream: #f4e9dc;   /* 글자 · 하이라이트 */
+        --dough: #7a5134;   /* 도넛 반죽 (구운 갈색, 바탕과 같은 계열) */
+        --ink: #3a2619;     /* 그림자 · 반죽 아래쪽 */
       }
       @font-face { font-family: "Pretendard"; src: url("_lib/fonts/PretendardVariable.ttf"); font-weight: 100 900; }
       * { margin: 0; padding: 0; box-sizing: border-box; }
-      html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--warm); }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--sun); }
       #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Pretendard", sans-serif;
-        background: linear-gradient(175deg, var(--warm) 0%, #ffad3c 45%, var(--sun) 100%); }
+        background: radial-gradient(ellipse 80% 55% at 50% 58%, var(--warm) 0%, var(--sun) 75%); }
       .full { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
-      /* 보케 */
-      .bk { position: absolute; border-radius: 50%; opacity: 0.55; filter: blur(14px); }
+      /* 보케 (카라멜 한 색, 밝기만 다르게) */
+      .bk { position: absolute; border-radius: 50%; filter: blur(12px); }
       /* 물체(도넛) 무대 */
       #obj-stage { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; perspective: 1400px; perspective-origin: 540px 1150px; }
       #obj { position: absolute; left: 190px; top: 800px; width: 700px; height: 700px; }
       #shadow { position: absolute; left: 230px; top: 1430px; width: 620px; height: 110px; border-radius: 50%;
-        background: radial-gradient(ellipse, rgba(58,29,18,0.35) 0%, rgba(58,29,18,0) 70%); }
+        background: radial-gradient(ellipse, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0) 70%); }
       #donut { position: absolute; left: 0; top: 0; width: 700px; height: 700px; transform-style: preserve-3d; }
       #dough-under { position: absolute; left: 0; top: 0; width: 700px; height: 700px; border-radius: 50%;
-        background: radial-gradient(circle, transparent 0 118px, #b86a2c 119px 330px, transparent 331px); }
+        background: radial-gradient(circle, transparent 0 118px, var(--ink) 119px 330px, transparent 331px); }
       #dough { position: absolute; left: 0; top: -18px; width: 700px; height: 700px; border-radius: 50%;
-        background: radial-gradient(circle, transparent 0 112px, var(--dough) 113px 325px, transparent 326px); }
+        background: radial-gradient(circle, transparent 0 112px, #5e3d27 113px 128px, var(--dough) 140px 300px, #94653f 318px 325px, transparent 326px); }
+      /* 글레이즈: 미색 한 색, 안쪽 · 바깥쪽 가장자리만 살짝 어둡게(같은 색 명암) */
       #icing { position: absolute; left: 0; top: -30px; width: 700px; height: 700px; border-radius: 50%;
-        background: radial-gradient(circle, transparent 0 128px, var(--pink) 129px 290px, transparent 291px); }
+        background: radial-gradient(circle, transparent 0 128px, #cdbba4 129px 140px, var(--pink) 158px 270px, #d8c6ae 286px 290px, transparent 291px); }
       #gloss { position: absolute; left: 0; top: -30px; width: 700px; height: 700px; border-radius: 50%;
-        background: radial-gradient(circle at 36% 30%, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0) 26%); }
+        background: radial-gradient(circle at 36% 30%, rgba(255,250,242,0.5) 0%, rgba(255,250,242,0) 22%); }
       #sprinkles { position: absolute; left: 0; top: -30px; width: 700px; height: 700px; }
-      .sp { position: absolute; width: 40px; height: 12px; border-radius: 6px; }
+      .sp { position: absolute; width: 30px; height: 9px; border-radius: 5px; background: var(--mint); }
       /* 앞 글자 */
       #front { position: absolute; left: 0; top: 330px; width: 1080px; height: 640px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-      #front .ln { display: block; font-size: 230px; line-height: 250px; font-weight: 900; letter-spacing: -0.05em; color: var(--cream); white-space: nowrap;
-        text-shadow: 0 14px 0 rgba(58,29,18,0.28), 0 30px 60px rgba(58,29,18,0.25); }
-      /* 작은 글 */
-      #cap-wrap { position: absolute; left: 290px; top: 1580px; width: 500px; height: 110px; }
-      #cap { position: absolute; left: 0; top: 0; width: 500px; height: 110px; border-radius: 55px; background: var(--ink); color: var(--cream);
-        font-size: 56px; font-weight: 800; line-height: 110px; text-align: center; letter-spacing: -0.02em; }
+      #front .ln { display: block; font-size: 220px; line-height: 240px; font-weight: 900; letter-spacing: -0.03em; color: var(--cream); white-space: nowrap; }
+      /* 작은 글: 얇은 선 라벨 */
+      #cap-wrap { position: absolute; left: 300px; top: 1590px; width: 480px; height: 96px; }
+      #cap { position: absolute; left: 0; top: 0; width: 480px; height: 96px; border-radius: 48px; border: 2px solid rgba(244,233,220,0.75); color: var(--cream);
+        font-size: 44px; font-weight: 600; line-height: 92px; text-align: center; letter-spacing: 0.04em; }
+      #cap-dot { position: absolute; left: 44px; top: 42px; width: 10px; height: 10px; border-radius: 50%; background: var(--mint); }
+      /* 모서리 작은 라벨 · 1px 선 */
+      .lab { position: absolute; font-size: 24px; line-height: 30px; font-weight: 600; letter-spacing: 0.22em; color: var(--cream); opacity: 0.55; white-space: nowrap; }
+      #lab-tl { left: 72px; top: 96px; }
+      #lab-tr { right: 72px; top: 96px; text-align: right; }
+      #lab-bl { left: 72px; bottom: 96px; }
+      #lab-br { right: 72px; bottom: 96px; text-align: right; }
+      .rule { position: absolute; left: 72px; width: 936px; height: 1px; background: var(--cream); opacity: 0.2; transform-origin: 0 50%; }
+      #rule-top { top: 150px; }
+      #rule-bot { bottom: 150px; }
+      /* 고운 필름 입자 (얇게) */
+      #grain { position: absolute; left: -200px; top: -200px; width: 1480px; height: 2320px; opacity: 0.07; pointer-events: none;
+        background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' seed='7' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='240' height='240' filter='url(%23n)'/></svg>");
+        background-size: 240px 240px; }
     </style>
   </head>
   <body>
@@ -90,70 +107,90 @@
         </div>
       </div>
       <div id="front" data-layout-allow-overlap></div>
-      <div id="cap-wrap"><div id="cap"></div></div>
+      <div id="cap-wrap"><div id="cap"></div><div id="cap-dot"></div></div>
+      <div id="rule-top" class="rule" data-layout-ignore></div>
+      <div id="rule-bot" class="rule" data-layout-ignore></div>
+      <div id="lab-tl" class="lab">N°07 — DONUT</div>
+      <div id="lab-tr" class="lab">FRESH DAILY</div>
+      <div id="lab-bl" class="lab">f/1.8 — RACK FOCUS</div>
+      <div id="lab-br" class="lab">07:00 AM</div>
+      <div id="grain" data-layout-ignore></div>
     </div>
     <script>
       (function () {
         const FX = window.FX;
         const css = getComputedStyle(document.documentElement);
         const v = (n) => css.getPropertyValue(n).trim();
+        // 시드 고정 난수 (mulberry32) — Math.random 금지
         function rng(seed) { return function () { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
         const R = rng(21);
-        const COLS = ["--mint", "--pink", "--cream", "--sun", "--warm"];
+        // 카라멜 한 색을 rgba로 (밝기 · 투명도만 바꿔 쓰기)
+        const hexA = (h, a) => { const p = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); return `rgba(${p[0]},${p[1]},${p[2]},${a})`; };
+        const CARAMEL = v("--mint");
 
         // 앞 글자
         const front = document.getElementById("front");
         FX.FRONT_LINES.forEach((t, i) => { const s = document.createElement("span"); s.className = "ln"; s.id = "front-" + i; s.textContent = t; front.appendChild(s); });
-        document.getElementById("cap").textContent = FX.CAPTION;
+        // 작은 글: 점 자리만큼 오른쪽으로 비켜 앉힘
+        const cap = document.getElementById("cap");
+        cap.textContent = FX.CAPTION;
+        cap.style.paddingLeft = "22px";
 
-        // 스프링클: 아이싱 고리 안에 시드 고정 배치
+        // 스프링클: 글레이즈 고리 안에 시드 고정 배치 (카라멜 한 색)
         const spBox = document.getElementById("sprinkles");
-        for (let i = 0; i < 34; i++) {
-          const a = R() * Math.PI * 2, r = 160 + R() * 110;
+        for (let i = 0; i < FX.SPRINKLES; i++) {
+          const a = R() * Math.PI * 2, r = 170 + R() * 90;
           const s = document.createElement("div");
           s.className = "sp"; s.id = "sp-" + i;
-          s.style.left = 350 + Math.cos(a) * r - 20 + "px";
-          s.style.top = 350 + Math.sin(a) * r - 6 + "px";
-          s.style.background = v(["--mint", "--cream", "--sun", "--ink"][i % 4]);
+          s.style.left = 350 + Math.cos(a) * r - 15 + "px";
+          s.style.top = 350 + Math.sin(a) * r - 4 + "px";
+          s.style.opacity = (0.75 + R() * 0.25).toFixed(2);
           s.style.transform = `rotate(${Math.round(R() * 180)}deg)`;
           spBox.appendChild(s);
         }
-        // 보케 빛망울
+        // 보케 빛망울: 카라멜 한 색, 크기 · 밝기만 다르게
         const bk = document.getElementById("bokeh");
         const bks = [];
         for (let i = 0; i < FX.BOKEH; i++) {
-          const d = 90 + R() * 220;
+          const d = 80 + R() * 240;
+          const a = 0.12 + R() * 0.32;
           const b = document.createElement("div");
           b.className = "bk"; b.id = "bk-" + i;
           b.style.width = b.style.height = d + "px";
           b.style.left = R() * 1080 - d / 2 + "px";
           b.style.top = R() * 1920 - d / 2 + "px";
-          b.style.background = `radial-gradient(circle, ${v(COLS[i % 5])} 0%, ${v(COLS[i % 5])} 55%, rgba(255,255,255,0) 72%)`;
+          b.style.background = `radial-gradient(circle, ${hexA(CARAMEL, a * 0.7)} 0%, ${hexA(CARAMEL, a)} 58%, ${hexA(CARAMEL, 0)} 72%)`;
           bk.appendChild(b);
-          bks.push({ el: b, dx: (R() - 0.5) * 160, dy: -60 - R() * 160 });
+          bks.push({ el: b, dx: (R() - 0.5) * 80, dy: -30 - R() * 90 });
         }
 
         const T = 4, A = FX.RACK_AT, RS = FX.RACK_SEC;
         const tl = gsap.timeline({ paused: true });
-        // 도넛: 비스듬히 누운 3D 원판이 계속 돈다
+        // 도넛: 비스듬히 누운 3D 원판이 천천히 돈다
         gsap.set("#donut", { rotationX: 38, transformPerspective: 1400 });
         tl.fromTo("#donut", { rotation: -10 }, { rotation: -10 + FX.SPIN_DEG, duration: T, ease: "none" }, 0);
-        tl.fromTo("#obj", { y: 10 }, { y: -26, duration: T / 2, ease: "sine.inOut", yoyo: true, repeat: 1 }, 0);
+        tl.fromTo("#obj", { y: 8 }, { y: -16, duration: T, ease: "sine.inOut" }, 0);
         // 1) 처음: 전부 흐림 → 글자 선명
-        tl.fromTo("#front", { filter: `blur(${FX.BLUR_START}px)`, scale: 1.14, opacity: 0.6 },
-          { filter: "blur(0px)", scale: 1, opacity: 1, duration: FX.RESOLVE_SEC, ease: "power2.out" }, 0);
+        tl.fromTo("#front", { filter: `blur(${FX.BLUR_START}px)`, scale: 1.1, opacity: 0.5 },
+          { filter: "blur(0px)", scale: 1, opacity: 1, duration: FX.RESOLVE_SEC, ease: "power3.out" }, 0);
         tl.fromTo("#obj", { filter: `blur(${FX.BLUR_START}px)`, scale: 0.9 },
-          { filter: `blur(${FX.BLUR_BACK}px)`, scale: 0.94, duration: FX.RESOLVE_SEC, ease: "power2.out" }, 0);
-        tl.fromTo("#shadow", { opacity: 0.4 }, { opacity: 0.7, duration: FX.RESOLVE_SEC }, 0);
+          { filter: `blur(${FX.BLUR_BACK}px)`, scale: 0.94, duration: FX.RESOLVE_SEC, ease: "power3.out" }, 0);
+        tl.fromTo("#shadow", { opacity: 0.4 }, { opacity: 0.8, duration: FX.RESOLVE_SEC }, 0);
         // 글자에 초점이 있는 동안에도 아주 천천히 다가온다
-        tl.to("#front", { y: -14, duration: A - FX.RESOLVE_SEC, ease: "sine.inOut" }, FX.RESOLVE_SEC);
+        tl.to("#front", { y: -10, duration: A - FX.RESOLVE_SEC, ease: "sine.inOut" }, FX.RESOLVE_SEC);
         // 2) 초점 이동: 글자 흐려지며 카메라 쪽으로, 도넛 선명해짐
-        tl.to("#front", { filter: `blur(${FX.BLUR_FRONT}px)`, scale: 1.1, opacity: 0.5, y: -40, duration: RS, ease: "power2.inOut" }, A);
+        tl.to("#front", { filter: `blur(${FX.BLUR_FRONT}px)`, scale: 1.08, opacity: 0.45, y: -36, duration: RS, ease: "power2.inOut" }, A);
         tl.to("#obj", { filter: "blur(0px)", scale: 1.02, duration: RS, ease: "power2.inOut" }, A);
-        // 3) 작은 글 등장 (선명)
-        tl.fromTo("#cap", { scale: 0.6, opacity: 0, y: 30 }, { scale: 1, opacity: 1, y: 0, duration: 0.5, ease: "back.out(2)" }, A + RS);
-        // 보케는 계속 떠오른다
+        // 3) 작은 글 등장 (선명, 튕김 없이 떠올라 딱 선다)
+        tl.fromTo("#cap-wrap", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.7, ease: "expo.out" }, A + RS * 0.6);
+        // 4) 라벨 · 선
+        tl.fromTo(".rule", { scaleX: 0 }, { scaleX: 1, duration: 1.2, ease: "expo.out", stagger: 0.1 }, 0.3);
+        tl.fromTo(".lab", { opacity: 0, y: 10 }, { opacity: 0.55, y: 0, duration: 0.8, ease: "power3.out", stagger: 0.08 }, 0.5);
+        // 보케는 천천히 떠오른다
         bks.forEach((b) => tl.to(b.el, { x: b.dx, y: b.dy, duration: T, ease: "none" }, 0));
+        // 5) 필름 입자: 1/15초마다 자리를 옮긴다 (시드 고정, 시간에만 묶여 결정적)
+        const G = rng(17);
+        for (let f = 0; f < T * 15; f++) tl.set("#grain", { x: Math.round(G() * 200), y: Math.round(G() * 200) }, f / 15);
 
         window.__timelines["main"] = tl;
       })();

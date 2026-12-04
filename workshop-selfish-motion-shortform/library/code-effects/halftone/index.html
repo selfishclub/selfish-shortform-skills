@@ -11,35 +11,60 @@
             점 크기 = 물결(x, y, t). t가 지나면 왼쪽 위→오른쪽 아래로 전광판처럼 깜빡이며 숫자가 켜진다.
             깜빡임은 프레임 번호(floor(t*30))와 시드 해시로만 정해 결정적이다. 판 전체의 3D 기울기는 GSAP.
       참고: HF registry halftone-field(Apache-2.0), Paper HalftoneDots의 아이디어. 코드는 직접 작성.
+      톤: TONE.md 「잉크」 — 거의 검정 바탕 · 미색 점 한 색 · 셀피쉬 노랑은 숫자 속 글자 하나(기본: 소수점)에만.
+          색 띠 · 별 · 자홍/보라 점은 12/4에 뺐다. 아래 설명 글은 작은 라벨 톤.
     -->
     <style>
       @font-face { font-family: "Pretendard"; src: url("_lib/fonts/PretendardVariable.ttf"); font-weight: 100 900; }
       * { margin: 0; padding: 0; box-sizing: border-box; }
-      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #08070f; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0b0b0c; }
+      /* 바탕: 같은 검정의 밝기 차이로만 */
       #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Pretendard", sans-serif;
-        background: radial-gradient(1200px 1600px at 50% 45%, #161330 0%, #08070f 70%); perspective: 1600px; }
+        background: radial-gradient(1100px 1500px at 50% 45%, #161616 0%, #0b0b0c 70%); perspective: 1600px; }
       /* 판은 화면보다 크게(사방 여유) 만들어 기울여도 가장자리가 보이지 않게 */
       #board { position: absolute; left: -160px; top: -380px; width: 1400px; height: 2680px; transform-style: preserve-3d; }
       #fx { position: absolute; left: 0; top: 0; width: 1400px; height: 2680px; display: block; }
-      #cap { position: absolute; left: 0; top: 1390px; width: 1080px; text-align: center; font-size: 52px; font-weight: 800; color: #ffffff; letter-spacing: -0.02em; text-shadow: 0 4px 24px rgba(8,7,15,0.9); }
-      #cap2 { position: absolute; left: 0; top: 1470px; width: 1080px; text-align: center; font-size: 38px; font-weight: 600; color: rgba(255,255,255,0.75); }
+      /* 아래 설명 글: 라벨 톤(작게 · 자간 넓게 · 반투명), 위에 1px 짧은 선 */
+      #cap-line { position: absolute; left: 500px; top: 1268px; width: 80px; height: 1px; background: #f2efe8; opacity: 0.4; }
+      #cap { position: absolute; left: 0; top: 1300px; width: 1080px; text-align: center; font-size: 34px; font-weight: 600; color: #f2efe8; letter-spacing: 0.04em; opacity: 0.85; }
+      #cap2 { position: absolute; left: 0; top: 1360px; width: 1080px; text-align: center; font-size: 22px; font-weight: 600; color: #f2efe8; letter-spacing: 0.24em; opacity: 0.5; }
+      /* 화면 모서리 작은 라벨 + 1px 가는 선 */
+      .corner { position: absolute; font-size: 24px; font-weight: 600; letter-spacing: 0.2em; color: #f2efe8; opacity: 0.55; line-height: 30px; white-space: nowrap; }
+      #c-tl { left: 64px; top: 72px; }
+      #c-tr { right: 64px; top: 72px; }
+      #c-bl { left: 64px; bottom: 80px; }
+      #c-br { right: 64px; bottom: 80px; }
+      .hair { position: absolute; left: 64px; right: 64px; height: 1px; background: #f2efe8; opacity: 0.16; }
+      #h-top { top: 124px; }
+      #h-bot { bottom: 132px; }
+      /* 고운 필름 입자 */
+      #grain { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; opacity: 0.05; mix-blend-mode: screen; pointer-events: none; }
     </style>
   </head>
   <body>
     <div id="root" data-composition-id="main" data-start="0" data-duration="4" data-width="1080" data-height="1920" data-fps="30">
       <div id="board"><canvas id="fx" width="1400" height="2680"></canvas></div>
+      <div id="cap-line"></div>
       <div id="cap">후기 1,248개 평균 별점</div>
-      <div id="cap2">숫자가 증거가 되는 장면</div>
+      <div id="cap2">AVERAGE RATING — 1,248 REVIEWS</div>
+      <div id="h-top" class="hair"></div>
+      <div id="h-bot" class="hair"></div>
+      <div id="c-tl" class="corner">REVIEWS</div>
+      <div id="c-tr" class="corner">01 / 05</div>
+      <div id="c-bl" class="corner">SCORE BOARD</div>
+      <div id="c-br" class="corner">2026</div>
+      <canvas id="grain" width="540" height="960"></canvas>
     </div>
 
     <script>
       // ───────── 참가자가 바꾸는 값 ─────────
       const FX = {
         number: "4.9",            // 전광판에 켜질 숫자(짧게: 3~4자)
-        star: true,               // 숫자 위에 별 모양도 켤지
+        star: false,              // 숫자 위에 별 모양도 켤지(톤 기준상 기본은 끔)
         caption: "후기 1,248개 평균 별점",
-        caption2: "숫자가 증거가 되는 장면",
-        colors: ["#ff3d7f", "#ffb627", "#36e2c4", "#5b8cff", "#b45cff"], // 켜진 점이 흐르는 색
+        caption2: "AVERAGE RATING — 1,248 REVIEWS", // 작은 영문 라벨
+        colors: ["#f2efe8", "#e9ed12"], // [점 색(미색), 강조색(셀피쉬 노랑)] — 팔레트 「잉크」
+        accentChar: 1,     // number 중 강조색으로 켤 글자 순서(0부터, 기본 1 = 소수점). -1이면 강조 없음
         cell: 20,          // 점 간격(px). 작을수록 촘촘(16~28)
         waveSpeed: 1.0,    // 물결 속도
         revealAt: 1.0,     // 숫자가 켜지기 시작하는 시각(초)
@@ -52,10 +77,13 @@
 
       // 판 전체를 살짝 기울였다가 펴며(입체감) 캡션이 올라온다
       const tl = gsap.timeline({ paused: true });
-      tl.fromTo("#board", { rotationX: 20, rotationY: -6, scale: 1.15, y: 40 }, { rotationX: 6, rotationY: 6, scale: 1, y: 0, duration: 2.2, ease: "power2.out" }, 0);
-      tl.to("#board", { rotationX: 2, rotationY: -3, duration: 1.8, ease: "sine.inOut" }, 2.2);
-      tl.fromTo("#cap", { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: "power3.out" }, 2.1);
-      tl.fromTo("#cap2", { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: "power3.out" }, 2.35);
+      tl.fromTo("#board", { rotationX: 20, rotationY: -6, scale: 1.15, y: 40 }, { rotationX: 6, rotationY: 4, scale: 1, y: 0, duration: 2.2, ease: "power3.out" }, 0);
+      tl.to("#board", { rotationX: 2, rotationY: -2, duration: 1.8, ease: "power2.inOut" }, 2.2);
+      tl.fromTo("#cap-line", { scaleX: 0, opacity: 0 }, { scaleX: 1, opacity: 0.4, duration: 0.7, ease: "expo.out" }, 2.0);
+      tl.fromTo("#cap", { y: 24, opacity: 0 }, { y: 0, opacity: 0.85, duration: 0.8, ease: "expo.out" }, 2.1);
+      tl.fromTo("#cap2", { y: 18, opacity: 0 }, { y: 0, opacity: 0.5, duration: 0.8, ease: "expo.out" }, 2.3);
+      tl.fromTo(".corner", { opacity: 0 }, { opacity: 0.55, duration: 0.8, ease: "power2.out", stagger: 0.06 }, 0.2);
+      tl.fromTo(".hair", { scaleX: 0 }, { scaleX: 1, duration: 1.2, ease: "expo.out" }, 0.1);
       window.__timelines["main"] = tl;
 
       const W = 1080, H = 1920;               // 화면 크기
@@ -65,9 +93,9 @@
       let D = null; // 점 정보
       const hexToRgb = (h) => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
       const PAL = FX.colors.map(hexToRgb);
+      const DOT = PAL[0], ACC = PAL[1] || PAL[0];
       // 정수 해시(시드) → 0~1
       function hash(a, b) { let h = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + FX.seed, 0xc2b2ae35); h ^= h >>> 13; h = Math.imul(h, 0x27d4eb2f); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
-      function palAt(k) { k = ((k % 1) + 1) % 1; const ci = k * PAL.length, i0 = Math.floor(ci) % PAL.length, i1 = (i0 + 1) % PAL.length, f = ci - Math.floor(ci); const A = PAL[i0], B = PAL[i1]; return [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f, A[2] + (B[2] - A[2]) * f]; }
 
       function starPath(c, cx, cy, R, r) { c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r : R; c.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } c.closePath(); }
 
@@ -78,20 +106,29 @@
         const o = off.getContext("2d");
         o.translate(OX, OY); // 화면 좌표로 그리기
         o.fillStyle = "#fff"; o.textAlign = "center"; o.textBaseline = "middle";
-        let size = 520; o.font = `900 ${size}px "Pretendard"`; o.letterSpacing = "-12px";
-        const w = o.measureText(FX.number).width; if (w > 940) { size = Math.floor(size * 940 / w); o.font = `900 ${size}px "Pretendard"`; }
-        o.fillText(FX.number, W / 2, 1010);
+        let size = 520; o.font = `800 ${size}px "Pretendard"`; o.letterSpacing = "-12px";
+        const w0 = o.measureText(FX.number).width; if (w0 > 940) { size = Math.floor(size * 940 / w0); o.font = `800 ${size}px "Pretendard"`; }
+        const NUM_Y = FX.star ? 1010 : 860; // 별이 없으면 숫자를 화면 가운데 쪽으로
+        o.fillText(FX.number, W / 2, NUM_Y);
+        // 강조 글자의 가로 범위(화면 좌표) — 이 범위 안의 켜진 점만 강조색
+        const w = o.measureText(FX.number).width;
+        let accL = -1, accR = -1;
+        if (FX.accentChar >= 0 && FX.accentChar < FX.number.length) {
+          accL = W / 2 - w / 2 + o.measureText(FX.number.slice(0, FX.accentChar)).width;
+          accR = accL + o.measureText(FX.number[FX.accentChar]).width;
+        }
         if (FX.star) { starPath(o, W / 2, 520, 190, 80); o.fill(); }
         const img = o.getImageData(0, 0, CW, CH).data;
         const C = FX.cell, cols = Math.floor(CW / C), rows = Math.floor(CH / C), ox = (CW - cols * C) / 2 + C / 2, oy = (CH - rows * C) / 2 + C / 2;
         const n = cols * rows;
-        D = { n, x: new Float32Array(n), y: new Float32Array(n), on: new Float32Array(n), delay: new Float32Array(n), ph: new Float32Array(n) };
+        D = { n, x: new Float32Array(n), y: new Float32Array(n), on: new Float32Array(n), delay: new Float32Array(n), ph: new Float32Array(n), acc: new Uint8Array(n) };
         let i = 0;
         for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++, i++) {
           const x = ox + c * C, y = oy + r * C; D.x[i] = x - OX; D.y[i] = y - OY; // 화면 좌표로 저장
           // 칸 안 3×3 지점을 보고 얼마나 덮였는지(0~1)
           let cov = 0; for (let sy = -1; sy <= 1; sy++) for (let sx = -1; sx <= 1; sx++) { const px = Math.round(x + sx * C * 0.3), py = Math.round(y + sy * C * 0.3); cov += img[(py * CW + px) * 4 + 3] > 127 ? 1 : 0; }
           D.on[i] = cov / 9;
+          D.acc[i] = D.on[i] > 0 && D.x[i] >= accL && D.x[i] <= accR ? 1 : 0;
           D.delay[i] = (((x - OX) / W) * 0.65 + ((y - OY) / H) * 0.35) * FX.revealDur * 0.75 + hash(i, 7) * FX.revealDur * 0.25;
           D.ph[i] = hash(i, 13) * Math.PI * 2;
         }
@@ -107,7 +144,7 @@
         ctx.setTransform(1, 0, 0, 1, OX, OY);
         ctx.clearRect(-OX, -OY, CW, CH);
         const C = FX.cell, T = t * FX.waveSpeed, frame = Math.floor(t * 30 + 1e-4);
-        const cx = W / 2, cy = 820;
+        const cx = W / 2, cy = 860;
         for (let i = 0; i < D.n; i++) {
           const x = D.x[i], y = D.y[i];
           // 물결: 가운데서 퍼지는 동심원 + 대각선 물결
@@ -116,19 +153,28 @@
           // 켜짐 진행(0~1) + 전광판 깜빡임
           const rv = Math.max(0, Math.min(1, (t - FX.revealAt - D.delay[i]) / 0.18));
           const lit = D.on[i] * (rv >= 1 ? 1 : (hash(i, frame) < rv ? 1 : rv * 0.25));
-          // 색: 대각선 색 띠가 시간에 따라 흐른다(여러 색)
-          const col = palAt((x / W) * 0.55 + (y / H) * 0.45 - t * 0.22);
-          const bgR = C * 0.5 * (0.16 + 0.7 * wv) * (1 - 0.55 * Math.min(1, Math.max(0, (t - FX.revealAt) / 0.8)));
-          const litR = C * 0.5 * (0.9 + 0.08 * Math.sin(t * 7 + D.ph[i]));
+          // 색: 점은 미색 한 색. 강조 글자의 켜진 점만 강조색(켜진 정도만큼 섞임)
+          const k = D.acc[i] ? lit : 0;
+          const col = [DOT[0] + (ACC[0] - DOT[0]) * k, DOT[1] + (ACC[1] - DOT[1]) * k, DOT[2] + (ACC[2] - DOT[2]) * k];
+          const bgR = C * 0.5 * (0.14 + 0.6 * wv) * (1 - 0.5 * Math.min(1, Math.max(0, (t - FX.revealAt) / 0.8)));
+          const litR = C * 0.5 * (0.88 + 0.06 * Math.sin(t * 5 + D.ph[i]));
           const r = bgR + (litR - bgR) * lit;
           if (r < 0.4) continue;
-          const a = 0.5 + 0.5 * lit;
-          const bright = 1 + 0.25 * lit; // 켜진 점은 조금 더 밝게
-          ctx.fillStyle = `rgba(${Math.min(255, col[0] * bright) | 0},${Math.min(255, col[1] * bright) | 0},${Math.min(255, col[2] * bright) | 0},${a})`;
+          // 바탕 점은 아주 흐리게(밝기 차이로만 물결), 켜진 점은 또렷하게
+          const a = 0.16 + 0.22 * wv + (1 - 0.16 - 0.22 * wv) * lit;
+          ctx.fillStyle = `rgba(${col[0] | 0},${col[1] | 0},${col[2] | 0},${a})`;
           ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
         }
       }
       window.addEventListener("hf-seek", (e) => renderAt(e.detail.time));
+
+      // 고운 필름 입자: 시드 고정 해시로 한 번만 그린다(결정적)
+      (function () {
+        const g = document.getElementById("grain").getContext("2d");
+        const img = g.createImageData(540, 960);
+        for (let k = 0, j = 0; k < img.data.length; k += 4, j++) { const n = (hash(j, 99) * 255) | 0; img.data[k] = img.data[k + 1] = img.data[k + 2] = n; img.data[k + 3] = 255; }
+        g.putImageData(img, 0, 0);
+      })();
     </script>
   </body>
 </html>

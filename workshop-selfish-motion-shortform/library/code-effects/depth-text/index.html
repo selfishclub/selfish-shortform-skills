@@ -10,56 +10,87 @@
          효과: 입체 적층 글자 (Layered depth text, 카드 01)
          근거: 워크숍 품질 기준(입체감·여러 색·계속 움직임). HF spec의 "BANNED by default"
                (장식 도형 등)는 이 창고에서 워크숍 품질 기준 근거로 허용한다.
+         톤(12/4): TONE.md 「잉크」 — 검정 바탕 · 미색 앞면 · 짙은 회색으로 어두워지는 단색 두께,
+               노랑은 앞면 바로 뒤 한 층에만. 햇살 · 색 도형은 뺐고, 모서리 작은 라벨 + 1px 선으로 정돈.
          구현: 같은 글자를 LAYERS장 복제해 translateZ(-i*DEPTH_STEP)로 뒤로 쌓고, 층마다 색을 보간.
-               부모를 GSAP rotationY/rotationX로 계속 흔든다. WebGL 없음.
+               부모를 GSAP rotationY/rotationX로 천천히 흔든다. WebGL 없음.
          출처: 기법(라이선스 없음). 참고 three.js webgl_geometry_text(MIT, 코드 복사 없음).
       ============================================================================ */
       window.FX = {
         TEXT_LINES: ["오늘 저녁,", "뭐 먹지?"], // 문구 (한 줄씩)
-        FONT_SIZE: 230,      // 글자 크기(px)
+        FONT_SIZE: 220,      // 글자 크기(px)
         LAYERS: 32,          // 쌓는 층 수 (많을수록 두꺼움, 무거움)
         DEPTH_STEP: 5,       // 층 사이 간격(px) → 전체 두께 = LAYERS × DEPTH_STEP
-        SWING_DEG: 32,       // 좌우로 도는 각도(도)
-        TILT_DEG: 12,        // 위아래로 기우는 각도(도)
-        SWING_SEC: 2,        // 한 번 좌→우 도는 시간(초). 작을수록 빠름
-        BG_SPIN_DEG: 40,     // 배경 햇살이 4초 동안 도는 각도
+        SWING_DEG: 16,       // 좌우로 도는 각도(도) — 작을수록 차분
+        TILT_DEG: 6,         // 위아래로 기우는 각도(도)
+        SWING_SEC: 4,        // 한 번 좌→우 도는 시간(초). 클수록 느림
+        BG_SPIN_DEG: 24,     // 배경 빛(한 색)이 4초 동안 도는 각도
+        CORNER_LABELS: ["VOL.01", "TONIGHT'S MENU", "01 / 05", "SEOUL — 2026"], // 왼위 · 오위 · 왼아래 · 오아래 작은 라벨
       };
     </script>
     <style>
-      /* ==== 팔레트 (5색) — 여기만 바꾸면 전체 색이 바뀐다 ==== */
+      /* ==== 팔레트 (잉크) — 여기만 바꾸면 전체 색이 바뀐다 ==== */
       :root {
-        --bg: #3a2bff;      /* 바탕 */
-        --bg2: #5b4dff;     /* 햇살 줄무늬 */
-        --face: #ffffff;    /* 글자 앞면 */
-        --side1: #ff3d7f;   /* 두께 앞쪽 색 */
-        --side2: #ff9f1c;   /* 두께 뒤쪽 색 */
+        --bg: #0b0b0c;      /* 바탕 (거의 검정) */
+        --bg2: #1b1b1d;     /* 배경 빛 (바탕과 같은 색, 조금 밝게) */
+        --face: #f2efe8;    /* 글자 앞면 (미색) */
+        --side1: #77746e;   /* 두께 앞쪽 색 (따뜻한 회색) */
+        --side2: #161617;   /* 두께 뒤쪽 색 (짙은 회색) */
+        --accent: #e9ed12;  /* 강조 노랑 — 앞면 바로 뒤 한 층 + 점 하나만 */
       }
       @font-face { font-family: "Pretendard"; src: url("_lib/fonts/PretendardVariable.ttf"); font-weight: 100 900; }
       * { margin: 0; padding: 0; box-sizing: border-box; }
       html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); }
       #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); font-family: "Pretendard", sans-serif; }
       .scene { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: hidden; }
-      /* 배경: 천천히 도는 햇살 */
-      #rays { position: absolute; left: -760px; top: -340px; width: 2600px; height: 2600px; border-radius: 50%;
-        background: repeating-conic-gradient(var(--bg2) 0deg 9deg, var(--bg) 9deg 22.5deg); }
+      /* 배경: 한 색 빛이 글자 뒤에서 천천히 돈다 (중심에서 비켜 있는 타원이라 돌면 빛이 흐른다) */
+      #glow { position: absolute; left: -460px; top: 60px; width: 2000px; height: 1800px; border-radius: 50%;
+        background: radial-gradient(ellipse 38% 30% at 58% 46%, var(--bg2) 0%, rgba(27,27,29,0.5) 45%, rgba(11,11,12,0) 100%); }
       /* 3D 무대 */
-      #stage { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; perspective: 1700px; perspective-origin: 540px 900px; }
-      #stack { position: absolute; left: 0; top: 560px; width: 1080px; height: 680px; transform-style: preserve-3d; }
-      .layer { position: absolute; left: 0; top: 0; width: 1080px; height: 680px; display: flex; flex-direction: column;
-        align-items: center; justify-content: center; font-weight: 900; letter-spacing: -0.04em; line-height: 1.12; white-space: nowrap; }
+      #stage { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; perspective: 2000px; perspective-origin: 540px 900px; }
+      #stack { position: absolute; left: 0; top: 590px; width: 1080px; height: 640px; transform-style: preserve-3d; }
+      .layer { position: absolute; left: 0; top: 0; width: 1080px; height: 640px; display: flex; flex-direction: column;
+        align-items: center; justify-content: center; font-weight: 900; letter-spacing: -0.02em; line-height: 1.12; white-space: nowrap; }
       .layer .ln { display: block; }
-      /* 함께 도는 색 도형(깊이 단서) */
-      .bit { position: absolute; width: 130px; height: 130px; border-radius: 50%; }
-      .bit.sq { border-radius: 22px; }
+      /* 모서리 라벨 · 1px 선 · 십자 표시 */
+      .lab { position: absolute; font-size: 24px; line-height: 30px; font-weight: 600; letter-spacing: 0.22em; color: var(--face); opacity: 0.6; white-space: nowrap; }
+      #lab-0 { left: 96px; top: 96px; }
+      #lab-1 { right: 72px; top: 96px; text-align: right; }
+      #lab-2 { left: 72px; bottom: 96px; }
+      #lab-3 { right: 72px; bottom: 96px; text-align: right; }
+      .rule { position: absolute; left: 72px; width: 936px; height: 1px; background: var(--face); opacity: 0.22; transform-origin: 0 50%; }
+      #rule-top { top: 150px; }
+      #rule-bot { bottom: 150px; }
+      .cross { position: absolute; width: 28px; height: 28px; opacity: 0.4; }
+      .cross::before, .cross::after { content: ""; position: absolute; background: var(--face); }
+      .cross::before { left: 13px; top: 0; width: 1px; height: 28px; }
+      .cross::after { left: 0; top: 13px; width: 28px; height: 1px; }
+      #cross-l { left: 58px; top: 946px; }
+      #cross-r { right: 58px; top: 946px; }
+      #dot { position: absolute; left: 72px; top: 106px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+      /* 고운 필름 입자 (얇게) */
+      #grain { position: absolute; left: -200px; top: -200px; width: 1480px; height: 2320px; opacity: 0.07; pointer-events: none;
+        background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' seed='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='240' height='240' filter='url(%23n)'/></svg>");
+        background-size: 240px 240px; }
     </style>
   </head>
   <body>
     <div id="root" data-composition-id="main" data-start="0" data-width="1080" data-height="1920" data-duration="4" data-fps="30">
       <section id="scene" class="scene">
-        <div id="rays" data-layout-ignore></div>
+        <div id="glow" data-layout-ignore></div>
         <div id="stage">
           <div id="stack" data-layout-allow-overlap data-layout-allow-overflow></div>
         </div>
+        <div id="rule-top" class="rule" data-layout-ignore></div>
+        <div id="rule-bot" class="rule" data-layout-ignore></div>
+        <div id="cross-l" class="cross" data-layout-ignore></div>
+        <div id="cross-r" class="cross" data-layout-ignore></div>
+        <div id="lab-0" class="lab"></div>
+        <div id="lab-1" class="lab"></div>
+        <div id="lab-2" class="lab"></div>
+        <div id="lab-3" class="lab"></div>
+        <div id="dot" data-layout-ignore></div>
+        <div id="grain" data-layout-ignore></div>
       </section>
     </div>
     <script>
@@ -70,13 +101,16 @@
 
         // 시드 고정 난수 (mulberry32) — Math.random 금지
         function rng(seed) { return function () { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-        // 색 보간: a→b, 뒤로 갈수록 어둡게(dark 0~1)
+        // 색 보간: a→b, dark(0~1)만큼 더 어둡게
         function mix(a, b, k, dark) {
           const pa = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16));
           const pb = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16));
           const c = pa.map((v, i) => Math.round((v + (pb[i] - v) * k) * (1 - dark)));
           return `rgb(${c[0]},${c[1]},${c[2]})`;
         }
+
+        // 모서리 라벨 문구
+        FX.CORNER_LABELS.forEach((t, i) => { const el = document.getElementById("lab-" + i); if (el) el.textContent = t; });
 
         const stack = document.getElementById("stack");
         const layers = [];
@@ -86,45 +120,39 @@
           el.className = "layer";
           el.id = "layer-" + i;
           el.style.fontSize = FX.FONT_SIZE + "px";
-          el.style.color = i === 0 ? hex("--face") : mix(hex("--side1"), hex("--side2"), i / FX.LAYERS, (i === FX.LAYERS ? 0.55 : 0.12 * (i / FX.LAYERS)));
+          // 0층 = 미색 앞면, 1층 = 강조 노랑 한 층, 나머지 = 회색 → 짙은 회색 (맨 뒤 층은 더 어둡게 윤곽)
+          if (i === 0) el.style.color = hex("--face");
+          else if (i === 1) el.style.color = hex("--accent");
+          else el.style.color = mix(hex("--side1"), hex("--side2"), Math.pow((i - 1) / (FX.LAYERS - 1), 0.7), i === FX.LAYERS ? 0.6 : 0);
           FX.TEXT_LINES.forEach((t) => { const s = document.createElement("span"); s.className = "ln"; s.textContent = t; el.appendChild(s); });
           stack.appendChild(el);
           layers[i] = el;
         }
-        // 글자와 같이 도는 색 도형 (시드 고정 위치·깊이)
-        const R = rng(7);
-        const palette = ["--side1", "--side2", "--face", "--side1", "--side2", "--face"];
-        const bits = [];
-        palette.forEach((v, i) => {
-          const b = document.createElement("div");
-          b.className = "bit" + (i % 2 ? " sq" : "");
-          b.id = "bit-" + i;
-          b.style.background = hex(v);
-          b.setAttribute("data-layout-ignore", "");
-          const left = i % 2 ? 10 + R() * 110 : 900 + R() * 80;
-          b.style.left = left + "px";
-          b.style.top = -380 + i * 230 + R() * 60 + "px";
-          stack.appendChild(b);
-          bits.push({ el: b, z: -700 + R() * 500, rot: R() * 90 });
-        });
 
         const tl = gsap.timeline({ paused: true });
         const T = 4;
-        // 1) 등장: 글자 묶음이 튀어나오고 두께가 뒤로 늘어난다
-        tl.fromTo(stack, { scale: 0.5, y: 80 }, { scale: 1, y: 0, duration: 0.9, ease: "back.out(1.6)" }, 0);
+        // 1) 등장: 글자 묶음이 부드럽게 다가와 딱 서고, 두께가 뒤로 늘어난다 (튕김 없음)
+        //    투명도는 #stage에 건다 (preserve-3d인 #stack에 걸면 입체가 납작해짐)
+        tl.fromTo("#stage", { opacity: 0 }, { opacity: 1, duration: 0.6, ease: "power2.out" }, 0);
+        tl.fromTo(stack, { scale: 0.9, y: 60 }, { scale: 1, y: 0, duration: 1.1, ease: "expo.out" }, 0);
         layers.forEach((el, i) => {
-          tl.fromTo(el, { z: 0 }, { z: -i * FX.DEPTH_STEP, duration: 0.7, ease: "power3.out" }, 0.15 + i * 0.008);
+          tl.fromTo(el, { z: 0 }, { z: -i * FX.DEPTH_STEP, duration: 1.0, ease: "power3.out" }, 0.2 + i * 0.01);
         });
-        bits.forEach((b, i) => {
-          tl.fromTo(b.el, { z: b.z - 900, rotation: b.rot, scale: 0 }, { z: b.z, rotation: b.rot + 120, scale: 1, duration: T, ease: "power2.out" }, 0);
-        });
-        // 2) 계속 움직임: 좌우 회전 + 위아래 기울기 + 둥실
+        // 2) 계속 움직임: 느리고 작은 좌우 회전 + 위아래 기울기 + 아주 약한 둥실
         const swings = Math.max(1, Math.floor(T / FX.SWING_SEC));
-        tl.fromTo(stack, { rotationY: -FX.SWING_DEG }, { rotationY: FX.SWING_DEG, duration: FX.SWING_SEC, ease: "sine.inOut", yoyo: true, repeat: swings - 1 }, 0);
-        tl.fromTo(stack, { rotationX: FX.TILT_DEG }, { rotationX: -FX.TILT_DEG * 0.7, duration: T / 3, ease: "sine.inOut", yoyo: true, repeat: 2 }, 0);
-        tl.to(stack, { y: -30, duration: T / 4, ease: "sine.inOut", yoyo: true, repeat: 3 }, 0.9);
-        // 3) 배경 햇살 회전
-        tl.fromTo("#rays", { rotation: 0 }, { rotation: FX.BG_SPIN_DEG, duration: T, ease: "none" }, 0);
+        tl.fromTo(stack, { rotationY: -FX.SWING_DEG }, { rotationY: FX.SWING_DEG, duration: FX.SWING_SEC, ease: "power2.inOut", yoyo: true, repeat: swings - 1 }, 0);
+        tl.fromTo(stack, { rotationX: FX.TILT_DEG }, { rotationX: -FX.TILT_DEG * 0.6, duration: T, ease: "sine.inOut" }, 0);
+        tl.to(stack, { y: -14, duration: T - 1.1, ease: "sine.inOut" }, 1.1);
+        // 3) 배경 빛 회전 (한 색)
+        tl.fromTo("#glow", { rotation: 0 }, { rotation: FX.BG_SPIN_DEG, duration: T, ease: "none" }, 0);
+        // 4) 라벨 · 선: 선이 그어지고 라벨이 살짝 떠오른다
+        tl.fromTo(".rule", { scaleX: 0 }, { scaleX: 1, duration: 1.2, ease: "expo.out", stagger: 0.1 }, 0.3);
+        tl.fromTo(".lab", { opacity: 0, y: 10 }, { opacity: 0.6, y: 0, duration: 0.8, ease: "power3.out", stagger: 0.08 }, 0.5);
+        tl.fromTo(".cross", { opacity: 0 }, { opacity: 0.4, duration: 0.6, ease: "power2.out" }, 0.8);
+        tl.fromTo("#dot", { opacity: 0, scale: 0 }, { opacity: 1, scale: 1, duration: 0.6, ease: "expo.out" }, 0.6);
+        // 5) 필름 입자: 1/15초마다 자리를 옮겨 살아 있는 질감 (시드 고정, 시간에만 묶여 결정적)
+        const G = rng(11);
+        for (let f = 0; f < T * 15; f++) tl.set("#grain", { x: Math.round(G() * 200), y: Math.round(G() * 200) }, f / 15);
 
         window.__timelines["main"] = tl;
       })();

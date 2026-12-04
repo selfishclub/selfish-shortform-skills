@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="ko" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <!--
+      코드 효과 창고 · chrome-type (크롬 금속 글자)
+      근거: 워크숍 품질 기준(입체감·여러 색·계속 움직임).
+      톤(12/4): TONE.md 「우와」 층 「크롬」 — 검정 바탕, 큰 한글이 은색 단계(#3a3a3c → #f4f4f4)로만 칠해진 액체 금속.
+            반사 띠가 글자 위를 천천히 흐르고, 글자가 살짝 기울어 두께가 보인다. 작은 기술 라벨로 정돈.
+      구현: CSS + SVG 필터 + GSAP. WebGL 없음.
+            - 금속 면: background-clip:text에 세로 그라디언트(가운데 어두운 수평선이 있는 크롬 단계). 수평선 높이 --h를 GSAP으로 흘려 액체처럼 움직인다.
+            - 반사 띠: 같은 글자 위 두 번째 배경 층(대각 흰 띠), 위치 --s를 GSAP으로 옮긴다.
+            - 액체에서 굳기: SVG feTurbulence(시드 고정) + feDisplacementMap의 scale을 큰 값 → 0으로. 처음엔 녹은 금속처럼 일렁이다 단단한 글자로 선다.
+            - 두께: 같은 글자를 어두운 은색으로 몇 겹 아래로 겹친 뒤(2D), 묶음 전체를 3D로 기울인다(rotationX/Y).
+            모든 값은 GSAP 타임라인 한 개(시간 t)로만 정해진다(결정적). 그레인은 프레임 번호로 위치를 정한다.
+      코드는 직접 작성. 결만 참고: Recent Motion의 크롬 금속 · 작은 기술 라벨.
+    -->
+    <style>
+      @font-face { font-family: "Pretendard"; src: url("_lib/fonts/PretendardVariable.ttf"); font-weight: 100 900; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #0b0b0c; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Pretendard", sans-serif; color: #e9e9eb;
+        background: radial-gradient(900px 1000px at 50% 44%, #1b1b1e 0%, #0f0f10 55%, #0b0b0c 100%); }
+      #grain { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; mix-blend-mode: overlay; opacity: 0.14; pointer-events: none; }
+      .lbl { position: absolute; font-size: 24px; font-weight: 600; letter-spacing: 0.22em; color: #e9e9eb; opacity: 0.58; white-space: nowrap; font-variant-numeric: tabular-nums; }
+      #lbl-tl { left: 72px; top: 150px; }
+      #lbl-tr { right: 72px; top: 150px; text-align: right; }
+      #lbl-bl { left: 72px; top: 1700px; }
+      #lbl-br { right: 72px; top: 1700px; text-align: right; }
+      .rule { position: absolute; left: 72px; width: 936px; height: 1px; background: rgba(233,233,235,0.18); transform-origin: 0 50%; }
+      #rule-t { top: 206px; }
+      #rule-b { top: 1680px; }
+      .cross { position: absolute; width: 28px; height: 28px; opacity: 0.5; }
+      .cross::before, .cross::after { content: ""; position: absolute; background: #e9e9eb; }
+      .cross::before { left: 13px; top: 0; width: 1px; height: 28px; }
+      .cross::after { left: 0; top: 13px; width: 28px; height: 1px; }
+      #cross-l { left: 58px; top: 886px; }
+      #cross-r { right: 58px; top: 886px; }
+      #kicker { position: absolute; left: 0; top: 470px; width: 1080px; text-align: center; font-size: 26px; font-weight: 600; letter-spacing: 0.34em; color: #e9e9eb; opacity: 0.62; }
+      /* 기울어지는 묶음: 필터(액체)와 3D 기울기를 같이 받는다 */
+      #tilt { position: absolute; left: 0; top: 540px; width: 1080px; height: 820px; transform-origin: 50% 45%; filter: url(#liquid); }
+      .txt { position: absolute; left: 0; top: 0; width: 1080px; text-align: center; font-weight: 900; letter-spacing: -0.04em; line-height: 0.98; white-space: pre; }
+      /* 두께: 어두운 은색 겹 */
+      .depth { color: #2c2c2f; }
+      /* 금속 면: 은색 단계만. --h = 어두운 수평선 높이, --s = 반사 띠 위치 */
+      .face { --h: 46%; --s: -40%; color: transparent;
+        background:
+          linear-gradient(104deg, rgba(255,255,255,0) calc(var(--s) - 9%), rgba(255,255,255,0.55) calc(var(--s) - 2%), #ffffff var(--s), rgba(255,255,255,0.55) calc(var(--s) + 2%), rgba(255,255,255,0) calc(var(--s) + 9%)),
+          linear-gradient(180deg, #f6f6f6 0%, #e6e6e8 calc(var(--h) - 30%), #c4c4c8 calc(var(--h) - 12%), #9a9a9e calc(var(--h) - 0.6%), #202022 var(--h), #2e2e30 calc(var(--h) + 4%), #77777b calc(var(--h) + 12%), #c6c6ca calc(var(--h) + 22%), #f2f2f4 calc(var(--h) + 30%), #a2a2a6 100%);
+        -webkit-background-clip: text; background-clip: text; }
+      /* 바닥 반사: 아래로 뒤집어 옅게 */
+      #reflect { transform-origin: 50% 0; opacity: 0.12;
+        -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,0) 55%, rgba(0,0,0,0.9) 100%); mask-image: linear-gradient(180deg, rgba(0,0,0,0) 55%, rgba(0,0,0,0.9) 100%); }
+      #sub { position: absolute; left: 0; top: 1540px; width: 1080px; text-align: center; font-size: 34px; font-weight: 500; color: #e9e9eb; opacity: 0.7; letter-spacing: -0.01em; }
+      #svgdefs { position: absolute; width: 0; height: 0; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="4" data-width="1080" data-height="1920" data-fps="30">
+      <svg id="svgdefs" aria-hidden="true">
+        <filter id="liquid" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+          <feTurbulence id="turb" type="fractalNoise" baseFrequency="0.004 0.01" numOctaves="1" seed="7" result="noise" />
+          <feDisplacementMap id="disp" in="SourceGraphic" in2="noise" scale="0" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </svg>
+      <div class="lbl" id="lbl-tl">04 / 05</div>
+      <div class="lbl" id="lbl-tr">CHROME — 2026</div>
+      <div class="rule" id="rule-t"></div>
+      <div class="cross" id="cross-l"></div>
+      <div class="cross" id="cross-r"></div>
+      <div id="kicker"></div>
+      <div id="tilt"></div>
+      <div id="sub"></div>
+      <div class="rule" id="rule-b"></div>
+      <div class="lbl" id="lbl-bl">SILVER · 3A3A3C → F4F4F4</div>
+      <div class="lbl" id="lbl-br">TILT 00.0°</div>
+      <div id="grain"></div>
+    </div>
+
+    <script>
+      // ───────── 참가자가 바꾸는 값 (여기만 고치면 된다) ─────────
+      window.FX = {
+        kicker: "HANDMADE SILVER — EULJIRO",  // 제목 위 작은 라벨 (대문자 영문)
+        lines: ["오직", "하나"],                // 큰 금속 글자 (줄마다 2~3자가 가장 멋지다)
+        titleSize: 330,                         // 금속 글자 크기(px). 길면 자동으로 줄어든다
+        sub: "을지로 3층, 혼자 만드는 은 공방",    // 아래 한 줄
+        depth: 9,              // 두께 겹 수 (0이면 납작)
+        depthStep: 2.2,        // 겹 사이 간격(px)
+        tiltStart: 34,         // 처음 뒤로 누운 각도(도)
+        tiltEnd: 8,            // 다 선 뒤 기울기(도). 0이면 정면
+        swing: 10,             // 좌우로 천천히 도는 양(도)
+        liquid: 90,            // 처음 녹은 금속처럼 일렁이는 세기 (0이면 처음부터 단단한 글자)
+        solidAt: 1.7,          // 다 굳는 시각(초)
+        sheen: 1.0,            // 반사 띠 속도 배수 (0.7 느리게 ~ 1.4 빠르게)
+        reflection: true,      // 바닥 반사
+        grain: 0.14,           // 필름 입자 (0~0.25)
+        seed: 7,               // 일렁임 무늬 · 그레인 시드
+      };
+      // ─────────────────────────────────────────────────────
+
+      const FX = window.FX;
+      document.getElementById("kicker").textContent = FX.kicker;
+      document.getElementById("sub").textContent = FX.sub;
+      document.getElementById("grain").style.opacity = FX.grain;
+      document.getElementById("turb").setAttribute("seed", FX.seed);
+      const maxChars = Math.max(...FX.lines.map((l) => [...l].length), 1);
+      const size = Math.min(FX.titleSize, Math.floor(940 / (maxChars * 0.96)));
+      const lineH = size * 0.98;
+      const tilt = document.getElementById("tilt");
+      // 줄마다 따로 만든다(금속 그라디언트가 줄마다 한 번씩 칠해지게): 두께(어두운 겹) → 금속 면
+      function makeLine(cls, txt, top) {
+        const d = document.createElement("div");
+        d.className = "txt " + cls; d.textContent = txt;
+        d.style.fontSize = size + "px"; d.style.top = top + "px"; d.style.height = lineH + "px";
+        tilt.appendChild(d);
+        return d;
+      }
+      FX.lines.forEach((line, L) => {
+        for (let i = FX.depth; i >= 1; i--) {
+          const d = makeLine("depth", line, L * lineH);
+          d.style.transform = `translate(0px, ${i * FX.depthStep}px)`;
+          // 아래 겹일수록 어둡게 (은색 단계 안에서만)
+          const v = Math.round(70 - (i / Math.max(1, FX.depth)) * 46);
+          d.style.color = `rgb(${v},${v},${v + 3})`;
+        }
+      });
+      FX.lines.forEach((line, L) => makeLine("face", line, L * lineH));
+      // 바닥 반사: 마지막 줄만 아래로 뒤집어 옅게
+      if (FX.reflection) {
+        const last = FX.lines.length - 1;
+        const r = makeLine("face", FX.lines[last], (last + 1) * lineH + FX.depth * FX.depthStep + 6);
+        r.id = "reflect";
+        r.style.transform = `translateY(${lineH}px) scaleY(-1)`;
+      }
+
+      // 움직임: 녹은 금속이 일렁이다 굳고(expo.out), 뒤로 누워 있던 글자가 일어선다. 반사 띠는 천천히 한 번 흐른다. 튕김 없음
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo(".lbl", { opacity: 0 }, { opacity: 0.58, duration: 0.9, ease: "power2.inOut", stagger: 0.08 }, 0.1);
+      tl.fromTo(".rule", { scaleX: 0 }, { scaleX: 1, duration: 1.4, ease: "expo.out", stagger: 0.1 }, 0.15);
+      tl.fromTo(".cross", { opacity: 0, rotation: -45 }, { opacity: 0.5, rotation: 0, duration: 1.0, ease: "power3.out" }, 0.3);
+      tl.fromTo("#kicker", { y: 16, opacity: 0 }, { y: 0, opacity: 0.62, duration: 0.9, ease: "power3.out" }, 0.4);
+      tl.fromTo("#tilt", { opacity: 0 }, { opacity: 1, duration: 0.7, ease: "power2.inOut" }, 0.05);
+      tl.fromTo("#tilt", { rotationX: FX.tiltStart, y: 60, scale: 0.94, transformPerspective: 1500 },
+        { rotationX: FX.tiltEnd, y: 0, scale: 1, transformPerspective: 1500, duration: 2.4, ease: "expo.out" }, 0.1);
+      tl.fromTo("#tilt", { rotationY: -FX.swing }, { rotationY: FX.swing * 0.6, duration: 3.9, ease: "power2.inOut" }, 0.1);
+      tl.fromTo("#disp", { attr: { scale: FX.liquid } }, { attr: { scale: 0 }, duration: FX.solidAt, ease: "power3.out" }, 0.05);
+      tl.fromTo("#turb", { attr: { baseFrequency: "0.003 0.008" } }, { attr: { baseFrequency: "0.006 0.014" }, duration: FX.solidAt, ease: "power2.out" }, 0.05);
+      // 금속 면 안의 어두운 수평선이 액체처럼 흘러 내려와 자리를 잡는다
+      tl.fromTo(".face", { "--h": "34%" }, { "--h": "54%", duration: 3.8, ease: "power2.inOut" }, 0.1);
+      // 반사 띠: 왼쪽 밖 → 오른쪽 밖으로 천천히
+      tl.fromTo(".face", { "--s": "-40%" }, { "--s": "140%", duration: 2.8 / FX.sheen, ease: "power1.inOut" }, 0.9);
+      tl.fromTo("#sub", { y: 16, opacity: 0 }, { y: 0, opacity: 0.7, duration: 0.9, ease: "power3.out" }, 1.5);
+      window.__timelines["main"] = tl;
+    </script>
+
+    <script>
+      (function () {
+        const FX = window.FX;
+        function mulberry32(a) { return function () { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+        const rnd = mulberry32(FX.seed * 1013);
+        const GN = 360;
+        const gc = document.createElement("canvas"); gc.width = GN; gc.height = GN;
+        const gx = gc.getContext("2d"); const gi = gx.createImageData(GN, GN);
+        for (let i = 0; i < GN * GN; i++) { const v = (rnd() * 255) | 0; gi.data[i * 4] = v; gi.data[i * 4 + 1] = v; gi.data[i * 4 + 2] = v; gi.data[i * 4 + 3] = 255; }
+        gx.putImageData(gi, 0, 0);
+        const grainEl = document.getElementById("grain");
+        grainEl.style.backgroundImage = `url(${gc.toDataURL()})`;
+        const tiltLbl = document.getElementById("lbl-br");
+        const clamp01 = (v) => Math.max(0, Math.min(1, v));
+        const expoOut = (x) => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * x));
+        // 시간 t로 그레인 위치 · 기울기 라벨(타임라인과 같은 식)을 정한다
+        function renderAt(t) {
+          const f = Math.round(t * 30);
+          const pr = mulberry32(FX.seed + f * 7919);
+          grainEl.style.backgroundPosition = `${(pr() * GN) | 0}px ${(pr() * GN) | 0}px`;
+          const a = FX.tiltStart + (FX.tiltEnd - FX.tiltStart) * expoOut(clamp01((t - 0.1) / 2.4));
+          tiltLbl.textContent = "TILT " + a.toFixed(1).padStart(4, "0") + "°";
+        }
+        window.addEventListener("hf-seek", (e) => renderAt(e.detail.time));
+        renderAt(window.__hfThreeTime || 0);
+      })();
+    </script>
+  </body>
+</html>

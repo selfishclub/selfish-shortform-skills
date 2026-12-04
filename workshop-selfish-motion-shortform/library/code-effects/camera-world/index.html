@@ -10,7 +10,8 @@
          효과: 카메라 깊이 비행 + 3D 카드 공간 (카드 04 + 03)
          근거: 워크숍 품질 기준(입체감·여러 색·계속 움직임·역동성). HF spec의 "BANNED by default"
                (떠다니는 장식 조각 등)는 이 창고에서 워크숍 품질 기준 근거로 허용한다.
-               조각은 카메라와 함께 지나가며 깊이를 알려 주는 역할로만 쓴다.
+               조각은 카메라와 함께 지나가며 깊이를 알려 주는 역할로만 쓴다(12/4부터 색 조각 대신 1px 십자 표시).
+         톤: TONE.md 「종이」 — 미색 바탕 · 먹색 글자 · 주홍 강조는 영웅 카드의 점 하나와 선 하나에만.
          구현: CSS 3D 월드(perspective + preserve-3d). #cam(월드 전체)을 GSAP로 z·rotationX 이동 =
                카메라가 와이드 → 클로즈로 날아 들어감. 카드 링은 rotationY로 돌다 HERO 카드에서 멈추고,
                그 카드만 앞으로 튀어나온다. WebGL 없음.
@@ -19,9 +20,11 @@
       ============================================================================ */
       window.FX = {
         TITLE: "이번 주 베스트",                 // 뒤쪽 큰 제목
-        CARD_LABELS: ["후기 01", "후기 02", "후기 03", "후기 04", "후기 05", "후기 06", "후기 07", "후기 08"],
+        TITLE_LABEL: "WEEKLY BEST — NO.12",     // 제목 위 작은 영문 라벨
+        CARD_LABELS: ["소금빵", "무화과 캄파뉴", "버터 스콘", "앙버터", "크루아상", "휘낭시에", "바게트", "치아바타"],
+                                    // 카드 짧은 제목(카드 번호 01~ 는 자동). 개수 = 카드 수
         HERO: 3,                    // 앞으로 나올 카드 번호(0부터)
-        HERO_TOP: "★ 4.9",          // 앞으로 나온 카드 큰 글자
+        HERO_TOP: "4.9",            // 앞으로 나온 카드 큰 글자
         HERO_SUB: "재주문 1위",      // 앞으로 나온 카드 작은 글자
         RING_RADIUS: 460,           // 카드 원의 반지름(px)
         CAM_START_Z: -2600,         // 시작 카메라 거리(작을수록 더 멀리서 시작 = 더 와이드)
@@ -29,53 +32,69 @@
         FLY_SEC: 2.3,               // 날아 들어가는 시간(초)
         SPINS: 1,                   // 멈추기 전 링이 도는 바퀴 수
         HERO_PUSH: 170,             // 영웅 카드가 앞으로 나오는 거리(px)
-        BITS: 26,                   // 공중 색 조각 수
+        BITS: 14,                   // 공중에 떠 있는 작은 십자 표시 수(깊이 단서, 0이면 없음)
       };
     </script>
     <style>
-      /* ==== 팔레트 (카드 4색 + 글자색) — 여기만 바꾸면 전체 색이 바뀐다 ==== */
+      /* ==== 팔레트 「종이」 (TONE.md) — 여기만 바꾸면 전체 색이 바뀐다 ====
+         바탕 1 + 글자 1 + 강조 1. 카드는 무채색 계열 4단계(미색 · 옅은 회갈 · 먹색 · 짙은 회갈). */
       :root {
-        --bg: #fff1dc;      /* 바탕(하늘) */
-        --c1: #ff5a36;      /* 토마토 */
-        --c2: #ffc93c;      /* 노랑 */
-        --c3: #2d6cff;      /* 파랑 */
-        --c4: #12b886;      /* 초록 */
-        --ink: #1d1a2f;     /* 글자 */
+        --bg: #efebe3;      /* 바탕(미색 종이) */
+        --c1: #f7f4ee;      /* 카드 · 밝은 미색 */
+        --c2: #d8d1c5;      /* 카드 · 옅은 회갈 */
+        --c3: #1b1a18;      /* 카드 · 먹색 */
+        --c4: #8c8378;      /* 카드 · 짙은 회갈 */
+        --ink: #141414;     /* 글자 */
+        --accent: #ff4a1c;  /* 강조 주홍 — 영웅 카드의 점 하나 · 선 하나에만 */
       }
       @font-face { font-family: "Pretendard"; src: url("_lib/fonts/PretendardVariable.ttf"); font-weight: 100 900; }
       * { margin: 0; padding: 0; box-sizing: border-box; }
       html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); }
+      /* 바탕은 같은 미색의 밝기 차이로만 */
       #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Pretendard", sans-serif;
-        background: linear-gradient(180deg, var(--bg) 0%, #ffd9c9 100%); }
+        background: linear-gradient(180deg, #f3f0ea 0%, var(--bg) 55%, #e6e1d7 100%); }
       #viewport { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; perspective: 1100px; perspective-origin: 540px 860px; overflow: hidden; }
       /* 월드 원점 = 화면 (540, 860) */
       #cam { position: absolute; left: 540px; top: 860px; width: 0; height: 0; transform-style: preserve-3d; }
       .p3 { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; }
-      /* 바닥 격자 */
-      #floor { position: absolute; left: -1800px; top: -1800px; width: 3600px; height: 3600px; border-radius: 50%;
+      /* 바닥 격자: 아주 옅은 1px 선, 가장자리는 서서히 사라짐 */
+      #floor { position: absolute; left: -1800px; top: -1800px; width: 3600px; height: 3600px;
         background:
-          repeating-linear-gradient(0deg, rgba(29,26,47,0.16) 0 4px, transparent 4px 180px),
-          repeating-linear-gradient(90deg, rgba(29,26,47,0.16) 0 4px, transparent 4px 180px),
-          radial-gradient(circle, #ffc2a8 0%, rgba(255,194,168,0) 70%); }
-      #title { position: absolute; left: -800px; top: -90px; width: 1600px; text-align: center; font-size: 180px; font-weight: 900;
-        letter-spacing: -0.04em; color: var(--ink); white-space: nowrap; line-height: 210px; }
+          repeating-linear-gradient(0deg, rgba(20,20,20,0.11) 0 1px, transparent 1px 180px),
+          repeating-linear-gradient(90deg, rgba(20,20,20,0.11) 0 1px, transparent 1px 180px);
+        -webkit-mask-image: radial-gradient(circle, #000 0%, #000 28%, transparent 62%);
+        mask-image: radial-gradient(circle, #000 0%, #000 28%, transparent 62%); }
+      #title-label { position: absolute; left: -800px; top: -170px; width: 1600px; text-align: center; font-size: 40px; font-weight: 600;
+        letter-spacing: 0.24em; color: var(--ink); opacity: 0.6; white-space: nowrap; line-height: 48px; }
+      #title { position: absolute; left: -800px; top: -90px; width: 1600px; text-align: center; font-size: 160px; font-weight: 800;
+        letter-spacing: -0.02em; color: var(--ink); white-space: nowrap; line-height: 190px; }
       /* 카드 */
       .card { position: absolute; left: -150px; top: -200px; width: 300px; height: 400px; transform-style: preserve-3d; }
-      .face { position: absolute; left: 0; top: 0; width: 300px; height: 400px; border-radius: 28px; backface-visibility: hidden; overflow: hidden; }
-      .front { box-shadow: 0 30px 60px rgba(29,26,47,0.25); }
-      .back { transform: rotateY(180deg); }
-      .shape { position: absolute; left: 60px; top: 50px; width: 180px; height: 180px; }
-      .s-circle { border-radius: 50%; }
-      .s-ring { border-radius: 50%; background: transparent !important; border: 34px solid; }
-      .s-tri { clip-path: polygon(50% 4%, 96% 92%, 4% 92%); }
-      .s-half { border-radius: 180px 180px 0 0; height: 90px; top: 110px; }
-      .label { position: absolute; left: 0; bottom: 34px; width: 300px; text-align: center; font-size: 40px; font-weight: 800; letter-spacing: -0.02em; line-height: 48px; }
-      .bar { position: absolute; left: 70px; bottom: 100px; width: 160px; height: 14px; border-radius: 7px; opacity: 0.55; }
+      .face { position: absolute; left: 0; top: 0; width: 300px; height: 400px; border-radius: 14px; backface-visibility: hidden; overflow: hidden; }
+      .front { box-shadow: 0 24px 48px rgba(20,20,20,0.10), 0 0 0 1px rgba(20,20,20,0.06); }
+      .back { transform: rotateY(180deg); box-shadow: inset 0 0 0 1px rgba(20,20,20,0.08); }
+      /* 카드 안: 번호 라벨 · 1px 선 · 사진 자리 · 짧은 제목 */
+      .num { position: absolute; left: 26px; top: 24px; font-size: 24px; font-weight: 600; letter-spacing: 0.16em; line-height: 30px; opacity: 0.7; }
+      .tag { position: absolute; right: 26px; top: 24px; font-size: 18px; font-weight: 600; letter-spacing: 0.2em; line-height: 30px; opacity: 0.45; }
+      .rule { position: absolute; left: 26px; top: 70px; width: 248px; height: 1px; opacity: 0.3; }
+      .slot-img { position: absolute; left: 26px; top: 92px; width: 248px; height: 180px; border-radius: 6px; }
+      .label { position: absolute; left: 26px; bottom: 30px; width: 248px; text-align: left; font-size: 36px; font-weight: 700; letter-spacing: -0.02em; line-height: 44px; white-space: nowrap; }
       /* 영웅 카드 문구 */
-      .hero-top { position: absolute; left: 0; top: 70px; width: 300px; text-align: center; font-size: 76px; font-weight: 900; letter-spacing: -0.03em; line-height: 90px; }
-      .hero-sub { position: absolute; left: 0; top: 176px; width: 300px; text-align: center; font-size: 44px; font-weight: 800; line-height: 54px; }
-      .bit { position: absolute; left: -35px; top: -35px; width: 70px; height: 70px; border-radius: 12px; }
-      .bit.round { border-radius: 50%; }
+      .hero-top { position: absolute; left: 26px; top: 96px; width: 248px; text-align: left; font-size: 120px; font-weight: 800; letter-spacing: -0.03em; line-height: 130px; }
+      .hero-sub { position: absolute; left: 26px; bottom: 30px; width: 248px; text-align: left; font-size: 40px; font-weight: 700; letter-spacing: -0.02em; line-height: 48px; }
+      .dot { position: absolute; right: 28px; top: 34px; width: 12px; height: 12px; border-radius: 50%; }
+      .hero-rule { position: absolute; left: 26px; bottom: 96px; width: 56px; height: 2px; }
+      /* 공중 십자 표시(1px 선 두 개) */
+      .bit { position: absolute; left: -16px; top: -16px; width: 32px; height: 32px; opacity: 0.35;
+        background: linear-gradient(var(--ink), var(--ink)) center / 1px 100% no-repeat, linear-gradient(var(--ink), var(--ink)) center / 100% 1px no-repeat; }
+      /* 화면 모서리 작은 라벨(화면에 고정) */
+      .corner { position: absolute; font-size: 24px; font-weight: 600; letter-spacing: 0.2em; color: var(--ink); opacity: 0.55; line-height: 30px; white-space: nowrap; }
+      #c-tl { left: 64px; top: 72px; }
+      #c-tr { right: 64px; top: 72px; }
+      #c-bl { left: 64px; bottom: 80px; }
+      #c-line { position: absolute; left: 64px; right: 64px; top: 124px; height: 1px; background: var(--ink); opacity: 0.18; }
+      /* 고운 필름 입자 */
+      #grain { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; opacity: 0.07; mix-blend-mode: multiply; pointer-events: none; }
     </style>
   </head>
   <body>
@@ -83,11 +102,16 @@
       <div id="viewport" data-layout-allow-overflow data-layout-allow-overlap>
         <div id="cam">
           <div id="floor-holder" class="p3"><div id="floor" data-layout-ignore></div></div>
-          <div id="title-holder" class="p3"><div id="title"></div></div>
+          <div id="title-holder" class="p3"><div id="title-label"></div><div id="title"></div></div>
           <div id="bits" class="p3" data-layout-ignore></div>
           <div id="ring" class="p3"></div>
         </div>
       </div>
+      <div id="c-line" data-layout-ignore></div>
+      <div id="c-tl" class="corner"></div>
+      <div id="c-tr" class="corner">MENU — 2026</div>
+      <div id="c-bl" class="corner">SELECTED BY CUSTOMERS</div>
+      <canvas id="grain" width="540" height="960" data-layout-ignore></canvas>
     </div>
     <script>
       (function () {
@@ -97,11 +121,17 @@
         function rng(seed) { return function () { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
         const R = rng(11);
         const COLORS = ["--c1", "--c2", "--c3", "--c4"];
-        const SHAPES = ["s-circle", "s-ring", "s-tri", "s-half"];
+        // 카드 바탕 순서(무채색 4단계를 섞어 리듬만 준다)
+        const ORDER = [0, 1, 2, 0, 3, 1, 0, 2];
         const N = FX.CARD_LABELS.length;
         const STEP = 360 / N;
+        const pad = (k) => String(k).padStart(2, "0");
+        // 바탕이 어두운 카드(먹색 · 짙은 회갈)면 미색 글자
+        const isDark = (name) => name === "--c3" || name === "--c4";
 
         document.getElementById("title").textContent = FX.TITLE;
+        document.getElementById("title-label").textContent = FX.TITLE_LABEL;
+        document.getElementById("c-tl").textContent = pad(FX.HERO + 1) + " / " + pad(N);
 
         // 카드 링 만들기: slot(각도) > card(반지름 z) > 앞면/뒷면
         const ring = document.getElementById("ring");
@@ -112,22 +142,28 @@
           slot.className = "p3"; slot.id = "slot-" + i;
           const card = document.createElement("div");
           card.className = "card"; card.id = "card-" + i;
-          const bgc = v(COLORS[i % 4]);
-          const fg = v(COLORS[(i + 2) % 4]);
+          const name = COLORS[ORDER[i % ORDER.length]];
+          const bgc = v(name);
+          const fg = isDark(name) ? v("--c1") : v("--ink");
+          // 사진 자리: 카드 바탕보다 한 단계 진하거나(밝은 카드) 밝은(어두운 카드) 같은 계열 면
+          const imgc = isDark(name) ? "rgba(247,244,238,0.10)" : "rgba(20,20,20,0.07)";
           const front = document.createElement("div");
           front.className = "face front"; front.id = "front-" + i;
           front.style.background = bgc;
           const back = document.createElement("div");
           back.className = "face back"; back.id = "back-" + i;
-          back.style.background = `repeating-linear-gradient(45deg, ${bgc} 0 22px, ${v(COLORS[(i + 1) % 4])} 22px 44px)`;
+          back.style.background = v("--c2");
           if (i === FX.HERO) {
-            front.style.background = v("--ink");
-            front.innerHTML = `<div class="hero-top" style="color:${v("--c2")}"></div><div class="hero-sub" style="color:#fff"></div><div class="shape s-half" style="top:270px;height:90px;background:${v("--c1")}"></div>`;
+            // 영웅 카드: 먹색 바탕 + 미색 큰 숫자 + 주홍 점 하나 · 짧은 선 하나
+            front.style.background = v("--c3");
+            front.innerHTML = `<div class="num" style="color:${v("--c1")}">${pad(i + 1)}</div><div class="dot" style="background:${v("--accent")}"></div>` +
+              `<div class="rule" style="background:${v("--c1")}"></div><div class="hero-top" style="color:${v("--c1")}"></div>` +
+              `<div class="hero-rule" style="background:${v("--accent")}"></div><div class="hero-sub" style="color:${v("--c1")}"></div>`;
             front.querySelector(".hero-top").textContent = FX.HERO_TOP;
             front.querySelector(".hero-sub").textContent = FX.HERO_SUB;
           } else {
-            const sh = SHAPES[i % 4];
-            front.innerHTML = `<div class="shape ${sh}" style="background:${fg};border-color:${fg}"></div><div class="bar" style="background:${v("--ink")}"></div><div class="label" style="color:${v("--ink")}"></div>`;
+            front.innerHTML = `<div class="num" style="color:${fg}">${pad(i + 1)}</div><div class="tag" style="color:${fg}">BEST</div>` +
+              `<div class="rule" style="background:${fg}"></div><div class="slot-img" style="background:${imgc}"></div><div class="label" style="color:${fg}"></div>`;
             front.querySelector(".label").textContent = label;
           }
           card.appendChild(front); card.appendChild(back);
@@ -141,39 +177,49 @@
         gsap.set("#floor-holder", { y: 420, rotationX: 90 });
         gsap.set("#title-holder", { y: -1100, z: -1100 });
 
-        // 공중 색 조각 (시드 고정 위치)
+        // 공중 십자 표시 (시드 고정 위치) — 근거: 워크숍 품질 기준(깊이 단서). 색 없이 먹색 1px 선만.
         const bitsBox = document.getElementById("bits");
         const bits = [];
         for (let i = 0; i < FX.BITS; i++) {
           const b = document.createElement("div");
-          b.className = "bit" + (i % 3 === 0 ? " round" : "");
+          b.className = "bit";
           b.id = "bit-" + i;
-          b.style.background = v(COLORS[i % 4]);
           bitsBox.appendChild(b);
           const side = i % 2 ? 1 : -1;
-          const p = { x: side * (280 + R() * 520), y: -820 + R() * 1500, z: -2400 + R() * 2900, r: R() * 180 };
-          gsap.set(b, { x: p.x, y: p.y, z: p.z, rotation: p.r, rotationY: R() * 60 });
+          const p = { x: side * (300 + R() * 480), y: -820 + R() * 1500, z: -2400 + R() * 2900 };
+          gsap.set(b, { x: p.x, y: p.y, z: p.z });
           bits.push({ el: b, p });
         }
+
+        // 고운 필름 입자: 시드 고정 난수로 한 번만 그린다(결정적)
+        (function () {
+          const g = document.getElementById("grain").getContext("2d");
+          const img = g.createImageData(540, 960);
+          const G = rng(77);
+          for (let k = 0; k < img.data.length; k += 4) { const n = (G() * 255) | 0; img.data[k] = img.data[k + 1] = img.data[k + 2] = n; img.data[k + 3] = 255; }
+          g.putImageData(img, 0, 0);
+        })();
 
         const T = 4;
         const tl = gsap.timeline({ paused: true });
         // 1) 카메라: 와이드(멀리·내려다봄) → 클로즈
         tl.fromTo("#cam", { z: FX.CAM_START_Z, rotationX: -FX.CAM_TILT_DEG, y: 120 },
-          { z: 0, rotationX: -4, y: 0, duration: FX.FLY_SEC, ease: "power2.inOut" }, 0);
-        // 클로즈 이후에도 카메라가 살짝 계속 흐른다
-        tl.to("#cam", { z: 40, rotationY: -4, rotationX: -1, duration: T - FX.FLY_SEC, ease: "sine.inOut" }, FX.FLY_SEC);
+          { z: 0, rotationX: -4, y: 0, duration: FX.FLY_SEC, ease: "power3.inOut" }, 0);
+        // 클로즈 이후에도 카메라가 아주 살짝 계속 흐른다
+        tl.to("#cam", { z: 40, rotationY: -3, rotationX: -1, duration: T - FX.FLY_SEC, ease: "sine.inOut" }, FX.FLY_SEC);
         // 2) 링: 돌다가 HERO 카드가 정면에서 멈춤
         const stopAt = FX.FLY_SEC + 0.15;
-        tl.fromTo("#ring", { rotationY: 40 }, { rotationY: -(360 * FX.SPINS + FX.HERO * STEP), duration: stopAt, ease: "power2.out" }, 0);
-        // 3) 영웅 카드가 앞으로 튀어나옴, 나머지는 살짝 흐려짐
-        tl.to(cards[FX.HERO], { z: FX.RING_RADIUS + FX.HERO_PUSH, y: 60, duration: 0.7, ease: "back.out(1.5)" }, stopAt - 0.1);
-        tl.fromTo(cards[FX.HERO], { rotationY: 0 }, { rotationY: 10, duration: 0.6, ease: "sine.inOut", yoyo: true, repeat: 1 }, stopAt + 0.4);
-        fronts.forEach((f, i) => { if (i !== FX.HERO) tl.to(f, { opacity: 0.55, duration: 0.5, ease: "power1.out" }, stopAt); });
-        // 4) 조각은 계속 천천히 돈다(살아 있는 공간)
-        bits.forEach((b, i) => {
-          tl.to(b.el, { rotation: b.p.r + (i % 2 ? 160 : -160), y: b.p.y - 120, duration: T, ease: "none" }, 0);
+        tl.fromTo("#ring", { rotationY: 40 }, { rotationY: -(360 * FX.SPINS + FX.HERO * STEP), duration: stopAt, ease: "power3.out" }, 0);
+        // 3) 영웅 카드가 부드럽게 앞으로 나와 딱 선다(튕김 없음), 나머지는 살짝 흐려짐
+        tl.to(cards[FX.HERO], { z: FX.RING_RADIUS + FX.HERO_PUSH, y: 60, duration: 0.9, ease: "expo.out" }, stopAt - 0.1);
+        tl.fromTo(cards[FX.HERO], { rotationY: 0 }, { rotationY: 6, duration: T - stopAt - 0.3, ease: "power2.inOut" }, stopAt + 0.3);
+        fronts.forEach((f, i) => { if (i !== FX.HERO) tl.to(f, { opacity: 0.6, duration: 0.6, ease: "power2.out" }, stopAt); });
+        // 4) 십자 표시는 천천히 떠오른다(살아 있는 공간)
+        bits.forEach((b) => {
+          tl.to(b.el, { y: b.p.y - 90, duration: T, ease: "none" }, 0);
         });
+        // 5) 모서리 라벨은 카메라가 거의 도착할 때 조용히 들어온다
+        tl.fromTo(document.querySelectorAll("#c-line, .corner"), { opacity: 0 }, { opacity: (i, el) => (el.id === "c-line" ? 0.18 : 0.55), duration: 0.8, ease: "power2.out", stagger: 0.06 }, 1.2);
 
         window.__timelines["main"] = tl;
       })();

@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ko" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <title>weight-breath · 굵기 숨쉬기</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <script>
+      /* ==== 바꿀 수 있는 값 (참가자용) ==========================================
+         효과: 굵기 숨쉬기 — 큰 한글 글자마다 굵기가 가늘게(100)↔아주 굵게(900) 물결처럼 지나가고,
+               마지막엔 핵심 단어만 굵게 남는다.
+         근거: 워크숍 품질 기준(계속 움직임·역동성). 장식 없이 글자 굵기 하나로 움직임을 만든다.
+         구현: Pretendard 가변 폰트(wght 45~930)의 font-weight를 GSAP으로 글자마다 시차를 두고 트윈.
+               글자는 고정 폭 칸에 하나씩 넣어서 굵기가 바뀌어도 줄이 흔들리지 않는다. WebGL 없음.
+         출처: 직접 작성. 외부 코드 복사 없음.
+         톤: TONE.md 「잉크」 — 거의 검정 바탕 · 미색 글자 한 색 · 셀피쉬 노랑은 핵심 단어 밑줄 하나에만.
+      ============================================================================ */
+      window.FX = {
+        LINES: ["오늘도", "천천히", "구워요"], // 줄별 문구(한 줄 3~4자가 가장 크게 보임)
+        KEY_LINE: 1,             // 마지막에 굵게 남는 줄 번호(0부터)
+        FONT_SIZE: 290,          // 글자 크기(px)
+        LINE_HEIGHT: 1.2,        // 줄 높이(글자 크기의 배수)
+        CELL_W: 0.98,            // 글자 한 칸 폭(글자 크기의 배수). 굵기가 바뀌어도 칸은 그대로
+        W_THIN: 100,             // 가장 가는 굵기
+        W_BOLD: 900,             // 가장 굵은 굵기
+        WAVE_START: 0.55,        // 첫 물결이 시작하는 때(초)
+        WAVE_PASSES: 2,          // 물결이 지나가는 횟수
+        WAVE_GAP: 1.05,          // 물결 사이 간격(초)
+        WAVE_STEP: 0.085,        // 대각선 한 칸마다 늦어지는 시간(초) — 작을수록 한꺼번에
+        BREATH: 0.42,            // 가늘→굵게(또는 굵게→가늘)에 걸리는 시간(초)
+        SETTLE_AT: 2.95,         // 핵심 단어만 굵게 남는 때(초)
+        DIM_OTHERS: 0.62,        // 마지막에 나머지 줄의 투명도(1 = 그대로)
+      };
+    </script>
+    <style>
+      /* ==== 팔레트 「잉크」 (TONE.md) — 바탕 1 + 글자 1 + 강조 1 ==== */
+      :root {
+        --bg: #0b0b0c;      /* 바탕 · 거의 검정 */
+        --ink: #f2efe8;     /* 글자 · 미색 */
+        --accent: #e9ed12;  /* 강조 · 셀피쉬 노랑 — 핵심 단어 밑줄에만 */
+      }
+      /* 가변 폰트: 굵기 축 45~930 전체를 쓴다 */
+      @font-face { font-family: "Pretendard"; src: url("_lib/fonts/PretendardVariable.ttf"); font-weight: 45 930; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Pretendard", sans-serif;
+        background: radial-gradient(1000px 1200px at 50% 50%, #141415 0%, var(--bg) 70%); }
+      /* 글자 덩어리 */
+      #block { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+      .line { position: absolute; left: 0; width: 1080px; overflow: hidden; text-align: center; white-space: nowrap; }
+      .cell { display: inline-block; text-align: center; color: var(--ink); font-weight: 100; letter-spacing: 0; }
+      /* 핵심 단어 밑줄(강조색은 여기 하나) */
+      #underline { position: absolute; height: 8px; background: var(--accent); transform-origin: 0 50%; }
+      /* 가는 1px 선 두 줄 · 모서리 라벨 */
+      .rule { position: absolute; left: 64px; width: 952px; height: 1px; background: var(--ink); opacity: 0.16; transform-origin: 0 50%; }
+      #rule-t { top: 140px; }
+      #rule-b { top: 1780px; }
+      .corner { position: absolute; font-size: 24px; font-weight: 600; letter-spacing: 0.2em; color: var(--ink); opacity: 0.55; line-height: 30px; white-space: nowrap; }
+      #c-tl { left: 64px; top: 88px; }
+      #c-tr { right: 64px; top: 88px; }
+      #c-bl { left: 64px; top: 1804px; }
+      #c-br { right: 64px; top: 1804px; }
+      /* 고운 필름 입자 */
+      #grain { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; opacity: 0.06; mix-blend-mode: screen; pointer-events: none; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-width="1080" data-height="1920" data-duration="4" data-fps="30">
+      <div id="block" data-layout-allow-overflow></div>
+      <div id="rule-t" class="rule"></div>
+      <div id="rule-b" class="rule"></div>
+      <div id="c-tl" class="corner">SLOW BAKERY</div>
+      <div id="c-tr" class="corner">WGHT 100 — 900</div>
+      <div id="c-bl" class="corner">NO. 04</div>
+      <div id="c-br" class="corner">BAKED DAILY</div>
+      <canvas id="grain" width="540" height="960" data-layout-ignore></canvas>
+    </div>
+    <script>
+      (function () {
+        const FX = window.FX;
+        const block = document.getElementById("block");
+        const LH = FX.FONT_SIZE * FX.LINE_HEIGHT;
+        const top0 = 960 - (FX.LINES.length * LH) / 2;   // 세로 가운데 정렬
+        const cells = [];   // { el, row, col }
+        let keyWidth = 0;
+
+        // 줄 만들기: 줄(마스크) 안에 글자 칸을 하나씩
+        FX.LINES.forEach((text, r) => {
+          const line = document.createElement("div");
+          line.className = "line"; line.id = "line-" + r;
+          line.style.top = top0 + r * LH + "px";
+          line.style.height = LH + "px";
+          line.style.lineHeight = LH + "px";
+          const chars = Array.from(text);
+          chars.forEach((c, i) => {
+            const s = document.createElement("span");
+            s.className = "cell"; s.id = `cell-${r}-${i}`;
+            s.textContent = c === " " ? " " : c;
+            s.style.fontSize = FX.FONT_SIZE + "px";
+            s.style.width = (c === " " ? 0.35 : FX.CELL_W) * FX.FONT_SIZE + "px";
+            line.appendChild(s);
+            cells.push({ el: s, row: r, col: i });
+          });
+          if (r === FX.KEY_LINE) keyWidth = chars.reduce((w, c) => w + (c === " " ? 0.35 : FX.CELL_W) * FX.FONT_SIZE, 0);
+          block.appendChild(line);
+        });
+
+        // 밑줄 자리: 핵심 줄 아래 여백 가운데
+        const ul = document.createElement("div");
+        ul.id = "underline";
+        const ulW = keyWidth * 0.86;
+        ul.style.width = ulW + "px";
+        ul.style.left = 540 - ulW / 2 + "px";
+        ul.style.top = top0 + (FX.KEY_LINE + 1) * LH - FX.FONT_SIZE * 0.06 + "px";
+        block.appendChild(ul);
+
+        // 고운 필름 입자: 시드 고정 난수로 한 번만 그린다(결정적)
+        (function () {
+          let seed = 47;
+          const G = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+          const g = document.getElementById("grain").getContext("2d");
+          const img = g.createImageData(540, 960);
+          for (let k = 0; k < img.data.length; k += 4) { const n = (G() * 255) | 0; img.data[k] = img.data[k + 1] = img.data[k + 2] = n; img.data[k + 3] = 255; }
+          g.putImageData(img, 0, 0);
+        })();
+
+        const T = 4;
+        const tl = gsap.timeline({ paused: true });
+        gsap.set(cells.map((c) => c.el), { fontWeight: FX.W_THIN });
+        gsap.set(ul, { scaleX: 0 });
+
+        // 1) 등장: 가는 굵기로 줄 마스크 아래에서 올라온다(대각선 순서)
+        cells.forEach(({ el, row, col }) => {
+          tl.fromTo(el, { yPercent: 70, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.8, ease: "expo.out" }, 0.05 + (row + col) * 0.06);
+        });
+
+        // 2) 숨쉬기: 대각선으로 굵기 물결이 지나간다
+        for (let p = 0; p < FX.WAVE_PASSES; p++) {
+          cells.forEach(({ el, row, col }) => {
+            const at = FX.WAVE_START + p * FX.WAVE_GAP + (row + col) * FX.WAVE_STEP;
+            tl.fromTo(el, { fontWeight: FX.W_THIN }, { fontWeight: FX.W_BOLD, duration: FX.BREATH, ease: "sine.inOut", immediateRender: false }, at);
+            tl.fromTo(el, { fontWeight: FX.W_BOLD }, { fontWeight: FX.W_THIN, duration: FX.BREATH, ease: "sine.inOut", immediateRender: false }, at + FX.BREATH);
+          });
+        }
+
+        // 3) 정착: 핵심 단어만 굵게, 나머지는 가늘게 남아 한 단계 물러선다
+        const keyCells = cells.filter((c) => c.row === FX.KEY_LINE).map((c) => c.el);
+        const otherCells = cells.filter((c) => c.row !== FX.KEY_LINE).map((c) => c.el);
+        tl.fromTo(keyCells, { fontWeight: FX.W_THIN }, { fontWeight: FX.W_BOLD, immediateRender: false, duration: 0.7, ease: "power3.out", stagger: 0.06 }, FX.SETTLE_AT);
+        tl.fromTo(otherCells, { opacity: 1 }, { opacity: FX.DIM_OTHERS, immediateRender: false, duration: 0.6, ease: "power2.out" }, FX.SETTLE_AT);
+        tl.fromTo(ul, { scaleX: 0 }, { scaleX: 1, duration: 0.8, ease: "expo.out" }, FX.SETTLE_AT + 0.25);
+
+        // 4) 아주 느린 줌 — 멈춘 장면이 없게
+        tl.fromTo(block, { scale: 1.0 }, { scale: 1.035, duration: T, ease: "none" }, 0);
+        // 5) 가는 선 · 라벨은 조용히
+        tl.fromTo(".rule", { scaleX: 0 }, { scaleX: 1, duration: 1.0, ease: "power3.out", stagger: 0.1 }, 0.1);
+        tl.fromTo(".corner", { opacity: 0 }, { opacity: 0.55, duration: 0.8, ease: "power2.out", stagger: 0.08 }, 0.3);
+
+        window.__timelines["main"] = tl;
+      })();
+    </script>
+  </body>
+</html>
