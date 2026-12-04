@@ -192,7 +192,7 @@ echo "▼ index.html 의 <style> 에 붙이기 (index.html 이 모션/<slug>/ �
 printf "%s" "$CSS"
 echo "  쓰는 법: font-family: \"$FAMILY\", \"Pretendard\", sans-serif;"
 echo ""
-echo "▼ 시연판(board/board.config.js) 에서는 경로 앞에 ../ 를 붙여요"
+echo "▼ 모션판(board/board.config.js) 에서는 경로 앞에 ../ 를 붙여요"
 echo "  font: { family: \"$FAMILY\", src: \"../assets/fonts/$FIRST\" }"
 echo ""
 echo "※ 큰 제목 글꼴은 실제 문구로 빠진 글자를 꼭 확인: bash tools/fetch_font.sh check \"$ABS/$FIRST\" \"문구\""

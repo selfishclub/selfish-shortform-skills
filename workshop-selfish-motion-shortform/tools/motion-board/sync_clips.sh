@@ -1,10 +1,10 @@
 #!/bin/bash
-# 코드 효과 미리보기 영상을 시연판 폴더로 복사한다.
-# 사용: bash sync_clips.sh <시연판 폴더, 예: 모션/<slug>/board>
+# 코드 효과 미리보기 영상을 모션판 폴더로 복사한다.
+# 사용: bash sync_clips.sh <모션판 폴더, 예: 모션/<slug>/board>
 # library/code-effects/<id>/preview.mp4 · poster.jpg → <board>/clips/<id>.mp4 · <id>.jpg
 set -e
 SKILL="$(cd "$(dirname "$0")/../.." && pwd)"
-BOARD="${1:?시연판 폴더를 적어 주세요}"
+BOARD="${1:?모션판 폴더를 적어 주세요}"
 mkdir -p "$BOARD/clips"
 n=0
 for d in "$SKILL"/library/code-effects/*/; do

@@ -37,7 +37,7 @@ node -v && ffmpeg -version | head -1 && yt-dlp --version && python3 --version &&
 | 2 박 · 7 음악 | BPM 재기 (python3 + FFmpeg) | 2: 레퍼런스 박 / 7: 곡 박 · 첫 박 · 터지는 곳 | 설치 없음 | 숫자가 나옴 | 출처 표기 BPM, 손뼉으로 15초 세기 × 4 |
 | 3 스타일 | `tools/extract_colors.py` | 가게 사진 · 로고 · 레퍼런스에서 색 5개 + 대비 | 설치 없음 (Pillow 있으면 더 정확, 없으면 FFmpeg로 읽음) | 색 5개와 palette 줄이 나옴 | palettes.md 창고 묶음에서 고르기 |
 | 3 스타일 | `tools/fetch_font.sh` | 글꼴 창고에서 받기 + 빠진 글자 확인 | 설치 없음 (curl · python3) | 글꼴 파일 + `OFL-<id>.txt` | 스킬 안 Pretendard로 시작하고 나중에 교체 |
-| 3 · 4 · 6 시연판 | `tools/motion-board/` + 정적 서버(python3) + 브라우저 | 스타일 비교 · 효과 카드를 내 문구 · 박으로 움직여 보여 주고 버튼으로 고르기 | 설치 없음. Claude 앱이면 브라우저 패널(`preview_start`) | 카드가 움직이고 노란 안내가 없음 | 서버가 막히면 바로 `open board.html`로 기본 브라우저에 열기 (글꼴 · 음악 · 복사가 막힐 수 있음, motion-board.md 「열기」), 장면별 스크린샷 |
+| 3 · 4 · 6 모션판 | `tools/motion-board/` + 정적 서버(python3) + 브라우저 | 스타일 비교 · 효과 카드를 내 문구 · 박으로 움직여 보여 주고 버튼으로 고르기 | 설치 없음. Claude 앱이면 브라우저 패널(`preview_start`) | 카드가 움직이고 노란 안내가 없음 | 서버가 막히면 바로 `open board.html`로 기본 브라우저에 열기 (글꼴 · 음악 · 복사가 막힐 수 있음, motion-board.md 「열기」), 장면별 스크린샷 |
 | 5 시안 렌더 | Node.js | HyperFrames 실행 | https://nodejs.org 의 LTS | `node -v` | — |
 | 5 시안 렌더 | HyperFrames (**버전 고정**) | HTML 모션을 MP4로 | `npx hyperframes@<정한 버전>` — 그냥 `npx hyperframes`는 최신판 설치가 시작될 수 있음 | 5초 MP4가 나옴 ([setup.md](setup.md)) | https://github.com/heygen-com/hyperframes 현재 안내 |
 | 5 시안 렌더 | 코드 효과 `library/code-effects/use_effect.sh` | 코드 효과를 프로젝트로 복사 (`_lib` 포함) | 설치 없음 (rsync) | 폴더에 `index.html` · `_lib/` | 시안은 `preview.mp4`를 영상 층으로 |

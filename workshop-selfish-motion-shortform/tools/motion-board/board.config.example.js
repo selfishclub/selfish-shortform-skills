@@ -1,8 +1,8 @@
-// 시연판 설정 예시 — 모션/<slug>/board/board.config.js 로 복사해 참가자 것으로 바꾼다.
+// 모션판 설정 예시 — 모션/<slug>/board/board.config.js 로 복사해 참가자 것으로 바꾼다.
 // 문구는 PLAN_READ · SCENES의 실제 문구, 색은 STYLE.md, 사진은 참가자 보유 사진(없으면 null → 「사진 자리」 원).
 // 경로는 모두 board 폴더 기준이다(예: "../assets/..." = 모션/<slug>/assets/...).
 window.BOARD = {
-  title: "우리동네 베이커리 · 모션 조합 시연판",   // 고른 것은 이 제목으로 브라우저에 저장된다(제목을 바꾸면 새로 시작)
+  title: "우리동네 베이커리 · 모션 조합 모션판",   // 고른 것은 이 제목으로 브라우저에 저장된다(제목을 바꾸면 새로 시작)
   palette: { bg: "#3b2a20", fg: "#fff6e8", accent: "#e8743b", alt: "#ffd23f", light: "#fff6e8" },
   font: { family: "Pretendard", src: "../assets/fonts/PretendardVariable.ttf" },  // 기본 글꼴. 없으면 시스템 글꼴
   image: null,          // 예: "../assets/photo-main.jpg"
@@ -88,32 +88,33 @@ window.BOARD = {
   font: { family: "Pretendard", src: "../assets/fonts/PretendardVariable.ttf" },
   sample: { hook: "뭐가 제일 맛있어요?" },
   combosTitle: "스타일 3안 — 같은 첫 장면, 글꼴과 색만 달라요",
-  combosHint: "움직임은 똑같고 글꼴 · 색 · 배경만 달라요. 마음에 드는 안을 「B안」처럼 말해 주세요.",
+  combosHint: "움직임은 똑같고 글꼴 · 색 · 배경만 달라요. ①② 는 우리 브랜드 색, ③ 은 레퍼런스 결이에요. 마음에 드는 번호를 말해 주세요.",
   combosLayout: "side",       // 조합안을 옆으로 나란히
   combos: [
-    { id: "A", name: "따뜻한 동네 빵집",
-      font: { family: "Pretendard", src: "../assets/fonts/PretendardVariable.ttf" },
-      palette: { bg: "#3b2a20", fg: "#fff6e8", accent: "#e8743b", alt: "#ffd23f", light: "#fff6e8" },
+    // 12/4: 3안 = ① 브랜드 색 밝게 ② 브랜드 색 진하게 ③ 레퍼런스 결 그대로 (캐릭터성으로 고르지 않음, references/style.md)
+    { id: "A", name: "① 브랜드 색 — 밝게",
+      font: { family: "Do Hyeon", src: "../assets/fonts/DoHyeon-Regular.ttf" },
+      palette: { bg: "#f6efe6", fg: "#3a2a20", accent: "#7d4f31", alt: "#f2c14e", light: "#fffaf4" },
       steps: [
         { fx: "typewriter", text: "뭐가 제일 맛있어요?", label: "관심", hold: 0.6 },
         { fx: "wipe" },
-        { fx: "slam", text: "사진만 보고 고르면 늘 실망", bg: "#e8743b", label: "문제", hold: 0.8 }
+        { fx: "slam", text: "사진만 보고 고르면 늘 실망", bg: "#3a2a20", color: "#fff4e3", label: "문제", hold: 0.8 }
       ] },
-    { id: "B", name: "또렷한 간판",
-      font: { family: "Nanum Myeongjo", src: "../assets/fonts/NanumMyeongjo-ExtraBold.ttf" },
-      palette: { bg: "#fff6e8", fg: "#1b1b1b", accent: "#d7263d", alt: "#1b1b1b", light: "#ffffff" },
+    { id: "B", name: "② 브랜드 색 — 진하게",
+      font: { family: "Do Hyeon", src: "../assets/fonts/DoHyeon-Regular.ttf" },
+      palette: { bg: "#3a2a20", fg: "#fff4e3", accent: "#f2c14e", alt: "#7d4f31", light: "#fffaf4" },
       steps: [
         { fx: "typewriter", text: "뭐가 제일 맛있어요?", label: "관심", hold: 0.6 },
         { fx: "wipe" },
-        { fx: "slam", text: "사진만 보고 고르면 늘 실망", bg: "#d7263d", color: "#ffffff", label: "문제", hold: 0.8 }
+        { fx: "slam", text: "사진만 보고 고르면 늘 실망", bg: "#f2c14e", color: "#3a2a20", label: "문제", hold: 0.8 }
       ] },
-    { id: "C", name: "굵은 붓글씨 느낌",
-      font: { family: "Black Han Sans", src: "../assets/fonts/BlackHanSans-Regular.ttf" },
-      palette: { bg: "#1f3d2b", fg: "#f4e9d8", accent: "#f2b134", alt: "#f2b134", light: "#f4e9d8" },
+    { id: "C", name: "③ 레퍼런스 결 그대로",
+      font: { family: "Bagel Fat One", src: "../assets/fonts/BagelFatOne-Regular.ttf" },
+      palette: { bg: "#f2c14e", fg: "#1d1a14", accent: "#7d4f31", alt: "#3a2a20", light: "#fff8dc" },
       steps: [
         { fx: "typewriter", text: "뭐가 제일 맛있어요?", label: "관심", hold: 0.6 },
         { fx: "wipe" },
-        { fx: "slam", text: "사진만 보고 고르면 늘 실망", bg: "#f2b134", color: "#1f3d2b", label: "문제", hold: 0.8 }
+        { fx: "slam", text: "사진만 보고 고르면 늘 실망", bg: "#1d1a14", color: "#fff8dc", label: "문제", hold: 0.8 }
       ] }
   ],
   codeEffects: "none",

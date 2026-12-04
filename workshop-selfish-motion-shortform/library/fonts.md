@@ -13,7 +13,7 @@ bash tools/fetch_font.sh check 모션/<slug>/assets/fonts/BagelFatOne-Regular.tt
 ```
 
 받고 나면 화면에 `@font-face` 줄과 `font-family` 이름이 나온다. 그대로 `index.html` 의 `<style>` 에 붙이고,
-시연판에는 `font: { family: "...", src: "../assets/fonts/..." }` 로 넣는다. 라이선스 파일(`OFL-<id>.txt`)은 글꼴 옆에 같이 둔다.
+모션판에는 `font: { family: "...", src: "../assets/fonts/..." }` 로 넣는다. 라이선스 파일(`OFL-<id>.txt`)은 글꼴 옆에 같이 둔다.
 
 ## 글꼴 12개
 
@@ -44,9 +44,9 @@ bash tools/fetch_font.sh check 모션/<slug>/assets/fonts/BagelFatOne-Regular.tt
 - Pretendard: 스킬 안 사본 → 없으면 공식 저장소 `https://raw.githubusercontent.com/orioncactus/pretendard/v1.3.9/packages/pretendard/dist/public/variable/PretendardVariable.ttf` 와 `LICENSE`
 - Hahmlet 원본 파일 이름은 `Hahmlet[wght].ttf` 인데, 받을 때 `HahmletVariable.ttf` 로 이름을 바꿔 저장한다 (대괄호가 경로에서 말썽이라서).
 
-## 캐릭터 말 → 제목 글꼴 + 보조 글꼴
+## 느낌 말 → 제목 글꼴 + 보조 글꼴 (참가자가 말로 원할 때만)
 
-코어 캐릭터성의 느낌 말(「따뜻함 · 유쾌함」 「깐깐함」)이나 참가자가 말로 한 설명(「장난스러워요」)이 있으면 가장 가까운 줄에서 시작한다. 표에 없는 말이면 가장 가까운 줄을 쓰고
+3단계 3안은 코어 캐릭터성으로 글꼴을 고르지 않는다(12/4 다니) — 브랜드 글꼴 · 간판 종류와 레퍼런스 글자 종류에서 시작한다. 참가자가 직접 「장난스럽게요」처럼 말로 원할 때만 이 표에서 가장 가까운 줄로 시작한다. 표에 없는 말이면 가장 가까운 줄을 쓰고
 「가까운 것으로 골랐어요」라고 말한다.
 
 | 캐릭터 말 (예) | 제목 글꼴 | 보조 글꼴 | 느낌이 어떻게 바뀌나 |
@@ -70,20 +70,21 @@ bash tools/fetch_font.sh check 모션/<slug>/assets/fonts/BagelFatOne-Regular.tt
 (예: 제목 한 단어 300px + 보조 40px). 글꼴 수를 정해 두지 않는다 — 다만 장면마다 글꼴이 바뀌면 산만해지니
 「이 장면만 손글씨」처럼 바뀌는 이유가 있을 때만 바꾼다.
 
-## 3안을 서로 다르게 만드는 법
+## 3안의 글꼴
 
-세 안이 모두 고딕이면 참가자 눈에는 같은 안이다 (Pretendard · IBM Plex · Do Hyeon 은 다 「고딕」으로 보인다).
-**글자 모양의 종류부터 셋으로 나눈다.**
+| 안 | 글꼴 |
+|---|---|
+| ① 브랜드 색 — 밝게 | 브랜드가 쓰는 글꼴. 없으면 간판 · 로고와 같은 종류(굵은 고딕 / 명조 / 손글씨) |
+| ② 브랜드 색 — 진하게 | ①과 같아도 된다. 크기 · 굵기만 다르게 |
+| ③ 레퍼런스 결 그대로 | 레퍼런스 글자와 같은 종류 (아래 표에서) |
 
-| 안 | 글자 종류 | 후보 |
-|---|---|---|
-| 하나 | 굵은 고딕 | Black Han Sans · Pretendard 900 · Do Hyeon |
-| 하나 | 명조 (붓 끝이 있는 글자) | Hahmlet · Nanum Myeongjo · Gowun Batang |
-| 하나 | 손글씨 · 장식 | Nanum Pen Script · Gaegu · Bagel Fat One · Jua |
+| 글자 종류 | 후보 |
+|---|---|
+| 굵은 고딕 | Black Han Sans · Pretendard 900 · Do Hyeon |
+| 명조 (붓 끝이 있는 글자) | Hahmlet · Nanum Myeongjo · Gowun Batang |
+| 손글씨 · 장식 | Nanum Pen Script · Gaegu · Bagel Fat One · Jua |
 
-색 3안(① 가게 그대로 ② 레퍼런스 결 ③ 뜻밖의 안, `library/palettes.md`)과 짝을 맞출 때도 같은 기준이다.
-예: ① 가게 간판이 고딕이면 ① 은 고딕, ② 레퍼런스가 잡지 같으면 명조, ③ 캐릭터가 장난스러우면 Bagel Fat One.
-이미 셋 중 둘이 같은 종류면 하나를 다른 줄에서 바꾼다.
+Pretendard · IBM Plex · Do Hyeon 은 참가자 눈에 다 「고딕」이다. ③이 레퍼런스와 다른 종류로 보이면 이 표에서 바꾼다.
 
 ## 빠진 글자 확인 (제목 글꼴은 꼭)
 

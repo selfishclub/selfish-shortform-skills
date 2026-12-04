@@ -21,7 +21,7 @@ CSS 3D + GSAP. 같은 글자 div를 `LAYERS`장 복제해 GSAP `z: -i*DEPTH_STEP
 
 ## 렌더 시간 실측 (맥 로컬, HyperFrames 0.9.7, 4초 120프레임)
 - 하드웨어 GPU: 26~38초 (같은 맥에서 다른 렌더가 동시에 돌 때 느려짐)
-- 소프트웨어 GL(`--no-browser-gpu`): 4분 49초 (capture 4분 34초. 층 33장 × 큰 글자가 소프트웨어에선 매우 무거움 → 시연판·도커 렌더면 LAYERS 16 정도로 줄이기)
+- 소프트웨어 GL(`--no-browser-gpu`): 4분 49초 (capture 4분 34초. 층 33장 × 큰 글자가 소프트웨어에선 매우 무거움 → 모션판·도커 렌더면 LAYERS 16 정도로 줄이기)
 
 ## 출처 · 라이선스
 기법(라이선스 없음). 참고만: three.js `webgl_geometry_text`(MIT). 코드 복사 없음, 직접 작성. GSAP 3.15.0(CDN, GSAP Standard License). 폰트 Pretendard(SIL OFL 1.1, `_lib/fonts`).

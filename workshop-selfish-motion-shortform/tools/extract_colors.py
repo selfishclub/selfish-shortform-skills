@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""가게 사진 · 로고 · 간판 또는 레퍼런스 영상에서 색 5개를 뽑아 시연판 색(bg · fg · accent · alt · light)으로 나눠 준다.
+"""가게 사진 · 로고 · 간판 또는 레퍼런스 영상에서 색 5개를 뽑아 모션판 색(bg · fg · accent · alt · light)으로 나눠 준다.
 
 쓰는 법 (스킬 폴더에서, 항상 python3 -I 로):
   python3 -I tools/extract_colors.py 사진.jpg                 # 가게 사진 · 로고에서 5색
   python3 -I tools/extract_colors.py 로고.png --n 6           # 6색
   python3 -I tools/extract_colors.py 간판.jpg 로고.png 메뉴판.jpg   # 여러 장을 합쳐서
-  python3 -I tools/extract_colors.py 사진.jpg --json          # 시연판 palette 한 줄만 출력 (board.config.js 에 붙이기)
+  python3 -I tools/extract_colors.py 사진.jpg --json          # 모션판 palette 한 줄만 출력 (board.config.js 에 붙이기)
   python3 -I tools/extract_colors.py --video 레퍼런스.mp4      # 영상에서 장면 여러 장을 뽑아 색 고르기 (「레퍼런스 결」 안)
   python3 -I tools/extract_colors.py --contrast "#3b2a20" "#fff6e8"   # 두 색 글자 대비만 확인
 
@@ -182,7 +182,7 @@ def pick_colors(pixels, n):
     return [(tuple(c), s) for c, s in chosen]
 
 
-# ---------- 시연판 자리 나누기 ----------
+# ---------- 모션판 자리 나누기 ----------
 def fit_text(fg, bg, target=4.5):
     """fg 가 bg 위에서 안 읽히면 흰색 또는 검정 쪽으로 조금씩 옮긴다"""
     if contrast(fg, bg) >= target:
@@ -253,7 +253,7 @@ def main():
     ap = argparse.ArgumentParser(description="사진 · 로고 · 영상에서 색 뽑기 (library/palettes.md 참고)")
     ap.add_argument("images", nargs="*", help="사진 · 로고 · 간판 파일 (jpg · png · webp). 여러 장이면 합쳐서 본다")
     ap.add_argument("--n", type=int, default=5, help="뽑을 색 개수 (기본 5)")
-    ap.add_argument("--json", action="store_true", help="시연판 palette 객체만 출력")
+    ap.add_argument("--json", action="store_true", help="모션판 palette 객체만 출력")
     ap.add_argument("--video", help="레퍼런스 영상 (mp4 · mov). 장면 여러 장에서 색을 뽑는다")
     ap.add_argument("--frames", type=int, default=8, help="영상에서 뽑을 장면 수 (기본 8)")
     ap.add_argument("--contrast", nargs=2, metavar=("색1", "색2"), help="두 색의 글자 대비만 확인")
@@ -318,7 +318,7 @@ def main():
     for c, s in sorted(colors, key=lambda x: luminance(x[0])):
         print("  %s  %4.1f%%  %s" % (to_hex(c), s * 100, "쨍함" if vividness(c) > 0.45 else ""))
     print("")
-    print("■ 시연판 자리 추천 (bg · fg · accent · alt · light)")
+    print("■ 모션판 자리 추천 (bg · fg · accent · alt · light)")
     for k in ("bg", "fg", "accent", "alt", "light"):
         print("  %-7s %s" % (k, hexed[k]))
     for n in notes:

@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>모션 시연판</title>
-<!-- 셀피쉬 모션 시연판: 같은 폴더의 board.config.js(참가자 문구·색·사진·장면·조합안·음악)를 읽어 효과를 실제로 움직여 보여 주고,
+<title>모션 모션판</title>
+<!-- 셀피쉬 모션 모션판: 같은 폴더의 board.config.js(참가자 문구·색·사진·장면·조합안·음악)를 읽어 효과를 실제로 움직여 보여 주고,
      참가자가 카드 아래 버튼으로 장면마다 효과를 골라 「고른 것 복사」로 채팅에 붙여 넣게 한다 -->
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
-  /* 시연판 겉모습: 잉크 표지 → 흰 종이 본문, 각진 네모, 노랑은 「고른 것」 표시에만. 디자인 레퍼런스 20곳 페이지의 결을 참고 */
+  /* 모션판 겉모습: 잉크 표지 → 흰 종이 본문, 각진 네모, 노랑은 「고른 것」 표시에만. 디자인 레퍼런스 20곳 페이지의 결을 참고 */
   :root { --surface: #ffffff; --card: #f4f4f4; --ink: #0a0a0a; --muted: #6b6b6b; --line: #e4e4e4; --yellow: #e9ed12; --on-yellow: #0a0a0a;
           --hero: #0a0a0a; --on-hero: #ffffff; --hero-muted: #9a9a93; --btn: #0a0a0a; --on-btn: #ffffff; color-scheme: light; }
   @media (prefers-color-scheme: dark) { :root { --surface: #0a0a0a; --card: #1c1c1c; --ink: #ffffff; --muted: #9a9a93; --line: #2e2e2e; --hero: #000000; --btn: #ffffff; --on-btn: #0a0a0a; color-scheme: dark; } }
@@ -188,7 +188,7 @@
 <body>
 <header class="hero"><div class="wrap">
   <p class="eyebrow">Motion board · 모션 고르기</p>
-  <h1 id="title">모션 시연판</h1>
+  <h1 id="title">모션 모션판</h1>
   <p class="sub" id="sub">카드는 계속 반복 재생돼요. 누르면 크게 볼 수 있어요.</p>
   <ol class="how" id="how" hidden>
     <li><span class="num">1</span><b>내 장면 보기</b><span>노란 번호가 내 영상 장면 순서예요</span></li>
@@ -387,7 +387,7 @@
 
   // 「고른 것 복사」로 나가는 글
   function copyText() {
-    const L = ["[시연판에서 고른 것]"];
+    const L = ["[모션판에서 고른 것]"];
     scenes.forEach((sc, i) => {
       const m = picks.main[i], cams = picks.cam[i] || [];
       let line = `${sceneNo(i)}장면${sc.role ? `(${sc.role})` : ""} 「${sc.text || ""}」: ` + (m ? plain(pickInfo(m)) : "아직 안 고름");
