@@ -14,6 +14,12 @@
   ffmpeg -y -i renders/final-raw.mp4 -c:v libx264 -pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -c:a aac -b:a 192k -movflags +faststart renders/final.mp4
   ```
 - 렌더가 아무 말 없이 실패하면 편집기 README 「렌더가 안 될 때」. 같은 렌더를 그대로 반복하지 않는다.
+- **윈도우 · 한글 경로**: 렌더가 「Checking browser...」 뒤 아무 말 없이 멈추면 경로의 한글 때문이다(HyperFrames 0.9.40 · 윈도우, 같은 렌더를 반복해도 안 됨). 편집기 렌더 버튼은 알아서 처리한다. 직접 렌더할 때는 영어 경로로 복사해 렌더하고 결과만 가져온다:
+  ```powershell
+  robocopy "<작업폴더>\video\main" "C:\hf-render\main" /MIR
+  cd C:\hf-render\main; npx --yes hyperframes@0.9.40 render --quality standard -o C:\hf-render\final-raw.mp4
+  copy C:\hf-render\final-raw.mp4 "<작업폴더>\renders\final-raw.mp4"
+  ```
 
 ## 2. 검수 (직접 확인하고 `QA.md`에 적는다)
 

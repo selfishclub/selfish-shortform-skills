@@ -7,9 +7,9 @@
 
 ```bash
 bash tools/fetch_font.sh list                                       # 이름 보기
-bash tools/fetch_font.sh gowun-batang 모션/<slug>/assets/fonts       # 받기 (글꼴 + 라이선스 파일)
-bash tools/fetch_font.sh ibm-plex-sans-kr 모션/<slug>/assets/fonts 400,700   # 굵기 몇 개만
-bash tools/fetch_font.sh check 모션/<slug>/assets/fonts/BagelFatOne-Regular.ttf "실제 문구"   # 빠진 글자 확인
+bash tools/fetch_font.sh gowun-batang motion/<slug>/assets/fonts       # 받기 (글꼴 + 라이선스 파일)
+bash tools/fetch_font.sh ibm-plex-sans-kr motion/<slug>/assets/fonts 400,700   # 굵기 몇 개만
+bash tools/fetch_font.sh check motion/<slug>/assets/fonts/BagelFatOne-Regular.ttf "실제 문구"   # 빠진 글자 확인
 ```
 
 받고 나면 화면에 `@font-face` 줄과 `font-family` 이름이 나온다. 그대로 `index.html` 의 `<style>` 에 붙이고,
@@ -94,7 +94,7 @@ Black Han Sans · Do Hyeon · Jua · Nanum Pen Script · Gaegu 에 없다. 빠�
 
 1. 기본 (따로 설치할 것 없음, 파이썬 3 만 있으면 됨):
    ```bash
-   bash tools/fetch_font.sh check 모션/<slug>/assets/fonts/BagelFatOne-Regular.ttf "아침 7시 · 갓 구운 크루아상 ★"
+   bash tools/fetch_font.sh check motion/<slug>/assets/fonts/BagelFatOne-Regular.ttf "아침 7시 · 갓 구운 크루아상 ★"
    # ✖ 빠진 글자 1개: ★   (모두 있으면 ✔ 문구의 글자가 모두 들어 있어요)
    ```
 2. fontTools 가 깔려 있으면 한 줄로도 된다:

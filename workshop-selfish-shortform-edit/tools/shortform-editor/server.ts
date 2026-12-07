@@ -1,7 +1,7 @@
 // 숏폼 로컬 편집기 서버 (의존성 없음, Node 24 이상에서 node server.ts 로 실행)
 // 사용법: node server.ts --project <edit/slug 폴더> [--comp <컴포지션 폴더>] [--port 4317]
 import http from "node:http";
-import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync, copyFileSync, unlinkSync } from "node:fs";
+import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync, copyFileSync, unlinkSync, cpSync, rmSync } from "node:fs";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -169,14 +169,34 @@ function startRender(quality: string) {
   mkdirSync(path.join(project, "renders"), { recursive: true });
   const out = path.join(project, "renders", `edit-${stamp()}.mp4`);
   Object.assign(render, { state: "running", log: [], out, started: Date.now(), ended: undefined });
-  const p = spawn("npx", ["--yes", "hyperframes@0.9.40", "render", "--quality", quality, "-o", out], { cwd: comp });
+  // 윈도우 + 경로에 한글(ASCII 밖 글자): HyperFrames 0.9.40이 "Checking browser..." 뒤 말없이 멈춤(12/7 제보).
+  // 영어 경로(C:\hf-render\main)로 복사해 렌더하고 결과만 renders/로 가져온다.
+  const isWin = process.platform === "win32";
+  let cwd = comp, target = out;
+  if (isWin && /[^\x00-\x7F]/.test(comp + out)) {
+    const stage = path.join(path.parse(comp).root, "hf-render");
+    cwd = path.join(stage, "main");
+    target = path.join(stage, "out.mp4");
+    rmSync(cwd, { recursive: true, force: true });
+    mkdirSync(stage, { recursive: true });
+    cpSync(comp, cwd, { recursive: true });
+    render.log.push(`경로에 한글이 있어 ${cwd} 로 복사해 렌더해요`);
+  }
+  const args = ["--yes", "hyperframes@0.9.40", "render", "--quality", quality, "-o", isWin ? `"${target}"` : target];
+  const p = spawn(isWin ? "npx.cmd" : "npx", args, { cwd, shell: isWin });
   const push = (b: Buffer) => {
     render.log.push(...b.toString().split(/\r?\n/).filter(Boolean));
     render.log = render.log.slice(-40);
   };
   p.stdout.on("data", push);
   p.stderr.on("data", push);
+  p.on("error", (e) => {
+    render.log.push(String(e));
+    render.state = "failed";
+    render.ended = Date.now();
+  });
   p.on("close", (code) => {
+    if (code === 0 && target !== out && existsSync(target)) copyFileSync(target, out);
     render.state = code === 0 && existsSync(out) ? "done" : "failed";
     render.ended = Date.now();
   });

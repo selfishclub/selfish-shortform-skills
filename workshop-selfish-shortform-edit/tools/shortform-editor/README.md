@@ -162,4 +162,6 @@ GmarketSans 는 들어 있지 않다 (예전 `momdi` 룩의 위 큰 글자는 Pr
 `index.html`은 자동 생성 파일이라 직접 고치지 않는다.
 
 ## 렌더가 안 될 때
+윈도우에서 「Checking browser...」 뒤 멈추면 경로의 한글 때문이다(HyperFrames 0.9.40). 렌더 버튼은 경로에 한글이 있으면 `C:\hf-render\main`으로 복사해 렌더하고 결과를 `renders/`로 가져온다. 작업 폴더는 처음부터 `avatar/<영어-slug>/`로 만든다.
+
 `npx hyperframes@0.9.40` 가 아무 말 없이 실패하면 npx 캐시가 반쯤 깔린 것일 수 있다: `~/.npm/_npx/` 안에서 `node_modules/hyperframes/package.json` 이 없는 폴더를 지우고 다시 렌더.

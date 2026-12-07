@@ -106,7 +106,7 @@ fi
 
 ID="$1"
 font_info "$ID" || err "'$ID' 라는 글꼴은 목록에 없어요. 이름 보기: bash tools/fetch_font.sh list"
-[ $# -ge 2 ] || err "넣을 폴더를 적어 주세요. 예: bash tools/fetch_font.sh $ID 모션/<slug>/assets/fonts"
+[ $# -ge 2 ] || err "넣을 폴더를 적어 주세요. 예: bash tools/fetch_font.sh $ID motion/<slug>/assets/fonts"
 DEST="$2"
 WANT="${3:-}"   # 예: 400,700 (비우면 전부)
 
@@ -188,7 +188,7 @@ echo ""
 echo "✔ 끝. 글꼴 이름(font-family): \"$FAMILY\""
 echo "  파일 위치: $ABS"
 echo ""
-echo "▼ index.html 의 <style> 에 붙이기 (index.html 이 모션/<slug>/ 에 있고 글꼴이 assets/fonts/ 에 있을 때 경로)"
+echo "▼ index.html 의 <style> 에 붙이기 (index.html 이 motion/<slug>/ 에 있고 글꼴이 assets/fonts/ 에 있을 때 경로)"
 printf "%s" "$CSS"
 echo "  쓰는 법: font-family: \"$FAMILY\", \"Pretendard\", sans-serif;"
 echo ""

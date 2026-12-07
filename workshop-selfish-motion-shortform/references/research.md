@@ -78,7 +78,7 @@
 ### 2. 검색
 
 ```bash
-python3 tools/find_refs.py --out 모션/<slug>/refs/research "빵집 모션그래픽" "베이커리 광고 타이포" "kinetic typography bakery"
+python3 tools/find_refs.py --out motion/<slug>/refs/research "빵집 모션그래픽" "베이커리 광고 타이포" "kinetic typography bakery"
 ```
 - 낱말마다 쇼츠(90초 이하)를 넓게 모아 조회수 순으로 줄 세우고, 위 8편은 채널 구독자 · 올린 날까지 받는다.
 - 결과: `candidates.md`(표) · `candidates.json`(값) · `board.png`(썸네일 판) · `thumbs/`.
@@ -90,8 +90,8 @@ python3 tools/find_refs.py --out 모션/<slug>/refs/research "빵집 모션그�
 썸네일과 제목만 보고 「모션이 좋다」고 말하지 않는다. **모션이 잘 보일 것 같은 위 3편**(조회수 순이 아니라 썸네일 · 제목 · 길이로 모션 영상일 가능성이 큰 것)을 저화질로 받아 프레임을 본다.
 
 ```bash
-yt-dlp -f "bv*[height<=480]+ba/b[height<=480]" -o "모션/<slug>/refs/research/<id>/v.%(ext)s" "https://www.youtube.com/shorts/<id>"
-bash tools/contact_sheet.sh 모션/<slug>/refs/research/<id>/v.mp4 0.5
+yt-dlp -f "bv*[height<=480]+ba/b[height<=480]" -o "motion/<slug>/refs/research/<id>/v.%(ext)s" "https://www.youtube.com/shorts/<id>"
+bash tools/contact_sheet.sh motion/<slug>/refs/research/<id>/v.mp4 0.5
 ```
 - 0.5초 시트로 본다. 말만 하는 영상 · 사진 슬라이드뿐인 영상은 모션 레퍼런스가 아니다 → 다음 후보로.
 - 3편을 볼 수 없으면(받기 실패) 그렇다고 말하고 본 것만 말한다.

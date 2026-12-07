@@ -2007,6 +2007,8 @@
     $("chkSafe").onchange = (e) => $("safe").classList.toggle("hidden", !e.target.checked);
     $("tlZoom").oninput = (e) => { st.pps = +e.target.value; renderTimeline(); seekVisual(st.t); };
     window.addEventListener("resize", () => { fitStage(); drawSelection(); });
+    // 위쪽 칸(훅 줄 · 안 설명 등)이 나중에 생기거나 줄어 미리보기 칸 높이가 바뀌어도 9:16 판 전체가 들어가게 다시 맞춤
+    if (window.ResizeObserver) new ResizeObserver(() => { fitStage(); drawSelection(); }).observe($("stageWrap"));
     window.addEventListener("keydown", onKey);
     window.addEventListener("beforeunload", (e) => { if (st.dirty) { save(); e.preventDefault(); } });
     requestAnimationFrame(loop);

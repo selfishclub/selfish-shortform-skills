@@ -55,13 +55,13 @@ python3 -I tools/extract_colors.py --video refs/<레퍼런스>.mp4
 - 받기 (글꼴 + 라이선스 파일이 같이 온다):
   ```bash
   bash tools/fetch_font.sh list
-  bash tools/fetch_font.sh do-hyeon 모션/<slug>/assets/fonts
-  bash tools/fetch_font.sh hahmlet 모션/<slug>/assets/fonts
+  bash tools/fetch_font.sh do-hyeon motion/<slug>/assets/fonts
+  bash tools/fetch_font.sh hahmlet motion/<slug>/assets/fonts
   ```
   받고 나면 `@font-face` 줄과 `font-family` 이름이 화면에 나온다. 모션판에는 `font: { family: "...", src: "../assets/fonts/..." }`.
 - **빠진 글자 확인 — 실제 장면 문구 전부로.** 0단계 장면 문구를 한 줄로 이어 붙여 제목 글꼴마다 확인한다.
   ```bash
-  bash tools/fetch_font.sh check 모션/<slug>/assets/fonts/DoHyeon-Regular.ttf "뭐가 제일 맛있어요? 사진만 보고 고르면 늘 실망 제일 맛있는 거요? 이거요 다음 날 또 생각나는 빵 아침 7시, 갓 나온 크루아상 내일 출근길에 ○○동 △△빵집"
+  bash tools/fetch_font.sh check motion/<slug>/assets/fonts/DoHyeon-Regular.ttf "뭐가 제일 맛있어요? 사진만 보고 고르면 늘 실망 제일 맛있는 거요? 이거요 다음 날 또 생각나는 빵 아침 7시, 갓 나온 크루아상 내일 출근길에 ○○동 △△빵집"
   ```
   가운뎃점 `·` · `…` · `★` · `○` 같은 기호가 자주 빠진다. 빠지면 그 기호를 빼거나 바꾸고(★ → 도형으로 그리기), 그래도 필요하면 그 줄만 Pretendard로(fonts.md 「빠진 글자 확인」).
 - 굵기가 하나뿐인 글꼴(Black Han Sans · Do Hyeon · Jua · Bagel Fat One 등)에 `font-weight: 700`을 주지 않는다. 가짜로 두꺼워져 뭉개진다.
@@ -103,7 +103,7 @@ python3 -I tools/extract_colors.py --contrast "#2a1c14" "#fff4e3"
 
 ## 보여 주기 — 모션판 「스타일 비교」
 
-[motion-board.md](motion-board.md)의 스타일 비교 판으로 **첫 장면 문구(+ 장면 하나)를 세 안 나란히** 움직여 보여 준다. 조합안 셋에 같은 장면을 넣고 조합안마다 `font` · `palette` · 장면 `bg`만 다르게, 옆으로 나란히(`combosLayout: "side"`), 효과 카드는 끈다. 글꼴 파일은 `모션/<slug>/assets/fonts/`. 열기는 motion-board.md 「열기」.
+[motion-board.md](motion-board.md)의 스타일 비교 판으로 **첫 장면 문구(+ 장면 하나)를 세 안 나란히** 움직여 보여 준다. 조합안 셋에 같은 장면을 넣고 조합안마다 `font` · `palette` · 장면 `bg`만 다르게, 옆으로 나란히(`combosLayout: "side"`), 효과 카드는 끈다. 글꼴 파일은 `motion/<slug>/assets/fonts/`. 열기는 motion-board.md 「열기」.
 
 > 글꼴과 색을 3가지 방향으로 만들어 봤어요. 첫 장면 「뭐가 제일 맛있어요?」로 나란히 보세요.
 > ① **브랜드 색 — 밝게** — 크림 바탕에 간판의 진갈색 글자, 버터 노랑은 밑줄 · 스티커에만. 간판과 같은 굵은 고딕(Do Hyeon).

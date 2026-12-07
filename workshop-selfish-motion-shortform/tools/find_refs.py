@@ -9,7 +9,7 @@
 모션은 조회수보다 「움직임 품질」로 고른다. 숫자는 줄 세우기용이고, 「광고 집행 의심」도 빼지 않는다.
 
 쓰는 법 (내용 낱말 + 모션 결 낱말, 영어 하나 꼭):
-  python3 tools/find_refs.py --out 모션/bakery/refs/research "빵집 모션그래픽" "베이커리 광고 타이포" "kinetic typography bakery"
+  python3 tools/find_refs.py --out motion/bakery/refs/research "빵집 모션그래픽" "베이커리 광고 타이포" "kinetic typography bakery"
   옵션: --per 50 (낱말마다 받을 개수) --top 8 (자세히 볼 개수) --max-sec 90 (쇼츠 길이 상한)
 
 필요: yt-dlp (없으면 brew install yt-dlp 또는 pip install yt-dlp), 썸네일 판은 Pillow가 있을 때만.

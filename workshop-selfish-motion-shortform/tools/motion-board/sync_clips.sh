@@ -1,6 +1,6 @@
 #!/bin/bash
 # 코드 효과 미리보기 영상을 모션판 폴더로 복사한다.
-# 사용: bash sync_clips.sh <모션판 폴더, 예: 모션/<slug>/board>
+# 사용: bash sync_clips.sh <모션판 폴더, 예: motion/<slug>/board>
 # library/code-effects/<id>/preview.mp4 · poster.jpg → <board>/clips/<id>.mp4 · <id>.jpg (카드 그리드의 예시 영상)
 # library/code-effects/<id>/ 실제 효과 → <board>/fx/<id>/ + 공유 라이브러리 <board>/fx/_lib (장면에 넣으면 내 문구 · 색으로 바로 돌아가는 라이브 미리보기)
 set -e

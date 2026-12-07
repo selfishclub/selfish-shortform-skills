@@ -45,10 +45,12 @@ PART 1(코어 · 기획 스킬)에서 정한 **기획안 하나**를 이어받�
 
 ## 작업 폴더
 
-현재 폴더(PART 1 폴더) 아래 `아바타/<짧은-영어-이름>/`. 저장소면 큰 파일 폴더(`raw/` `renders/` `cuts/` `refs/` `avatar/training/` `avatar/gen/`)를 `.gitignore`에 더한다. 양식은 [templates.md](references/templates.md).
+현재 폴더(PART 1 폴더) 아래 `avatar/<짧은-영어-이름>/`. 저장소면 큰 파일 폴더(`raw/` `renders/` `cuts/` `refs/` `avatar/training/` `avatar/gen/`)를 `.gitignore`에 더한다. 양식은 [templates.md](references/templates.md).
+
+**폴더 이름은 영어로 (12/7 윈도우 제보).** 윈도우에서 HyperFrames 0.9.40은 렌더 경로 어디에든 한글(ASCII 밖 글자)이 있으면 「Checking browser...」 뒤 아무 말 없이 멈춘다. 그래서 작업 폴더는 `avatar/`, 그 아래 이름도 영어로 만든다. 예전 판으로 시작해 `아바타/`가 있으면 이어 가되 렌더 전에 `avatar/`로 이름을 바꾼다(편집기 · 서버를 끄고 옮긴 뒤 다시 연다). 위쪽 폴더(예: `D:\내 숏폼\`)나 윈도우 사용자 이름에 한글이 있으면 렌더만 영어 경로에서 한다 — 편집기 렌더 버튼은 알아서 `C:\hf-render\`로 옮겨 렌더하고 결과만 `renders/`로 가져온다. 직접 렌더할 때는 [render.md](references/render.md) 「윈도우 · 한글 경로」.
 
 ```
-아바타/<slug>/
+avatar/<slug>/
 ├── SETUP.md          도구 점검 (단계에 들어갈 때 한 줄씩)
 ├── PLAN_READ.md      0  기획안에서 읽은 것 (편집기 「내 기획」 칸에 그대로 보임)
 ├── AVATAR.md         0 · 4 · 6 · 7 학습 영상 점검 · 등록 · 목소리 · 동의 · 룩 · 생성 · 검수
@@ -79,7 +81,7 @@ PART 1(코어 · 기획 스킬)에서 정한 **기획안 하나**를 이어받�
 
 ## 첫 응답
 
-1. `아바타/`에 진행 중인 작업이 있으면 첫 빈 단계에서 이어갈지 묻는다.
+1. `avatar/`(예전 판은 `아바타/`)에 진행 중인 작업이 있으면 첫 빈 단계에서 이어갈지 묻는다. `아바타/`면 「렌더가 윈도우에서 멈추지 않게 폴더 이름을 `avatar/`로 바꿀게요」 한 줄 알리고 바꾼다.
 2. 기획안을 찾는다(`CLAUDE.md`의 `@기획/…`, 없으면 `기획/` 폴더의 가장 최근 확정본). 없으면 「먼저 코어 · 기획 스킬로 기획안을 만들면 15분이에요」라고 권하고, 바로 하겠다면 [plan-intake.md](references/plan-intake.md) 「기획안이 없을 때」.
 3. 0단계로 간다.
 

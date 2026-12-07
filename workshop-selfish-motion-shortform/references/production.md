@@ -4,6 +4,15 @@
 실제 제작 요청을 확인하고 이미 확정한 선택과 위임은 재질문하지 말라. 기획만 요청하면 렌더하지 말라. 실행 직전에 [setup.md](setup.md), [engine-interop.md](engine-interop.md), [motion-quality.md](motion-quality.md)를 읽어라.
 PLAN_READ(기획안에서 읽은 가설·장면 문구), SCENES(박·시간표·7단계 음악), STYLE(글꼴·색), ASSET_MANIFEST(실제 파일·출처·원본 보존·폰트 권리), MOTION_PLAN(고른 것·레이어·타이밍·효과·코드 연결)을 프로젝트에 기록하라. 기본 길이는 20초 안팎(기획안 흐름이 짧으면 15초, 길면 25초까지). 타이포는 편집 가능한 레이어로 유지하고 제품/로고를 생성 이미지로 임의 교체하지 말라.
 
+## 윈도우 · 한글 경로
+렌더 경로 어디에든 한글(ASCII 밖 글자)이 있으면 윈도우의 HyperFrames 0.9.40은 「Checking browser...」 뒤 아무 말 없이 멈춘다(같은 렌더를 반복해도 안 됨, 12/7 제보). 작업 폴더는 `motion/<영어-slug>/`로 만들고, 위쪽 폴더나 사용자 이름에 한글이 있으면 렌더만 영어 경로에서 하라:
+```powershell
+robocopy "<작업폴더>" "C:\hf-render\<slug>" /MIR /XD renders refs
+cd C:\hf-render\<slug>\video; npx --yes hyperframes@0.9.40 render --quality draft -o C:\hf-render\out.mp4
+copy C:\hf-render\out.mp4 "<작업폴더>\renders\draft-v1.mp4"
+```
+맥 · 리눅스는 한글 경로에서도 렌더된다.
+
 ## 제작 루프
 1. 주 엔진·버전과 소스 진입점을 기록하고 현재 공식 문서에 맞는 composition을 구현하라. 지원되는 구조·브라우저 검사를 실행하라. 형식 검사 통과와 시각 품질 통과를 구분하라.
 1-1. 2 · 4단계 **중간 렌더**(`renders/step2-ref.mp4` · `step4-board.mp4` · `step4-extra.mp4`)는 앞 2~3장면 5초 안팎을 초안 화질 · 소리 없이 렌더하라. 퀄 검수는 하지 않고 「바뀐 것이 보이는지」만 본다(SKILL.md 「중간 렌더」).

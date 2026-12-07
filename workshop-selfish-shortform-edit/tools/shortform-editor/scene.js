@@ -99,7 +99,7 @@
     colorWipe: { desc: "브랜드색 면이 화면을 쓸고 지나감", fit: "주제 전환 · 단계 설명" },
     lightLeak: { desc: "따뜻한 빛 띠가 쓸고 지나감 (번짐 없음)", fit: "감성 · 회상 · 카페 · 뷰티" },
   };
-  const STICKER_IDLE = { none: "멈춤", float: "둥실 (위아래)", wiggle: "흔들흔들 (좌우)", pulse: "두근 (커졌다 작아짐)", hop: "콩콩 (뛰기)" };
+  const STICKER_IDLE = { none: "멈춤", float: "둥실 (위아래)", wiggle: "흔들흔들 (좌우)", pulse: "두근 (커졌다 작아짐)", hop: "콩콩 (뛰기)", scroll: "스크롤 (긴 앱 화면을 위로)" };
 
   // 아이콘 종류
   const OVERLAY_KINDS = {
@@ -1989,6 +1989,12 @@
         else if (img && idle === "wiggle") loop({ rotation: -7 }, { rotation: 7 }, 0.42);
         else if (img && idle === "pulse") loop({ scale: 1 }, { scale: 1.09 }, 0.5);
         else if (img && idle === "hop") loop({ y: 0 }, { y: -34 }, 0.22);
+        else if (img && idle === "scroll") {
+          // 앱 화면 스크롤: 긴 그림을 위로 올림. scrollKeys [{t, y}] (t = 영상 초, y = 올린 px) 사이를 손가락으로 민 듯 이어 감
+          const ks = (o.scrollKeys && o.scrollKeys.length ? o.scrollKeys : [{ t: o.start + 0.3, y: 0 }, { t: o.end - 0.2, y: o.scrollPx || 600 }]).slice().sort((a, b) => a.t - b.t);
+          tl.set(img, { y: -(ks[0].y || 0) }, o.start);
+          for (let i = 1; i < ks.length; i++) tl.to(img, { y: -ks[i].y, duration: Math.max(0.1, ks[i].t - ks[i - 1].t), ease: "power2.inOut" }, ks[i - 1].t);
+        }
       }
       if (o.kind === "app" && target) tl.set(target, { rotation: o.rot ?? -8 }, 0);
       if (o.kind === "card") {

@@ -32,7 +32,7 @@
 
 ## 만들기
 
-1. 복사: `모션/<slug>/board/`에 `board.html`, `effects.js`, `code-effects.js`를 복사하고, `board.config.example.js`를 `board.config.js`로 복사한다. 그리고 `bash <스킬>/tools/motion-board/sync_clips.sh 모션/<slug>/board`로 코드 효과 미리보기 영상을 `board/clips/`에, **실제 효과를 `board/fx/<id>/`(+ `fx/_lib`)에** 넣는다(`code-effects.js`도 최신으로 덮어쓴다). `fx/`가 없으면 장면에 넣은 코드 효과는 예시 영상으로 돌아간다.
+1. 복사: `motion/<slug>/board/`에 `board.html`, `effects.js`, `code-effects.js`를 복사하고, `board.config.example.js`를 `board.config.js`로 복사한다. 그리고 `bash <스킬>/tools/motion-board/sync_clips.sh motion/<slug>/board`로 코드 효과 미리보기 영상을 `board/clips/`에, **실제 효과를 `board/fx/<id>/`(+ `fx/_lib`)에** 넣는다(`code-effects.js`도 최신으로 덮어쓴다). `fx/`가 없으면 장면에 넣은 코드 효과는 예시 영상으로 돌아간다.
 2. `board.config.js`를 채운다. 경로는 모두 board 폴더 기준(`../assets/...`).
    - `title`: 모션판 제목. **고른 것은 이 제목으로 브라우저에 저장**되므로 참가자마다 다르게.
    - `style`: 3단계에서 고른 안 이름(예: `"② 브랜드 색 — 진하게"`). 고정판 맨 위에 색 칸과 함께 보인다.
@@ -95,21 +95,21 @@
 
 ## 스타일 3안 비교 (3단계)
 
-`board.config.example.js` 아래 주석에 예시가 있다. 세 안은 [style.md](style.md) 그대로 **① 브랜드 색 — 밝게 ② 브랜드 색 — 진하게 ③ 레퍼런스 결 그대로**(외부 레퍼런스가 없으면 우리 기준 영상 결)이고, 안 이름도 이 이름으로 단다. 캐릭터성으로 만든 안은 넣지 않는다(12/4 다니). 같은 첫 장면(+ 두 번째 장면 하나)을 조합안 3개에 똑같이 넣고, 조합안마다 **`font` · `palette` · 장면 `bg`만** 다르게 한다. `combosLayout: "side"`면 세 안이 옆으로 나란히 나온다. `effects: "none"`, `codeEffects: "none"`, `scenes`는 적지 않는다(「내가 고른 것」 판이 안 나온다). 참가자는 「B안」처럼 말로 고른다. 글꼴 파일은 `모션/<slug>/assets/fonts/`에 두고, 조합안에 적은 글꼴은 모두 불러온다(못 읽으면 맨 위에 노란 안내가 뜨고 시스템 글꼴로 나온다).
+`board.config.example.js` 아래 주석에 예시가 있다. 세 안은 [style.md](style.md) 그대로 **① 브랜드 색 — 밝게 ② 브랜드 색 — 진하게 ③ 레퍼런스 결 그대로**(외부 레퍼런스가 없으면 우리 기준 영상 결)이고, 안 이름도 이 이름으로 단다. 캐릭터성으로 만든 안은 넣지 않는다(12/4 다니). 같은 첫 장면(+ 두 번째 장면 하나)을 조합안 3개에 똑같이 넣고, 조합안마다 **`font` · `palette` · 장면 `bg`만** 다르게 한다. `combosLayout: "side"`면 세 안이 옆으로 나란히 나온다. `effects: "none"`, `codeEffects: "none"`, `scenes`는 적지 않는다(「내가 고른 것」 판이 안 나온다). 참가자는 「B안」처럼 말로 고른다. 글꼴 파일은 `motion/<slug>/assets/fonts/`에 두고, 조합안에 적은 글꼴은 모두 불러온다(못 읽으면 맨 위에 노란 안내가 뜨고 시스템 글꼴로 나온다).
 
 ## 열기
 
 - **Claude 데스크톱 앱(브라우저 패널)**: 브라우저 패널은 `file://`을 정지 화면으로만 보여 주므로 정적 서버로 연다. 프로젝트의 `.claude/launch.json`에 아래를 넣고 `preview_start`로 켠 뒤 `/board/board.html`로 이동한다.
   ```json
   { "name": "board-preview", "runtimeExecutable": "python3",
-    "runtimeArgs": ["-m", "http.server", "3021", "--directory", "모션/<slug>"], "port": 3021 }
+    "runtimeArgs": ["-m", "http.server", "3021", "--directory", "motion/<slug>"], "port": 3021 }
   ```
-- **그 밖의 환경**: 터미널에서 `python3 -m http.server 3021 --directory 모션/<slug>`를 켜고 브라우저로 `http://localhost:3021/board/board.html`.
+- **그 밖의 환경**: 터미널에서 `python3 -m http.server 3021 --directory motion/<slug>`를 켜고 브라우저로 `http://localhost:3021/board/board.html`.
 - **서버가 막혔을 때(자동 모드에서 `preview_start` · 서버 켜기가 거절됨 등) — 기다리지 말고 바로 파일로 연다.** 같은 요청을 다시 시도하거나 다른 방법으로 서버를 우회해 켜지 않는다.
-  1. `open "모션/<slug>/board/board.html"`(맥) · `start "" "모션\<slug>\board\board.html"`(윈도우)로 참가자 기본 브라우저에 연다. 카드 움직임 · 버튼 고르기 · 「내가 고른 대로 미리 보기」는 그대로 된다.
+  1. `open "motion/<slug>/board/board.html"`(맥) · `start "" "motion\<slug>\board\board.html"`(윈도우)로 참가자 기본 브라우저에 연다. 카드 움직임 · 버튼 고르기 · 「내가 고른 대로 미리 보기」는 그대로 된다.
   2. 참가자에게 한 줄로 알린다: 「모션판을 브라우저에 파일로 열었어요. 움직임은 다 보이고, 글꼴이 기본 글꼴로 보이거나 음악이 안 나올 수 있어요.」
   3. 「고른 것 복사」가 안 되면 「복사될 글 보기」에서 직접 복사하거나, 번호로 말해 달라고 한다(「1장면 2번, 1→2 19번」).
-  4. 글꼴까지 정확히 봐야 하는 단계(3단계 스타일 비교)라면, 사람에게 한 번 묻는다: 「터미널에 `python3 -m http.server 3021 --directory 모션/<slug>`를 직접 켜 주시면 글꼴까지 그대로 보여요.」 켜 주면 `http://localhost:3021/board/board.html`로 다시 연다. 대신 켜지 않는다.
+  4. 글꼴까지 정확히 봐야 하는 단계(3단계 스타일 비교)라면, 사람에게 한 번 묻는다: 「터미널에 `python3 -m http.server 3021 --directory motion/<slug>`를 직접 켜 주시면 글꼴까지 그대로 보여요.」 켜 주면 `http://localhost:3021/board/board.html`로 다시 연다. 대신 켜지 않는다.
   - 정지 화면만 보이는 브라우저 패널(`file://`)에 열지 않는다. 기본 브라우저로 연다.
 - **참가자가 이 컴퓨터 화면을 못 볼 때**(휴대폰 원격 등): 카드를 「크게 보기」로 열어 장면별 스크린샷 몇 장을 보내거나, Artifact 도구가 있으면 참가자에게 묻고 비공개 페이지로 게시한다. 게시할 때는 효과 코드와 설정을 한 파일에 넣고, **공식 사진·로고처럼 게시 금지 소재는 빼고** 「사진 자리」로 바꾼다. 참가자는 번호로 「1장면 2번, 1→2 19번」처럼 말해도 된다.
 

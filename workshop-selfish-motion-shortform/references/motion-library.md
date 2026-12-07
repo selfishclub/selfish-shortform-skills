@@ -55,7 +55,7 @@
 
 ## 모션판 열기
 
-[motion-board.md](motion-board.md) 「만들기」 · 「열기」대로 `모션/<slug>/board/`를 만든다. 설정에서 이 단계가 정하는 것:
+[motion-board.md](motion-board.md) 「만들기」 · 「열기」대로 `motion/<slug>/board/`를 만든다. 설정에서 이 단계가 정하는 것:
 - `scenes`: `SCENES.md` 장면 그대로(문구 · 역할, 장면마다 `bg`는 STYLE의 「장면마다 바뀌는 것」)
 - `palette` · `font`: `STYLE.md` 고른 안
 - `tempo`: `SCENES.md` 박 줄(`{ bpm }`). 음악은 7단계에서 넣으니 여기엔 `music`을 넣지 않는다
@@ -115,7 +115,7 @@
 ## 구현으로 넘길 때
 
 - 모션판의 고른 조합은 그대로 본편으로 옮길 수 있다([motion-board.md](motion-board.md) 「본편으로 옮길 때」). 음악에 맞출 때는 `ctx.beat = 60 / BPM`.
-- 코드 효과는 `bash library/code-effects/use_effect.sh <id> 모션/<slug>/video/fx-<id>`로 프로젝트에 복사해(공유 `_lib` 포함) 맨 위 변수(색 · 문구 · 속도)만 바꾸는 데서 시작한다. 시안(5단계)에서는 `library/code-effects/<id>/preview.mp4`(540×960)를 영상 층으로 넣어도 되고, 그렇다고 한 줄 알린다. 본편(7단계)에서는 1080×1920으로 렌더한 것으로 바꾼다.
+- 코드 효과는 `bash library/code-effects/use_effect.sh <id> motion/<slug>/video/fx-<id>`로 프로젝트에 복사해(공유 `_lib` 포함) 맨 위 변수(색 · 문구 · 속도)만 바꾸는 데서 시작한다. 시안(5단계)에서는 `library/code-effects/<id>/preview.mp4`(540×960)를 영상 층으로 넣어도 되고, 그렇다고 한 줄 알린다. 본편(7단계)에서는 1080×1920으로 렌더한 것으로 바꾼다.
 - 그 밖의 효과는 같은 블록이 HyperFrames 카탈로그(https://hyperframes.heygen.com/catalog)나 설치된 `cut-the-curve` · `hyperframes-animation` 스킬에 있는지 찾는다. 효과 이름과 공식 ID가 같다고 추측하지 않는다. 없으면 「직접 구현」이라고 적는다.
 - 셰이더 · Three.js를 새로 짜야 하면 [vendor/README.md](../vendor/README.md)의 가이드를 읽고, HyperFrames에서는 `hf-seek` 시간으로만 그린다.
 - **코드 · 셰이더는 모델을 바꾸면 더 좋아질 수 있다.** 코드 효과를 새로 짜거나 크게 고칠 때 「Claude Code에서 `/model`로 Fable을 고르면 3D · 셰이더 코드를 더 잘 짜요」라고 한 줄 안내한다. 모델은 참가자가 직접 바꾼다.
