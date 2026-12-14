@@ -1,7 +1,7 @@
-/* 코드 효과 목록 — 모션판이 미리보기 영상을 보여 줄 때 읽는다.
+/* 코드 효과 목록 — 모션 모음판이 미리보기 영상을 보여 줄 때 읽는다.
    영상 파일은 sync_clips.sh가 library/code-effects/<id>/preview.mp4 → board/clips/<id>.mp4 로 복사한다.
    새 효과를 창고에 넣으면 여기에 한 줄을 더한다(library/code-effects/README.md 표와 같은 내용).
-   no  = 모션판 카드 번호(C1~). 참가자가 「C6」처럼 부른다. 번호는 여기 한 곳에서만 정한다.
+   no  = 모션 모음판 카드 번호(C1~). 참가자가 「C6」처럼 부른다. 번호는 여기 한 곳에서만 정한다.
    use = 어디에 넣는 효과인가: 없으면 장면 하나 · "transition" 장면 사이 · "background" 영상 전체 배경(장면에도 넣을 수 있음)
    textOver = 영상 위에 참가자 문구를 얹어도 되는 효과(배경형). 영상 안에 이미 글자가 있는 효과는 false.
    clipFrom · clipDur = 장면 사이에 넣을 때 영상에서 잘라 쓸 구간(초).
@@ -36,10 +36,10 @@ window.CODE_FX = {
   "light-beam":        { no: "C25", name: "청록 빛줄기",          tech: "canvas2D", dur: 4, cost: "렌더 전", role: "관심 · 공개",        desc: "어둠 속에 비스듬한 청록 빛줄기가 하나씩 켜져 천천히 흔들리고, 수면처럼 밝은 바닥 위로 제목이 떠올라요." },
   "chrome-type":       { no: "C26", name: "크롬 금속 글자",        tech: "CSS",      dur: 4, cost: "렌더 전", role: "관심 · 공개",        desc: "녹은 금속처럼 일렁이던 큰 글자가 은빛 크롬으로 굳으며 일어서고, 반사 띠가 천천히 흘러가요." }
 };
-// 모션판 폴더 기준 경로 채우기
+// 모션 모음판 폴더 기준 경로 채우기
 Object.keys(window.CODE_FX).forEach(function (k) { var c = window.CODE_FX[k]; c.src = c.src || "clips/" + k + ".mp4"; c.poster = c.poster || "clips/" + k + ".jpg"; });
 
-/* 라이브 미리보기 — 모션판 폴더에 fx/<id>/ (sync_clips.sh)가 있으면 미리 렌더한 영상 대신 실제 효과를
+/* 라이브 미리보기 — 모션 모음판 폴더에 fx/<id>/ (sync_clips.sh)가 있으면 미리 렌더한 영상 대신 실제 효과를
    「내 장면 문구 · 고른 색」으로 바로 돌린다(fx/_lib/mb-live.js). 여기서 장면 문구를 효과마다 맞는 칸에 넣는다.
    L = 문구 줄 배열, one = 한 줄로 붙인 문구, P = 팔레트 { bg, fg, accent }. 반환: { fx: window.FX 덮어쓸 값, vars: CSS 변수 }
    큰 글자 효과는 문구를 짧은 줄로 다시 나누고(wr) 글자 크기를 화면 폭에 맞춘다(fit).

@@ -1,7 +1,7 @@
-/* 셀피쉬 모션 모션판 — 효과 모음 (GSAP 3 필요)
+/* 셀피쉬 모션 모음판 — 효과 모음 (GSAP 3 필요)
    참가자의 문구·색·사진으로 효과를 실제로 움직여 보여 주기 위한 미리보기 전용 코드다.
    HyperFrames 본편 코드가 아니다(반복 재생 repeat:-1을 쓰므로 렌더용으로 그대로 옮기지 않는다).
-   효과 하나 = { no, kind, group, name, src, desc, run } . no = 모션판 카드 번호(참가자가 「2번」처럼 부른다, 여기 한 곳에서만 정한다).
+   효과 하나 = { no, kind, group, name, src, desc, run } . no = 모션 모음판 카드 번호(참가자가 「2번」처럼 부른다, 여기 한 곳에서만 정한다).
    화면 좌표는 1080×1920 기준. */
 (function () {
   const W = 1080, H = 1920;
@@ -428,7 +428,7 @@
   add("code", { kind: "content", group: "코드 효과", name: "코드 효과", src: "library/code-effects", desc: "Three.js·셰이더·CSS 3D 효과를 장면에 넣어요. 실제 효과가 내 장면 문구 · 고른 색으로 움직여요(C7 · C8 · C9는 예시 영상).",
     run(C, L, s, t) {
       const info = (window.CODE_FX || {})[s.code] || {};
-      // 라이브: 모션판 폴더에 fx/<id>/ 가 있으면 실제 효과를 내 장면 문구 · 색으로 돌린다(예시 영상이 아니라)
+      // 라이브: 모션 모음판 폴더에 fx/<id>/ 가 있으면 실제 효과를 내 장면 문구 · 색으로 돌린다(예시 영상이 아니라)
       const liveCfg = window.CODE_FX_READY && window.CODE_FX_LIVE && (s.sceneText || s.text) ? window.CODE_FX_LIVE(s.code, s.sceneText || s.text, C.pal || {}) : null;
       if (liveCfg) {
         const f = el("iframe", "mb-full", L, { width: W + "px", height: H + "px", border: "0", pointerEvents: "none", background: (C.pal || {}).bg || "#000" });
@@ -506,7 +506,7 @@
       stage.classList.add("mb-has-bd");
     }
     const cam = el("div", "mb-full", stage), dolly = el("div", "mb-full", cam), punch = el("div", "mb-full", dolly), over = el("div", "mb-full mb-over", cam);
-    // 모션판은 반복 재생, 본편(HyperFrames)은 loop:false로 한 번만
+    // 모션 모음판은 반복 재생, 본편(HyperFrames)은 loop:false로 한 번만
     const tl = opts.loop === false ? gsap.timeline({ paused: true }) : gsap.timeline({ repeat: -1, repeatDelay: 0.7, paused: true });
     const C = Object.assign({}, ctx, { bg, cam, dolly, punch, over, tl });
     const beat = ctx.beat > 0 ? ctx.beat : 0;

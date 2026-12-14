@@ -1,9 +1,9 @@
-/* 모션판 라이브 미리보기 — 코드 효과를 참가자 문구 · 색으로 바로 돌린다.
+/* 모션 모음판 라이브 미리보기 — 코드 효과를 참가자 문구 · 색으로 바로 돌린다.
    효과 index.html 에서 window.FX 를 정한 바로 뒤에 읽는다.
    주소 # 뒤에 JSON 이 있을 때만 움직인다(없으면 아무것도 안 함 → HyperFrames 렌더에는 영향 없음).
      { "fx": { TEXT_LINES: [...] },   window.FX 에 덮어쓸 값
        "vars": { "--bg": "#111" },     :root CSS 변수 덮어쓰기
-       "play": 1 }                     불러온 뒤 메인 타임라인을 재생(모션판이 __mbRestart 로 다시 처음부터) */
+       "play": 1 }                     불러온 뒤 메인 타임라인을 재생(모션 모음판이 __mbRestart 로 다시 처음부터) */
 (function () {
   var raw = location.hash.slice(1);
   if (!raw) return;
@@ -29,7 +29,7 @@
   var want = false, ready = false;
   function tl() { var T = window.__timelines || {}; return T.main || T[Object.keys(T)[0]]; }
   function go() { var t = tl(); if (!t) return; t.pause(0); t.play(0); }
-  // 모션판이 장면이 시작될 때마다 부른다
+  // 모션 모음판이 장면이 시작될 때마다 부른다
   window.__mbRestart = function () { want = true; if (ready) go(); };
   window.addEventListener("load", function () {
     var start = function () {

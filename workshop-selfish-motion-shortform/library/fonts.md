@@ -13,7 +13,7 @@ bash tools/fetch_font.sh check motion/<slug>/assets/fonts/BagelFatOne-Regular.tt
 ```
 
 받고 나면 화면에 `@font-face` 줄과 `font-family` 이름이 나온다. 그대로 `index.html` 의 `<style>` 에 붙이고,
-모션판에는 `font: { family: "...", src: "../assets/fonts/..." }` 로 넣는다. 라이선스 파일(`OFL-<id>.txt`)은 글꼴 옆에 같이 둔다.
+모션 모음판에는 `font: { family: "...", src: "../assets/fonts/..." }` 로 넣는다. 라이선스 파일(`OFL-<id>.txt`)은 글꼴 옆에 같이 둔다.
 
 ## 글꼴 12개
 

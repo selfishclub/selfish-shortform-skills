@@ -1,9 +1,9 @@
-// 모션판 설정 예시 — motion/<slug>/board/board.config.js 로 복사해 참가자 것으로 바꾼다.
+// 모션 모음판 설정 예시 — motion/<slug>/board/board.config.js 로 복사해 참가자 것으로 바꾼다.
 // 문구는 PLAN_READ · SCENES의 실제 문구, 색 · 글꼴은 STYLE.md에서 「고른 안」 그대로, 사진은 참가자 보유 사진(없으면 null → 「사진 자리」 원).
 // 장면마다 bg · color는 STYLE.md 「장면마다 바뀌는 것」 줄을 그대로 옮긴다 — 안 적으면 모든 장면이 같은 색으로 나온다.
 // 경로는 모두 board 폴더 기준이다(예: "../assets/..." = motion/<slug>/assets/...).
 window.BOARD = {
-  title: "우리동네 베이커리 · 모션 조합 모션판",   // 고른 것은 이 제목으로 브라우저에 저장된다(제목을 바꾸면 새로 시작)
+  title: "우리동네 베이커리 · 모션 조합 모션 모음판",   // 고른 것은 이 제목으로 브라우저에 저장된다(제목을 바꾸면 새로 시작)
   style: "② 브랜드 색 — 진하게",   // 3단계에서 고른 안 이름. 고정판 맨 위에 색 칸과 함께 보인다
   palette: { bg: "#3a2a20", fg: "#fff4e3", accent: "#f2c14e", alt: "#7d4f31", light: "#fffaf4" },   // STYLE.md 고른 안의 palette
   font: { family: "Do Hyeon", src: "../assets/fonts/DoHyeon-Regular.ttf" },  // STYLE.md 고른 안의 제목 글꼴. 없으면 시스템 글꼴
