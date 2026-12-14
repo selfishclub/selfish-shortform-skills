@@ -305,3 +305,15 @@ button.accent, .seg button.on, .hookbar .hk.on, .ref-list button.on, .bd-card .b
 .plan-md .tr span { flex: 1; }
 .plan-md, .plan-md #planBox { min-width: 0; max-width: 100%; }
 .plan-md #planBox { overflow-x: hidden; overflow-wrap: anywhere; word-break: keep-all; }
+
+/* 내 기획 칸: 크게 · 항목마다 한 줄씩 (12/14 다니 「훨씬 잘 보이게 · 한 줄에 하나씩」) */
+.plan-md #planBox { max-height: 52vh; font-size: 15.5px; line-height: 1.6; padding-right: 6px; }
+.plan-md h3 { font-size: 17px; margin: 14px 0 8px; padding: 3px 10px; display: inline-block; background: #e9ed12; color: #0a0a0a; border-radius: 4px; }
+.plan-md .plan-part:first-child h3 { margin-top: 2px; }
+.plan-md h4 { font-size: 16px; margin: 12px 0 6px; }
+.plan-md .li { margin: 0 0 10px; padding: 8px 10px; background: rgba(127,127,127,.12); border-left: 4px solid #e9ed12; border-radius: 4px; }
+.plan-md .li.kv { display: flex; flex-direction: column; gap: 3px; }
+.plan-md .li .k { font-size: 13px; font-weight: 800; letter-spacing: .02em; color: #e9ed12; }
+.plan-md .li .v { font-size: 15.5px; }
+.plan-md .li b { color: #ff8a8a; }
+.plan-md .tr { padding: 6px 0; font-size: 14px; }

@@ -218,6 +218,7 @@
     ["위치", "y", "세로 위치", "number", [0, 1920, 1]],
     ["위치", "align", "정렬", "select", ALIGNS],
     ["위치", "maxWidth", "한 줄 최대 폭", "number", [300, 1060, 10]],
+    ["위치", "oneLine", "한 줄에 하나씩 (길면 글자를 줄여 한 줄로)", "toggle"],
     ["꾸밈", "fx", "꾸밈", "select", LOOK_FX],
     ["꾸밈", "fxColor", "꾸밈 색", "color"],
     ["꾸밈", "gradA", "그라데이션 위", "color"],
@@ -616,14 +617,15 @@
     const mid = sp.reduce((b, i) => (Math.abs(i - t.length / 2) < Math.abs(b - t.length / 2) ? i : b), sp[0]);
     return t.slice(0, mid) + "\n**" + t.slice(mid + 1) + "**";
   }
-  // 긴 자막(한 줄 최대 폭 넘음, 줄바꿈 없음)은 가운데 가까운 띄어쓰기에서 두 줄로 (**강조** 안은 자르지 않음). caption.wrap:false 면 그대로
+  // 긴 자막(한 줄 최대 폭 넘음, 줄바꿈 없음)은 (스타일 oneLine이 꺼져 있을 때) 가운데 가까운 띄어쓰기에서 두 줄로 (**강조** 안은 자르지 않음). caption.wrap:false 면 그대로
   function capText(c, v) {
     const vv = v || BASE.cap;
     const raw = c.noEmphasis ? String(c.text || "").replace(/\*\*/g, "") : c.text;
     if (vv.fx === "twoTier") return twoTierText(raw);
     const t = String(raw || "");
     const room = (vv.maxWidth - (vv.boxOn ? vv.pad * 2 : 0)) / vv.size;
-    if (c.wrap === false || t.includes("\n") || richUnits(t, emGrow(vv), vv.motion === "swap") <= room) return t;
+    // 스타일 「한 줄에 하나씩」이 켜져 있으면 줄바꿈하지 않는다 (글자 크기는 capSize가 폭에 맞춰 줄임). 자막에 wrap:true 면 그 자막만 두 줄 허용
+    if (c.wrap === false || (vv.oneLine && c.wrap !== true) || t.includes("\n") || richUnits(t, emGrow(vv), vv.motion === "swap") <= room) return t;
     const half = textUnits(t.replace(/\*\*/g, "")) / 2;
     let inEm = false, units = 0, best = -1, bestD = 1e9;
     for (let i = 0; i < t.length; i++) {

@@ -1243,7 +1243,13 @@
       const l = raw.trimEnd();
       if (!l.trim() || /^\|\s*-/.test(l) || l.startsWith("```")) continue;
       if (/^#{1,4} /.test(l)) out.push(`<h4>${inline(l.replace(/^#+ /, ""))}</h4>`);
-      else if (/^\s*[-*] /.test(l)) out.push(`<div class="li">· ${inline(l.replace(/^\s*[-*] /, ""))}</div>`);
+      else if (/^\s*[-*] /.test(l)) {
+        // 「이름: 내용」은 이름을 굵은 딱지로 한 줄, 내용은 그 아래. 「 / 」로 이어 쓴 것은 한 줄에 하나씩 나눈다
+        for (const seg of l.replace(/^\s*[-*] /, "").split(/\s+\/\s+/)) {
+          const m = seg.match(/^([^:：「」]{1,14})[:：]\s*(.+)$/);
+          out.push(m ? `<div class="li kv"><span class="k">${inline(m[1])}</span><span class="v">${inline(m[2])}</span></div>` : `<div class="li">${inline(seg)}</div>`);
+        }
+      }
       else if (l.startsWith("|")) out.push(`<div class="tr">${l.split("|").slice(1, -1).map((c) => `<span>${inline(c.trim())}</span>`).join("")}</div>`);
       else out.push(`<div>${inline(l)}</div>`);
     }
