@@ -276,7 +276,7 @@ const server = http.createServer(async (req, res) => {
           try { refStyle = JSON.parse(readFileSync(f, "utf8")); } catch (e: any) { refStyle = { error: "ref-style.json 을 읽지 못했어요: " + e.message }; }
         }
       }
-      // 내 기획: 스킬이 0 · 2단계에 남긴 PLAN_READ.md(코어 · 기획안 요약) · STRUCTURE.md(구조 카드)를 읽기 전용으로
+      // 내 기획: 스킬이 0 · 2단계에 남긴 PLAN_READ.md(코어 · 기획안 요약) · STRUCTURE.md(영상 흐름 카드)를 읽기 전용으로
       const plan: any = {};
       for (const [k, n] of [["plan", "PLAN_READ.md"], ["structure", "STRUCTURE.md"], ["applied", "MOTION.md"]]) {
         const f = path.join(project, n);

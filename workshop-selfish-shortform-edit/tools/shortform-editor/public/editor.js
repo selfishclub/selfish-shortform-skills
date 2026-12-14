@@ -1252,7 +1252,7 @@
   function renderPlan(p) {
     const box = $("planBox");
     if (!box) return;
-    const parts = [["코어 · 기획안", p && p.plan], ["구조 카드", p && p.structure], ["고른 모션", p && p.applied]].filter((x) => x[1]);
+    const parts = [["코어 · 기획안", p && p.plan], ["영상 흐름 카드", p && p.structure], ["고른 모션", p && p.applied]].filter((x) => x[1]);
     box.innerHTML = parts.length
       ? parts.map(([t, md]) => `<div class="plan-part"><h3>${t}</h3>${mdLite(md)}</div>`).join("")
       : `<div class="muted small">PLAN_READ.md · STRUCTURE.md 가 아직 없어요. 스킬 0 · 2단계에서 만들어져요</div>`;
